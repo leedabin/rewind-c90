@@ -57,6 +57,7 @@ const hashOf = (r: Room) => {
   return h.digest('hex').slice(0, 12);
 };
 function solveRoom(r: Room): RoomResult {
+  const hash = hashOf(r); // 풀이가 물체를 건드리기 전에 떠 둔다
   const { from, targets } = nodes(r),
     reach: RoomResult['reach'] = {};
   const memos: Memo[] = LEVELS.map(() => new Map());
@@ -70,7 +71,7 @@ function solveRoom(r: Room): RoomResult {
       for (const id of res.hit.keys()) if (id !== src) got[id] ??= gated ? lv : lv === 1 ? 0 : lv;
     });
   }
-  return { hash: hashOf(r), reach };
+  return { hash, reach };
 }
 
 if (process.argv[2] === '--worker') {
