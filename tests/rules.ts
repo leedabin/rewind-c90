@@ -4,7 +4,7 @@ import { migrate } from '../src/engine/save.ts';
 import { Sim } from '../src/engine/sim.ts';
 import type { AbilityId, Ent, Input, SongId } from '../src/engine/types.ts';
 import { ENEMIES, ZONES } from '../src/zones/index.ts';
-import { explore, pathOf } from '../tools/solve.ts';
+import { quickest } from '../tools/solve.ts';
 
 let bad = 0;
 const ok = (name: string, v: unknown, more = '') => {
@@ -81,27 +81,46 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
 // ---------------------------------------------------------------- 되감기 퍼즐
 {
   const { sim, run, go } = game();
-  const r = go('archive', 32.4, 3);
+  const r = go('archive', 28.4, 3);
   run({}, 40);
   ok('되감기 획득', sim.abil.rew);
-  go('archive', 36.5, 3);
-  run({}, 40);
-  const sw = {
-    id: 'sw',
-    x: r.x + 23,
-    y: 9,
-    test: (p: { x: number; y: number; ground: boolean }) => p.ground && p.x < r.x + 23.4 && Math.abs(p.y - 9) < 0.3,
-  };
-  for (const a of pathOf(explore(sim.W, r, [sim.p.x, sim.p.y], [sw], { rew: 1 }).hit.get('sw')))
-    run(i => ({ ...a, jumpP: a.jumpP && i === 0 }), 6);
+  const door = r.ents.find(e => e.type === 'door')!,
+    sw = r.ents.find(e => e.type === 'switch')!;
+  // 되감지 않는 가장 빠른 길. 그냥 달릴 때와, 업템포를 끼우고 터뜨린 채 달릴 때
+  const inDoor = (p: { x: number; y: number }) => p.y > r.y + 11.9 && p.x > r.x + 37.6;
+  const time = (runBy: number) => quickest(sim.W, r, [sw.x + 0.5, 3], inDoor, 6, runBy);
+  const plain = time(1),
+    blazing = time(1.12 * 1.45);
+  ok(
+    '되감지 않으면 어떻게 달려도 문이 먼저 닫힌다',
+    plain! > sw.time + 1 && blazing! > sw.time + 0.4,
+    `문 ${sw.time}초, 달리기 ${plain?.toFixed(2)}초, 배속 질주 ${blazing?.toFixed(2)}초`,
+  );
+  // 스위치부터 치고 달려가는 첫 시도는 실패한다
+  go('archive', 33.4, 3);
   run({ spinP: 1 });
   run({}, 3);
-  const door = sim.room.ents.find(e => e.type === 'door')!;
   ok('스위치로 문이 열린다', !door.closed);
-  run({ rew: 1 });
-  for (let n = 0; sim.p.state === 'rew' && n < 400; n++) run({ rew: 1 });
-  run({ r: 1 }, 40);
-  ok('되감으면 문을 지난다', sim.p.x > r.x + 40, `x ${(sim.p.x - r.x).toFixed(1)}`);
+  run({}, 120);
+  ok('시간이 지나면 닫힌다', door.closed);
+  // 문 앞에서 뛰어내려 치고 되감는다. 조금 머뭇거려도 된다
+  for (const wait of [0, 45]) {
+    go('archive', 36.5, 12);
+    run({}, 30);
+    for (let i = 0; i < 60 && sim.p.ground; i++) run({ l: 1 });
+    for (let i = 0; i < 120 && !sim.p.ground; i++) run();
+    run({}, 8 + wait);
+    run({ spinP: 1 });
+    run({}, 6);
+    run({ rew: 1 });
+    for (let n = 0; sim.p.state === 'rew' && sim.p.x < r.x + 36.3 && n < 400; n++) run({ rew: 1 });
+    run({ r: 1 }, 40);
+    ok(`뛰어내려 치고 되감으면 지난다${wait ? ' (머뭇거려도)' : ''}`, sim.p.x > r.x + 40, `x ${(sim.p.x - r.x).toFixed(1)}`);
+  }
+  go('archive', 42.9, 12);
+  run({ spinP: 1 });
+  run({ l: 1 }, 40);
+  ok('반대쪽에서는 스위치만으로 돌아온다', sim.p.x < r.x + 38);
   sim.p.tape = 100;
   run({}, 60);
   sim.flow = 80;

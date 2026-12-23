@@ -64,25 +64,25 @@
   }
  },
  "archive": {
-  "hash": "470498fb639d",
+  "hash": "d77a6d279cdd",
   "reach": {
    ">belt": {
-    "archive:deck@24,3": 0,
     "mod:manual": 0,
+    "archive:deck@22,3": 0,
     "ability:rew": 0,
     ">shaft": 1,
     "track:magnet": 1
    },
    ">shaft": {
     "track:magnet": 0,
-    "ability:rew": 1,
-    "mod:manual": 1,
-    "archive:deck@24,3": 1,
-    ">belt": 1
+    "ability:rew": 0,
+    "archive:deck@22,3": 0,
+    "mod:manual": 0,
+    ">belt": 0
    },
    "ability:rew": {
+    "archive:deck@22,3": 0,
     "mod:manual": 0,
-    "archive:deck@24,3": 0,
     ">belt": 0,
     ">shaft": 1,
     "track:magnet": 1
@@ -132,7 +132,7 @@
   }
  },
  "secret2": {
-  "hash": "32b80876ed4a",
+  "hash": "ec10b26ab64b",
   "reach": {
    ">lift": {
     "log:4": 0,
@@ -166,7 +166,7 @@
   }
  },
  "server": {
-  "hash": "5c46ece82f12",
+  "hash": "47f3105d84a3",
   "reach": {
    ">deck2": {
     ">coolant": 0,
@@ -214,7 +214,7 @@
   }
  },
  "belt": {
-  "hash": "52b146debf21",
+  "hash": "184efbdf165e",
   "reach": {
    ">deck1": {
     "track:bass": 0,
@@ -677,7 +677,7 @@
   }
  },
  "shaft": {
-  "hash": "67043f84aeaa",
+  "hash": "1921635d697c",
   "reach": {
    ">archive": {
     ">secret2": 0,

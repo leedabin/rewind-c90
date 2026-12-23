@@ -3,6 +3,7 @@ import { ABILITIES } from '../../abilities/index.ts';
 import { SONGS } from '../../items/songs.ts';
 import { laserOn, laserWarn, pressBox } from '../../engine/physics.ts';
 import { G } from '../glyph.ts';
+import type { Ent } from '../../engine/types.ts';
 import type { View } from '../entity.ts';
 import { MAT, canvas, mesh, tex } from '../kit.ts';
 import { B, addMat, cm, dcl, deckReel, glowSprite, grp, laserTex, signTex } from '../parts.ts';
@@ -67,6 +68,33 @@ export const doorView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
+/** 스위치에서 문까지 이어진 전구 줄. 누르면 켜지고, 남은 시간만큼만 켜져 있다가 문이 닫힐 때 모두 꺼진다. */
+function doorWire(e: Ent) {
+  const d = e.room.ents.find(q => q.type === 'door' && q.key === e.door);
+  if (!d) return null;
+  const y = 0.1,
+    up = d.y - e.y,
+    cx = up ? d.x + d.w / 2 - e.x : (d.x < e.x ? d.x + d.w : d.x) - e.x,
+    from = Math.sign(cx - 0.45) * 0.7 + 0.45;
+  const pts: [number, number, number][] = [];
+  for (let i = 0, n = Math.floor(Math.abs(cx - from) / 0.55); i <= n; i++) pts.push([from + ((cx - from) * i) / Math.max(1, n), y, 1.36]);
+  for (let h = 0.55; h < up; h += 0.55) pts.push([cx, h, 1.58]);
+  const m = new THREE.InstancedMesh(new THREE.BoxGeometry(0.2, 0.2, 0.1), new THREE.MeshBasicMaterial(), pts.length),
+    k = new THREE.Matrix4(),
+    c = new THREE.Color();
+  pts.forEach((p, i) => m.setMatrixAt(i, k.makeTranslation(...p)));
+  m.frustumCulled = false;
+  let shown = -1;
+  const light = (n: number) => {
+    if (n === shown) return;
+    shown = n;
+    for (let i = 0; i < pts.length; i++) m.setColorAt(i, c.set(i < n ? '#6dffb0' : '#5a2f1c').multiplyScalar(i < n ? 1.8 : 1));
+    m.instanceColor!.needsUpdate = true;
+  };
+  light(0);
+  return { m, light: (left: number) => light(Math.ceil(Math.max(0, left) * pts.length)) };
+}
+
 export const switchView: View = ({ e, g, sim, P, at, got }) => {
   const b = B();
   b.box(0.45, 0.25, 0, 1.1, 0.5, 1, '#3a2620', 0.08).box(0.45, 0.52, 0, 0.8, 0.08, 0.8, '#cbb68f', 0.03);
@@ -79,8 +107,11 @@ export const switchView: View = ({ e, g, sim, P, at, got }) => {
   const s = glowSprite('#ff8a3c', 2.4, 0.5);
   s.position.set(0.45, 0.8, 0.4);
   g.add(s);
+  const wire = doorWire(e);
+  if (wire) g.add(wire.m);
   return t => {
     at(0);
+    wire?.light(e.t / e.time);
     c.position.set(0.45, e.t > 0 ? 0.56 : 0.7, 0);
     c.material.emissive.set(e.t > 0 ? '#6dffb0' : '#ff5a1c');
     s.material.color.set(e.t > 0 ? '#6dffb0' : '#ff8a3c');

@@ -180,3 +180,50 @@ export const pathOf = (n: Node | undefined) => {
   for (let q: Node | null | undefined = n; q?.act; q = q.prev) out.unshift(q.act);
   return out;
 };
+
+/**
+ * from에서 goal까지 가장 빨리 가는 시간(초). limit 안에 못 가면 null.
+ * 시한 장치를 되감기 없이 지나갈 수 있는지 볼 때 쓴다. run은 달리기 배율. 문은 열려 있는 셈 친다.
+ */
+export function quickest(
+  W: World,
+  room: Room,
+  from: [number, number],
+  goal: (p: Body) => boolean,
+  limit: number,
+  run = 1,
+  abil: Abil = { rew: 1 },
+) {
+  const env = { W, abil, sol: [] as Ent[], plats: [] as Ent[], mod: { run } },
+    seen = new Set<string>(),
+    STEP = 3;
+  let layer: Body[] = [{ ...newBody(...from) }];
+  for (let f = 0; f < limit * 60; f += STEP) {
+    const next: Body[] = [];
+    for (const s of layer)
+      for (const dir of [1, -1, 0])
+        for (const jump of [1, 0]) {
+          if (!jump && s.vy > 0) continue; // 일찍 떼면 더 늦게 오를 뿐이다
+          const p = { ...s };
+          for (let k = 0; k < STEP; k++) {
+            movePlayer(env, p, { r: dir > 0, l: dir < 0, jump, jumpP: jump && s.vy <= 0 && k === 0 }, 1 / 60, null);
+            if (goal(p)) return (f + k + 1) / 60;
+          }
+          if (hazardTile(W, p) || p.x < room.x + 0.4 || p.x > room.x + room.W - 0.4) continue;
+          const key = [
+            Math.round(p.x * 5),
+            Math.round(p.y * 5),
+            Math.round(p.vx / 2),
+            Math.round(p.vy / 2),
+            +p.ground,
+            +(p.buf > 0),
+            +(p.coy > 0),
+          ].join();
+          if (seen.has(key)) continue;
+          seen.add(key);
+          next.push(p);
+        }
+    layer = next;
+  }
+  return null;
+}

@@ -682,7 +682,19 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       }
     }
     // 카메라
-    const zt = o.title ? 0.62 : S.inBossFight ? 1.36 : r.gravity < 1 ? 1.3 : r.id === 'arena' ? 1.24 : r.W > 60 || r.H > 34 ? 1.14 : 1.06,
+    const zt = o.title
+        ? 0.62
+        : S.inBossFight
+          ? 1.36
+          : r.gravity < 1
+            ? 1.3
+            : r.id === 'arena'
+              ? 1.24
+              : r.id === 'archive' && p.x < r.x + 40
+                ? 1.32
+                : r.W > 60 || r.H > 34
+                  ? 1.14
+                  : 1.06,
       rz = p.state === 'rew' ? 1.16 : 1;
     this.punch = Math.max(0, (this.punch || 0) - dt * 2.5);
     this.zoom += (zt * rz * (1 - this.punch * 0.14) - this.zoom) * Math.min(1, dt * (rz > 1 ? 6 : 2.4));
