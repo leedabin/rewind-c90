@@ -1,0 +1,367 @@
+/** 규칙 검사: npm test. 몇 초 안에 끝난다. 지형이 통과 가능한지는 npm run world가 본다. */
+import { DOOR_CLEAR } from '../src/engine/constants.ts';
+import { migrate } from '../src/engine/save.ts';
+import { Sim } from '../src/engine/sim.ts';
+import type { AbilityId, Ent, Input, SongId } from '../src/engine/types.ts';
+import { ENEMIES, ZONES } from '../src/zones/index.ts';
+import { explore, pathOf } from '../tools/solve.ts';
+
+let bad = 0;
+const ok = (name: string, v: unknown, more = '') => {
+  if (!v) bad++;
+  console.log(v ? 'OK  ' : 'FAIL', name, more);
+};
+type Log = Record<string, number>;
+function game(abil: AbilityId[] = [], songs: SongId[] = []) {
+  const sim = new Sim(),
+    log: Log = {};
+  for (const a of abil) sim.save.abil[a] = 1;
+  if (songs.length) {
+    sim.save.mods.mixer = 1;
+    sim.save.mix = { own: {}, order: songs, cap: 90 };
+  }
+  const run = (inp: Input | ((i: number) => Input) = {}, n = 1) => {
+    for (let i = 0; i < n; i++) {
+      const q = typeof inp === 'function' ? inp(i) : inp;
+      sim.jumpHeld = q.jump;
+      sim.step(q);
+      for (const e of sim.events) log[e.type] = (log[e.type] ?? 0) + 1;
+    }
+  };
+  const go = (room: string, x: number, y: number) => {
+    const r = sim.W.rooms[room];
+    Object.assign(sim.p, { x: r.x + x, y: r.y + y, vx: 0, vy: 0, safe: [r.x + x, r.y + y], state: 'play', hp: sim.maxHp });
+    sim.hist = [];
+    run();
+    return r;
+  };
+  const foe = (t: string) => sim.room.ents.find(e => e.type === t && !e.dead)!;
+  return { sim, log, run, go, foe };
+}
+
+// ---------------------------------------------------------------- 움직임과 상자
+{
+  const { sim, log, run, go, foe } = game();
+  run({}, 30);
+  ok('바닥에 선다', sim.p.ground && sim.p.y === 3);
+  const d = go('dock', 17.4, 3);
+  for (let i = 0; i < 6; i++) {
+    run({ spinP: 1 });
+    run({ r: 1 }, 30);
+  }
+  ok('상자 벽은 스핀으로 뚫린다', sim.p.x > d.x + 20, `상자 ${log.crate}`);
+  go('dock', 28, 3);
+  const w = foe('walker');
+  sim.p.x = w.x + 0.5;
+  sim.p.y = w.y + 2.5;
+  run({}, 40);
+  ok('밟아서 처치', w.dead && log.stomp >= 1);
+  go('dock', 47, 3);
+  const c = foe('tnt');
+  sim.p.x = c.x + 0.5;
+  sim.p.y = c.y + 3;
+  run({}, 60);
+  sim.p.x -= 6;
+  run({}, 200);
+  ok('배터리 폭발', c.dead && log.boom === 1);
+  go('dock', 24, 4);
+  run({}, 110);
+  ok('가시 피해 뒤 복귀', log.safe >= 1);
+  go('dock', 24, 4);
+  sim.p.hp = 1;
+  run({}, 260);
+  ok('쓰러지면 부활', sim.save.deaths === 1 && sim.p.hp === 4);
+  go('deck1', 21, 3);
+  run({ useP: 1 });
+  run({}, 70);
+  ok('재생 덱 저장', sim.save.deck === 'deck1');
+  sim.respawn();
+  ok('저장한 덱에서 부활', sim.room.id === 'deck1' && Math.abs(sim.p.x - sim.room.x - 21) < 0.1);
+}
+// ---------------------------------------------------------------- 되감기 퍼즐
+{
+  const { sim, run, go } = game();
+  const r = go('archive', 32.4, 3);
+  run({}, 40);
+  ok('되감기 획득', sim.abil.rew);
+  go('archive', 36.5, 3);
+  run({}, 40);
+  const sw = {
+    id: 'sw',
+    x: r.x + 23,
+    y: 9,
+    test: (p: { x: number; y: number; ground: boolean }) => p.ground && p.x < r.x + 23.4 && Math.abs(p.y - 9) < 0.3,
+  };
+  for (const a of pathOf(explore(sim.W, r, [sim.p.x, sim.p.y], [sw], { rew: 1 }).hit.get('sw')))
+    run(i => ({ ...a, jumpP: a.jumpP && i === 0 }), 6);
+  run({ spinP: 1 });
+  run({}, 3);
+  const door = sim.room.ents.find(e => e.type === 'door')!;
+  ok('스위치로 문이 열린다', !door.closed);
+  run({ rew: 1 });
+  for (let n = 0; sim.p.state === 'rew' && n < 400; n++) run({ rew: 1 });
+  run({ r: 1 }, 40);
+  ok('되감으면 문을 지난다', sim.p.x > r.x + 40, `x ${(sim.p.x - r.x).toFixed(1)}`);
+  sim.p.tape = 100;
+  run({}, 60);
+  sim.flow = 80;
+  run({}, 2);
+  sim.p.inv = 0;
+  sim.hurt(sim.p.x + 1);
+  run({}, 5);
+  const low = sim.flow;
+  run({ rew: 1 }, 12);
+  run({}, 3);
+  ok('되감으면 체력과 녹음 레벨이 돌아온다', sim.p.hp === 4 && low === 40 && sim.flow === 80);
+}
+// ---------------------------------------------------------------- 전투방과 능력
+{
+  const { sim, run, go } = game();
+  go('arena', 50, 3);
+  run({}, 10);
+  for (let t = 0; !sim.got('arena:ff') && t < 4000; t++) {
+    sim.p.hp = 4;
+    const m = sim.live.find(e => !e.dead);
+    if (t % 30 === 0 && m) sim.kill(m);
+    run();
+  }
+  ok('전투방 클리어', sim.got('arena:ff'));
+  run({}, 30);
+  const r = go('arena', 36, 3);
+  run({}, 40);
+  ok('빨리감기 획득', sim.abil.dash);
+  go('arena', 17.5, 3);
+  run({ l: 1, dashP: 1 });
+  run({ l: 1 }, 25);
+  ok('돌진은 노이즈를 지난다', sim.p.x < r.x + 14);
+}
+// ---------------------------------------------------------------- 믹스테이프
+{
+  const speed = (songs: SongId[], drop = false) => {
+    const g = game([], songs);
+    g.go('deck1', 6, 3);
+    if (drop) {
+      g.sim.flow = 100;
+      g.run({ dropP: 1 });
+    }
+    g.run({ r: 1 }, 20);
+    return g.sim.p.vx;
+  };
+  const v = [speed([]), speed(['up']), speed(['up'], true)];
+  ok('업템포: 항상 빠르고, 터뜨리면 더 빠르다', v[0] < v[1] && v[1] < v[2], v.map(q => q.toFixed(1)).join(' < '));
+
+  const g = game([], ['bass', 'up']);
+  g.go('dock', 28, 3);
+  g.run({ dropP: 1 });
+  ok('레벨이 덜 찼으면 터지지 않는다', !g.sim.drop);
+  g.sim.flow = 60;
+  g.sim.p.inv = 99;
+  g.run({}, 600);
+  ok('레벨은 시간이 지나도 줄지 않는다', g.sim.flow === 60);
+  g.sim.flow = 100;
+  g.run({ dropP: 1 });
+  ok('버튼을 눌러야 타이틀곡이 터진다', g.sim.drop?.k === 'bass' && g.sim.flow === 0);
+  g.run({}, 70);
+  ok('저음 폭발이 주변 적을 부순다', g.log.wave === 3 && !g.sim.foes().some(e => Math.abs(e.x - g.sim.p.x) < 6));
+  g.sim.mixTitle('up');
+  ok('타이틀곡 바꾸기', g.sim.title === 'up');
+
+  const e = game(['rew'], ['echo']);
+  e.go('dock', 28, 3);
+  e.run({ r: 1 }, 50);
+  e.sim.p.inv = 99;
+  e.run({}, 5);
+  const w = e.foe('walker');
+  w.x = e.sim.p.x - 4;
+  w.still = 1;
+  e.sim.p.x += 3;
+  e.sim.flow = 100;
+  e.run({ dropP: 1 });
+  e.run({}, 140);
+  ok('재연: 지난 길의 적을 친다', w.dead);
+  e.sim.flow = 100;
+  e.run({}, 3);
+  e.run({ dropP: 1 });
+  e.run({ rew: 1 }, 20);
+  e.run({}, 5);
+  ok('되감아도 쓴 드롭은 다시 차지 않는다', e.sim.flow < 50, String(e.sim.flow));
+
+  const c = game([], ['cancel']);
+  c.go('deck1', 6, 3);
+  c.run({}, 60 * 14);
+  c.sim.p.inv = 0;
+  c.sim.hurt(0);
+  const h1 = c.sim.p.hp;
+  c.sim.p.inv = 0;
+  c.sim.hurt(0);
+  ok('노이즈 캔슬: 한 번 막고 다음은 맞는다', h1 === 4 && c.sim.p.hp === 3);
+  c.sim.p.inv = 0;
+  c.sim.flow = 100;
+  c.run({ dropP: 1 });
+  ok('무음 동안에는 다치지 않는다', !c.sim.hurt(0));
+  const m = game([], ['magnet']);
+  m.go('dock', 30, 6);
+  m.sim.flow = 100;
+  m.run({ dropP: 1 });
+  m.run({}, 100);
+  ok('대흡인: 끌려온 적이 부서진다', m.sim.save.kills >= 1);
+  const l = game([], ['lull']);
+  l.go('dock', 24.5, 6);
+  l.sim.p.inv = 99;
+  l.sim.flow = 100;
+  l.go('dock', 27, 3);
+  l.sim.p.inv = 99;
+  l.run({ dropP: 1 });
+  const q = l.foe('walker'),
+    x0 = q.x;
+  l.run({}, 30);
+  ok('느린 밤: 세상이 느려진다', Math.abs(q.x - x0) < 0.5);
+  const b = game(['rew'], ['blank']);
+  b.go('deck1', 6, 3);
+  b.sim.p.hp = 2;
+  b.sim.p.tape = 10;
+  b.sim.flow = 100;
+  b.run({ dropP: 1 });
+  ok('덮어쓰기: 체력과 테이프가 찬다', b.sim.p.hp === 3 && b.sim.p.tape === 100);
+  ok(
+    '길이를 넘는 곡은 거절',
+    (() => {
+      const s = game([], ['up', 'bass', 'cancel']).sim;
+      s.save.mix.cap = 30;
+      return s.mixToggle('lull') === 'full';
+    })(),
+  );
+}
+// ---------------------------------------------------------------- 보스
+{
+  const { sim, log, run, go } = game(['rew', 'dash', 'dbl']),
+    r = go('boss', 26, 3),
+    b = sim.boss;
+  let f = 0;
+  for (; !b.dead && sim.p.state !== 'dead' && f < 60 * 240; f++) {
+    const p = sim.p,
+      dx = b.x - p.x,
+      o: Input = {},
+      stuck = b.mode === 'slam' && b.k;
+    if (!b.on || b.mode === 'intro') o.r = p.x < r.x + 45;
+    else if (stuck) {
+      o.r = dx > 1.6;
+      o.l = dx < -1.6;
+      if (Math.abs(dx) < 2.6 && p.spinCd <= 0) o.spinP = 1;
+    } else if (b.mode === 'slam') {
+      o.r = dx < 0;
+      o.l = dx > 0;
+      if (p.x > r.x + 65) {
+        o.l = 1;
+        o.r = 0;
+      }
+      if (p.x < r.x + 31) {
+        o.r = 1;
+        o.l = 0;
+      }
+    } else if (b.mode === 'beam' && Math.abs(dx) < 3.4 && Math.sign(-dx) === b.dir && p.dashCd <= 0) {
+      o.dashP = 1;
+      o.r = dx > 0;
+      o.l = dx < 0;
+    }
+    if (sim.shots.some(s => !s.ref && Math.hypot(s.x - p.x, s.y - p.y - 0.6) < 2.1)) o.spinP = 1;
+    if (b.bombs.some((c: Ent) => !c.dead && !c.ref && Math.hypot(c.x - p.x, c.y - p.y) < 2)) o.spinP = 1;
+    for (const w of b.waves)
+      if (Math.abs(w.x - p.x) < 2 && Math.sign(p.x - w.x) === w.d) {
+        o.jump = 1;
+        o.jumpP = p.ground;
+      }
+    if (!p.ground && p.vy > 0) o.jump = 1;
+    run(o);
+  }
+  ok('보스를 이길 수 있다', b.dead, `${(f / 60).toFixed(0)}초, 피격 ${log.hurt ?? 0}`);
+  run({}, 300);
+  ok('보스 뒤 B면 문이 열린다', sim.save.done && sim.passes('null') && !r.ents.some(e => e.type === 'door' && e.closed));
+}
+// ---------------------------------------------------------------- 배치 원칙
+{
+  const { sim } = game(),
+    W = sim.W;
+  const all = W.list.flatMap(r =>
+    [
+      ...r.ents,
+      ...r.ents.flatMap(e => (e.waves ?? []).flat().map(([type, x, y]: [string, number, number]) => ({ type, x: r.x + x, y: r.y + y }))),
+    ].map(e => ({ r, e: e as Ent })),
+  );
+  const wrong = all.filter(({ r, e }) => ENEMIES[e.type] && ENEMIES[e.type].zone !== r.zone);
+  ok('적은 자기 구역에만 산다', !wrong.length, wrong.map(q => q.r.id + ':' + q.e.type).join(' '));
+  const close = all.flatMap(({ r, e }) => {
+    const need = ENEMIES[e.type]
+      ? (ENEMIES[e.type].clear ?? DOOR_CLEAR.enemy)
+      : ['laser', 'press', 'tnt'].includes(e.type)
+        ? DOOR_CLEAR.hazard
+        : 0;
+    return r.doors
+      .filter(
+        d =>
+          Math.hypot(
+            e.x - d.at[0],
+            (e.type === 'laser' || e.type === 'press' ? Math.max(e.y, Math.min(e.y + e.h, d.at[1])) : e.y) - d.at[1],
+          ) < need,
+      )
+      .map(d => `${r.id}:${e.type}@${e.x - r.x},${e.y - r.y}→${d.to}`);
+  });
+  ok('출입구 근처에 적과 함정이 없다', !close.length, close.join(' '));
+  const g = game();
+  let pest = '';
+  for (const r of W.list.filter(q => !q.gray && q.ents.some(e => ENEMIES[e.type])))
+    for (const d of r.doors) {
+      g.sim.save.abil = { rew: 1 };
+      const R = g.sim.W.rooms[r.id];
+      Object.assign(g.sim.p, { x: d.at[0], y: d.at[1], vx: 0, vy: 0, state: 'play', hp: 4, inv: 0, safe: d.at });
+      g.log.hurt = 0;
+      for (let i = 0; i < 60 * 12 && g.sim.p.state === 'play'; i++) {
+        Object.assign(g.sim.p, { x: d.at[0], y: d.at[1], vy: 0 });
+        g.run();
+      }
+      if (g.log.hurt) pest += `${R.id}→${d.to} `;
+    }
+  ok('문 앞에 12초 서 있어도 공격받지 않는다', !pest, pest);
+  for (const z of ['dock', 'server', 'antenna', 'core'] as const) ok(`${ZONES[z].name} 전용 적 두 종류 이상`, ZONES[z].enemies.length >= 2);
+  const ids = W.list.flatMap(r => r.ents.map(e => e.id));
+  ok('이름이 겹치는 물체가 없다', new Set(ids).size === ids.length, ids.filter((q, i) => ids.indexOf(q) !== i).join(' '));
+  const small = W.list.filter(r => r.W * r.H < 60 * 17);
+  ok('모든 방이 화면 두 개 이상 크기', !small.length, small.map(r => r.id).join(' '));
+}
+// ---------------------------------------------------------------- 저장
+{
+  const v1 = {
+    abil: { rew: 1, dash: 1 },
+    cells: 5,
+    got: { 'dock:log@54,6': 1, 'secret1:cell@3,9': 1, 'dock:crate@18,3': 1, 'arena:ff': 1, 'belt:track@35,10': 1 },
+    visited: { dock: 1 },
+    deck: { x: 68, y: 3, room: 'deck1' },
+    time: 900,
+    deaths: 3,
+    reels: 50,
+    bank: 10,
+    kills: 9,
+    rewinds: 4,
+    done: false,
+    mods: { map: 1, mixer: 1 },
+    mix: { own: { up: 1, bass: 1 }, order: ['up', 'bass'], cap: 45 },
+  };
+  const s = new Sim(migrate(v1));
+  ok(
+    '예전 저장: 능력, 녹음, 곡, 덱 유지',
+    s.abil.dash &&
+      s.got('log:0') &&
+      s.got('cell:a') &&
+      s.got('track:bass') &&
+      s.got('arena:ff') &&
+      s.room.id === 'deck1' &&
+      s.title === 'up',
+  );
+  for (let i = 0; i < 60; i++) s.step({});
+  ok('예전 저장으로 진행', Number.isFinite(s.p.x));
+  ok('망가진 저장은 새 게임으로', new Sim(migrate('??')).save.cells === 4);
+  const again = new Sim(migrate(JSON.parse(JSON.stringify(s.save))));
+  ok('새 저장 왕복', JSON.stringify(again.save.got) === JSON.stringify(s.save.got));
+}
+console.log(bad ? `실패 ${bad}건` : '모두 통과');
+process.exitCode = bad ? 1 : 0;

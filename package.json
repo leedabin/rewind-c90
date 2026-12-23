@@ -1,12 +1,29 @@
 {
   "name": "rewind-c90",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node tools/serve.mjs",
-    "test": "node tools/test.mjs",
-    "routes": "node tools/solve.mjs"
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.view.json",
+    "format": "prettier --write src tools tests",
+    "test": "node tests/rules.ts",
+    "world": "node tools/world.ts",
+    "room": "node tools/ascii.ts"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.180.0",
+    "prettier": "^3.10.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
 }

@@ -1,36 +1,60 @@
 # 리와인드 C-90
 
-카세트 퓨처리즘 2.5D 메트로베니아. 브라우저에서 바로 실행된다. 빌드 단계가 없고 음원·이미지 파일도 없다(소리는 WebAudio 합성, 그림은 코드로 만든 모델).
+카세트 퓨처리즘 2.5D 메트로베니아. 브라우저에서 실행된다. 그림과 소리 파일 없이 전부 코드로 만든다.
 
 ## 실행
 
 ```bash
-npm run dev        # http://localhost:5173  (Node 20 이상, npm install 불필요)
-npm test           # 규칙 검사 (몇 초)
-npm run routes     # 모든 구간이 통과 가능한지 자동 풀이 (몇 분). 일부만: node tools/solve.mjs metal 40e6
+npm install
+npm run dev        # http://localhost:5173 (Node 22.18 이상)
 ```
 
-Three.js와 글꼴은 jsDelivr에서 받으므로 인터넷 연결이 필요하다.
+고치면 바로 새로 고쳐진다. 원하는 곳에서 바로 시작할 수도 있다. 이때 저장은 건드리지 않는다.
 
-## 조작
+```
+http://localhost:5173/?room=hull&at=5,3&abil=rew,dash,dbl&songs=echo,up&mods=all&flow=100
+```
 
-| 동작 | 키보드 | Xbox 패드 |
+## 검사
+
+| 명령 | 보는 것 | 언제 |
 | --- | --- | --- |
-| 이동 / 점프 / 스핀 | 방향키 / Space / X | 스틱 / A / X |
-| 빨리감기 / 되감기 | C / V | B / Y |
-| 저장(재생 덱) / 지도 / 일시정지 | ↑ / M / Esc | 십자키 위 / View / Menu |
+| `npm test` | 규칙, 보스, 믹스테이프, 저장, 배치 원칙 | 커밋 전 항상 |
+| `npm run world` | 방마다 실제로 지나갈 수 있는지, 처음부터 끝까지 진행되는지, 갇히는 곳이 없는지 | 지형이나 문을 바꿨을 때. 바뀐 방만 다시 계산 |
+| `npm run world -- dock shaft` | 방 하나의 문과 물건 사이에 필요한 능력 | 방을 만드는 중 |
+| `npm run room -- dock` | 방 모양을 글자로 출력 | 방을 만드는 중 |
+| `npm run build` | 타입 검사와 배포용 빌드 | 공유 전 |
 
 ## 구조
 
-| 파일 | 역할 |
-| --- | --- |
-| `site/js/sim.js` | 게임 규칙. 화면과 소리를 모르고 60Hz로 계산해 이벤트만 내보낸다 |
-| `site/js/level.js` | 방 배치, 구역, 녹음 글 |
-| `site/js/data.js` | 곡, 적 도감, 능력, 스토리보드 |
-| `site/js/dress.js` | 구역별 무대 장치 |
-| `site/js/world.js`, `kit.js`, `actors.js` | 지형, 색과 텍스처, 캐릭터·적·아이템 모델 |
-| `site/js/render.js`, `audio.js`, `glyph.js` | 카메라·후처리, 효과음·음악, 버튼 아이콘 |
-| `site/js/main.js` | 입력, HUD, 메뉴, 저장, 루프 |
-| `tools/` | 개발 서버, 검사, 자동 풀이 |
+```
+src/
+  engine/     물리, 규칙, 저장. 화면을 모른다
+  world/      map.ts 한 파일에 방 45개의 자리와 문. build.ts가 타일로 만든다
+  zones/      구역마다 폴더 하나
+    dock/     index.ts(이름, 색, 곡) rooms.ts(방) stage.ts(무대) enemies/(적의 규칙과 모델)
+  abilities/  능력
+  items/      믹스테이프 곡, 메뉴 장치
+  story/      녹음, 스토리보드
+  view/       렌더링, 모델, 소리
+  app/        입력, HUD, 메뉴, 지도
+tools/        자동 풀이와 세계 검사
+tests/        규칙 검사
+```
 
-설계 원칙은 [docs/DESIGN.md](docs/DESIGN.md)에 있다.
+의존 방향은 `app → view → zones → engine`이다. `engine`, `world`와 구역의 규칙 파일은 three를 가져오지 않는다.
+`engine`, `world`, `zones`의 규칙은 엄격한 타입 검사(`tsconfig.json`)를, 화면 코드는 느슨한 검사(`tsconfig.view.json`)를 받는다.
+
+- 설계 원칙: [docs/DESIGN.md](docs/DESIGN.md)
+- 작업 순서와 완료 기준: [docs/ROADMAP.md](docs/ROADMAP.md)
+
+## GitHub Actions 켜기 (선택)
+
+`docs/github-actions/`에 자동 검사(`check.yml`)와 GitHub Pages 게시(`pages.yml`) 설정이 있다. 쓰려면 직접 옮겨서 푸시한다.
+
+```bash
+mkdir -p .github/workflows && cp docs/github-actions/*.yml .github/workflows/
+git add .github && git commit -m "GitHub Actions 켜기" && git push
+```
+
+푸시가 거부되면 `gh auth refresh -s workflow`로 권한을 더한다. Pages는 저장소 Settings > Pages에서 Source를 GitHub Actions로 바꾼 뒤, Actions 탭에서 “Pages 게시”를 실행한다.

@@ -1,0 +1,4 @@
+dist
+tools/world-matrix.json
+src/zones/*/rooms.ts
+src/world/map.ts

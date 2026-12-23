@@ -1,0 +1,79 @@
+/**
+ * 능력 목록. planned는 아직 조작이 없는 능력으로, 지금은 색이 있는 문을 여는 열쇠 노릇만 한다.
+ * 새 능력을 완성하는 순서는 docs/ROADMAP.md를 따른다.
+ */
+import type { AbilityId } from '../engine/types.ts';
+
+export interface Ability {
+  name: string;
+  keyName: string;
+  act: string;
+  quote: string;
+  col: string;
+  desc: string;
+  tips: string[];
+  planned?: boolean;
+}
+export const ABILITIES: Record<AbilityId, Ability> = {
+  rew: {
+    name: '되감기',
+    keyName: 'REW',
+    act: 'rew',
+    quote: '“넘어지면 되감아.”',
+    col: '#ffb23c',
+    desc: '목도리에 감긴 테이프만큼 돌아간다. 감아 둔 길이가 3초라서 3초다.',
+    tips: [
+      '되감기는 것은 목에 감긴 테이프, 곧 데키 자신이다. 세계는 그대로 흐른다',
+      '쓰러지는 순간에도 쓸 수 있다',
+      '맞아서 깎인 녹음 레벨도 함께 돌아온다',
+    ],
+  },
+  dash: {
+    name: '빨리감기',
+    keyName: 'FF',
+    act: 'dash',
+    quote: '“지루한 부분은 넘겨도 돼.”',
+    col: '#7fe6ff',
+    desc: '짧게 돌진한다. 공중에서는 한 번.',
+    tips: ['돌진하는 동안 레이저와 노이즈 장벽을 통과한다', '적이나 상자를 밟으면 공중에서 다시 쓸 수 있다'],
+  },
+  dbl: {
+    name: '더블 덱',
+    keyName: 'DUB',
+    act: 'jump',
+    quote: '“덱이 두 개면, 한 번 더.”',
+    col: '#ff8adf',
+    desc: '공중에서 한 번 더 뛴다.',
+    tips: ['떨어지기 시작한 뒤에 쓰면 더 멀리 간다', '빨리감기와 번갈아 쓰면 넓은 가시밭도 건넌다', '적을 밟으면 다시 채워진다'],
+  },
+  wire: {
+    name: '목도리 와이어',
+    keyName: 'WIRE',
+    act: 'dash',
+    quote: '“풀어서 걸면 돼.”',
+    col: '#e7ab3c',
+    desc: '설계 중. 지금은 노란 문을 연다.',
+    tips: [],
+    planned: true,
+  },
+  pause: {
+    name: '일시정지',
+    keyName: 'PAUSE',
+    act: 'rew',
+    quote: '“잠깐만.”',
+    col: '#9fd0ff',
+    desc: '설계 중. 지금은 하늘색 문을 연다.',
+    tips: [],
+    planned: true,
+  },
+  mag: {
+    name: '자기화',
+    keyName: 'BIAS',
+    act: 'dash',
+    quote: '“끌리는 대로.”',
+    col: '#ff6a4a',
+    desc: '설계 중. 지금은 붉은 문을 연다.',
+    tips: [],
+    planned: true,
+  },
+};

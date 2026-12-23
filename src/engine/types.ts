@@ -1,0 +1,269 @@
+import type { Sim } from './sim.ts';
+
+export type ZoneId = 'dock' | 'server' | 'hub' | 'wet' | 'anechoic' | 'antenna' | 'core';
+export type AbilityId = 'rew' | 'dash' | 'dbl' | 'wire' | 'pause' | 'mag';
+/** 문을 막는 조건. 'null'은 보스를 쓰러뜨려야 열린다. */
+export type Need = AbilityId | 'null';
+export type SongId = 'up' | 'bass' | 'magnet' | 'cancel' | 'echo' | 'lull' | 'blank';
+export type ModId = 'map' | 'mixer' | 'scope' | 'manual' | 'slides';
+
+export type Rect = [x: number, y: number, w: number, h: number];
+export interface Box {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface Pt {
+  x: number;
+  y: number;
+}
+
+/** [종류, x, y, 옵션]. 좌표는 방의 왼쪽 아래 기준. */
+export type EntDef = [type: string, x: number, y: number, opt?: Record<string, unknown>];
+/** [x, y, 개수, dx, dy] */
+export type ReelRow = [x: number, y: number, n: number, dx: number, dy: number];
+
+export interface RoomDef {
+  id: string;
+  name: string;
+  /** 셀 단위 크기 */
+  size: [w: number, h: number];
+  /** 아직 지형만 있는 회색 방 */
+  gray?: boolean;
+  /** 중력 배율. 바깥은 약하다. */
+  gravity?: number;
+  solids?: Rect[];
+  carve?: Rect[];
+  solids2?: Rect[];
+  spikesU?: Rect[];
+  spikesD?: Rect[];
+  oneway?: Rect[];
+  convL?: Rect[];
+  convR?: Rect[];
+  noise?: Rect[];
+  windows?: Rect[];
+  ents?: EntDef[];
+  reels?: ReelRow[];
+}
+
+/** 실행 중인 물체. 종류마다 필요한 상태는 자유롭게 더 붙인다. */
+export interface Ent extends Box {
+  type: string;
+  id: string;
+  room: Room;
+  x0: number;
+  y0: number;
+  vx: number;
+  vy: number;
+  dx: number;
+  dy: number;
+  dir: number;
+  t: number;
+  st: number;
+  flash: number;
+  dead: boolean;
+  stomp: boolean;
+  hard: boolean;
+  fuse: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  [k: string]: any;
+}
+
+export interface Door {
+  to: string;
+  side: 'L' | 'R' | 'U' | 'D';
+  /** 방 안쪽에 서게 되는 자리 (월드 좌표) */
+  at: [number, number];
+  need?: Need;
+}
+export interface Reel extends Pt {
+  id: string;
+}
+export interface Room {
+  id: string;
+  name: string;
+  zone: ZoneId;
+  gray: boolean;
+  gravity: number;
+  x: number;
+  y: number;
+  W: number;
+  H: number;
+  ents: Ent[];
+  reels: Reel[];
+  doors: Door[];
+  windows: Rect[];
+}
+export interface World {
+  W: number;
+  H: number;
+  tiles: Uint8Array;
+  rooms: Record<string, Room>;
+  list: Room[];
+  at(x: number, y: number): number;
+  roomAt(x: number, y: number): Room | undefined;
+}
+
+export interface Input {
+  l?: boolean | number;
+  r?: boolean | number;
+  u?: boolean | number;
+  d?: boolean | number;
+  jump?: boolean | number;
+  jumpP?: boolean | number;
+  spinP?: boolean | number;
+  dashP?: boolean | number;
+  useP?: boolean | number;
+  dropP?: boolean | number;
+  rew?: boolean | number;
+}
+
+export interface Body {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  face: number;
+  ground: boolean;
+  coy: number;
+  buf: number;
+  dashT: number;
+  dashCd: number;
+  dashDir: number;
+  airDash: boolean;
+  djump: boolean;
+  spinT: number;
+  spinCd: number;
+  inNoise: boolean;
+  conv: number;
+  on: Ent | null;
+  oneway: boolean;
+  jumping: boolean;
+  drop: number;
+}
+export type PlayerState = 'play' | 'cut' | 'rew' | 'dying' | 'dead' | 'hazard';
+export interface Player extends Body {
+  hp: number;
+  tape: number;
+  inv: number;
+  state: PlayerState;
+  st: number;
+  safe: [number, number];
+  safeT: number;
+}
+
+export interface MoveEnv {
+  W: World;
+  sol: Ent[];
+  plats: Ent[];
+  abil: Partial<Record<AbilityId, unknown>>;
+  mod?: { run: number };
+}
+export interface MoveHooks {
+  ev?(type: string, d?: object): void;
+  stomp?(e: Ent, inp: Input): number;
+  head?(e: Ent): void;
+  land?(e: Ent): void;
+  ram?(e: Ent): void;
+}
+
+/** 적 하나의 정의. 규칙과 도감 글을 한곳에 두고, 모델은 같은 이름의 .view.ts에 둔다. */
+export interface EnemyDef {
+  type: string;
+  zone: ZoneId;
+  size: [number, number];
+  /** 밟으면 다치는 적 */
+  spiky?: boolean;
+  /** 스핀을 튕겨 내는 적 */
+  armored?: boolean;
+  /** 출입구에서 떨어져야 하는 최소 거리. 멀리서 쏘는 적은 더 멀리 둔다. */
+  clear?: number;
+  text: { name: string; def: string; weak: string[]; desc: string; more: string; need?: number };
+  /** true를 돌려주면 공통 충돌 처리(스핀, 밟기, 접촉 피해)를 건너뛴다. */
+  step?(c: EnemyCtx): boolean | void;
+}
+export interface EnemyCtx {
+  sim: Sim;
+  e: Ent;
+  dt: number;
+  /** 되감는 중이라 데키에게 영향을 주면 안 된다 */
+  ghost: boolean;
+  spin: Box | null;
+  body: Box;
+  walk(speed: number): void;
+}
+
+export interface Palette {
+  wall: string;
+  wall2: string;
+  deep: string;
+  lip: string;
+  lip2: string;
+  bg: string;
+  bg2: string;
+  fog: string;
+  amb: string;
+  gnd: string;
+  acc: string;
+  acc2: string;
+  key: string;
+  sun: number;
+  hemi: number;
+  spike?: string;
+}
+export interface SongScore {
+  bpm: number;
+  ch: number[][];
+  drums: number;
+  arp: number;
+  mel: (number | undefined)[];
+}
+export interface ZoneDef {
+  id: ZoneId;
+  name: string;
+  tag: string;
+  /** 지도에서 쓰는 색 */
+  mapColor: string;
+  palette: Palette;
+  song: SongScore;
+  enemies: EnemyDef[];
+  rooms: RoomDef[];
+}
+
+export interface Save {
+  v: number;
+  abil: Partial<Record<AbilityId, 1>>;
+  cells: number;
+  got: Record<string, 1>;
+  visited: Record<string, 1>;
+  /** 마지막으로 녹음한 덱이 있는 방 */
+  deck: string | null;
+  time: number;
+  deaths: number;
+  reels: number;
+  bank: number;
+  kills: number;
+  rewinds: number;
+  done: boolean;
+  mods: Partial<Record<ModId, 1>>;
+  mix: { own: Partial<Record<SongId, 1>>; order: SongId[]; cap: number };
+  codex: Record<string, number>;
+  seen: Record<string, 1>;
+  used: Record<string, 1>;
+  skill: Record<string, number>;
+  hard: Record<string, 1>;
+  scarf: number;
+}
+export interface GameEvent {
+  type: string;
+  [k: string]: any;
+}
+export interface Shot extends Pt {
+  vx: number;
+  vy: number;
+  ox: number;
+  oy: number;
+  life: number;
+  ref?: number;
+}

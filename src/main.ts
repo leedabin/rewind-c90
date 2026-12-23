@@ -1,0 +1,316 @@
+/** 시작점: 불러오기, 사건 배달, 게임 루프 */
+import './app/style.css';
+import { ABILITIES } from './abilities/index.ts';
+import { rumble, HAPTICS } from './app/haptics.ts';
+import { drawHud, toast } from './app/hud.ts';
+import { actions, bindInput, clearPressed, padText, readPad, take } from './app/input.ts';
+import { applyOptions, card, close, ending, intro, openArchive, openMap, openMix, openPause } from './app/screens.ts';
+import { $, app, loadSave, persist, setMode, wipeSave } from './app/state.ts';
+import { Sim } from './engine/sim.ts';
+import type { AbilityId, GameEvent, ModId, SongId } from './engine/types.ts';
+import { MODS } from './items/mods.ts';
+import { SONGS } from './items/songs.ts';
+import { LOGS } from './story/logs.ts';
+import { initAudio, pauseAudio, play, setTheme } from './view/audio.ts';
+import { refresh } from './view/glyph.ts';
+import { Renderer } from './view/render.ts';
+import { ENEMIES, ZONES } from './zones/index.ts';
+
+const STEP = 1 / 60;
+let acc = 0,
+  last = 0,
+  clock = 0,
+  freeze = 0,
+  calm = 0,
+  saveT = 0,
+  stepD = 0,
+  frames = 0;
+const prev = { x: 0, y: 0 };
+
+/** 타격감을 위해 잠깐 멈추는 시간 */
+const FREEZE: Record<string, number> = { kill: 0.055, bossHit: 0.06, hurt: 0.09, boom: 0.05, clang: 0.04, deflect: 0.04, drop: 0.13 };
+
+function onEvent(ev: GameEvent) {
+  const { sim, ren } = app,
+    s = sim.save;
+  play(ev.type, ev);
+  ren.event(ev);
+  if (HAPTICS[ev.type]) rumble(...HAPTICS[ev.type]);
+  freeze = Math.max(freeze, FREEZE[ev.type] ?? 0);
+  switch (ev.type) {
+    case 'rewEnd':
+      calm = 0.45;
+      break;
+    case 'room':
+      setTheme(sim.boss.on ? 'boss' : ev.room.zone);
+      if (ev.fresh !== false) toast(ev.room.name, ZONES[ev.room.zone as 'dock'].tag + (ev.room.gray ? ' · 회색 맵' : ''));
+      break;
+    case 'dying':
+      $('#rewp').hidden = !ev.can;
+      break;
+    case 'rewStart':
+      $('#rewp').hidden = true;
+      break;
+    case 'dead':
+      $('#rewp').hidden = true;
+      $('#fade').className = 'on';
+      persist();
+      break;
+    case 'respawn':
+      $('#fade').className = '';
+      toast('되감아서 다시', `쓰러진 횟수 ${s.deaths}`);
+      break;
+    case 'deck':
+      persist();
+      toast('녹음 완료', '이 지점에 저장했다');
+      break;
+    case 'ability': {
+      persist();
+      const a = ABILITIES[ev.a as AbilityId];
+      setTimeout(
+        () =>
+          card({
+            kind: ev.a,
+            title: a.name,
+            sub: a.keyName,
+            body: a.planned ? a.desc : a.quote,
+            act: a.planned ? undefined : a.act,
+            twice: ev.a === 'dbl',
+          }),
+        420,
+      );
+      break;
+    }
+    case 'gotTrack': {
+      persist();
+      const k = ev.k as SongId,
+        t = SONGS[k];
+      setTimeout(
+        () =>
+          card({
+            kind: 'log',
+            title: `새 곡 “${t.name}”`,
+            sub: `${t.len}분`,
+            body: `${t.look}: ${t.passive}.` + (sim.has(k) ? '' : ' 테이프가 모자라 보관해 두었다. 재생 덱에서 바꿔 끼울 수 있다.'),
+          }),
+        300,
+      );
+      break;
+    }
+    case 'mod': {
+      persist();
+      const m = MODS[ev.k as ModId];
+      setTimeout(() => card({ kind: 'mod', title: m.name, sub: m.gives, body: m.desc, act: m.act }), 420);
+      break;
+    }
+    case 'log':
+      persist();
+      setTimeout(() => card({ kind: 'log', title: LOGS[ev.n][0], sub: `녹음 ${ev.n + 1} / ${LOGS.length}`, body: LOGS[ev.n][1] }), 300);
+      break;
+    case 'spool':
+      persist();
+      toast(`테이프 연장: C-${s.mix.cap}`, '곡을 더 끼울 수 있다', 'good');
+      break;
+    case 'scarf':
+      persist();
+      toast('목도리 +1초', '감긴 만큼 되감을 수 있다', 'good');
+      break;
+    case 'cell':
+      persist();
+      toast('배터리 칸 +1', '최대 체력이 늘었다', 'good');
+      break;
+    case 'heal':
+      toast('배터리 +1', ev.why === 'blank' ? '맞은 자리에 덮어썼다' : '릴 충전 완료', 'good');
+      break;
+    case 'guard':
+      toast('노이즈 캔슬', '피해를 막았다', 'good');
+      break;
+    case 'hard':
+      toast(`${ENEMIES[ev.kind].text.name}: 하이 바이어스`, '네가 익숙해진 만큼 이쪽도 빨라졌다. 릴 +3', 'bad');
+      break;
+    case 'codex': {
+      const t = ENEMIES[ev.kind]?.text;
+      if (t) toast(ev.n === 1 ? `도감 기록: ${t.name}` : `${t.name}의 뒷이야기 해제`, ev.n === 1 ? t.def : '적 도감에서 읽을 수 있다');
+      break;
+    }
+    case 'lock':
+      toast('격벽 폐쇄', '전부 지워야 열린다', 'bad');
+      break;
+    case 'unlock':
+      toast('격벽 해제', '챔버가 열렸다', 'good');
+      persist();
+      break;
+    case 'bossStart':
+      setTheme('boss');
+      toast('소거 헤드 NULL', '“아무도 듣지 않는 소리는 없는 소리다.”', 'bad');
+      break;
+    case 'bossDead':
+      persist();
+      setTheme('end');
+      setTimeout(ending, 3300);
+      break;
+  }
+}
+
+function tick() {
+  const { sim } = app,
+    i = take(),
+    p = sim.p;
+  sim.jumpHeld = i.jump;
+  if (i.mixP && sim.save.mods.mixer && p.state === 'play' && p.ground && sim.room.ents.some(e => e.type === 'deck' && e.near))
+    return openMix();
+  prev.x = p.x;
+  prev.y = p.y;
+  sim.step(i, STEP);
+  for (const e of [...sim.events]) onEvent(e);
+  const q = sim.p;
+  if (q.ground && Math.abs(q.vx) > 2 && q.state === 'play' && (stepD += Math.abs(q.vx) * STEP) > 1.5) {
+    stepD = 0;
+    play('step');
+  }
+  if (q.state !== 'dying') $('#rewp').hidden = true;
+  const bar = $('#rewbar'),
+    on = q.state === 'rew';
+  if (bar.hidden === on) bar.hidden = !on;
+  if (on) {
+    $('#rewsec').textContent = (sim.rewBack / 60).toFixed(1);
+    $('#rewfill').style.width = `${(100 * sim.rewBack) / Math.max(1, sim.rewMax)}%`;
+  }
+  const d = sim.room.ents.find(e => e.type === 'door' && e.openT > 0);
+  if (d && Math.floor(d.openT * 5) !== Math.floor((d.openT + STEP) * 5)) play('tick');
+}
+function loop(now: number) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (now - last) / 1000 || 0.016),
+    playing = app.mode === 'play' && !app.overlay,
+    idle = !!app.overlay && app.mode === 'play';
+  last = now;
+  readPad();
+  if (!idle) clock += dt;
+  if (playing) {
+    calm = Math.max(0, calm - dt); // 되감은 직후 잠깐 느리게 움직여 자세를 잡을 틈을 준다
+    if (freeze > 0) freeze -= dt;
+    else {
+      acc += dt * (1 - 0.6 * Math.min(1, calm / 0.3));
+      let n = 0;
+      while (acc >= STEP && n++ < 6) {
+        acc -= STEP;
+        tick();
+        if (freeze > 0 || app.overlay) break;
+      }
+      if (n > 6) acc = 0;
+    }
+    if ((saveT += dt) > 10) {
+      saveT = 0;
+      persist();
+    }
+    if (++frames % 3 === 0) drawHud();
+  }
+  app.ren.frame(app.mode === 'play' ? Math.min(1, acc / STEP) : 1, idle ? 0.0001 : dt, clock, {
+    prev,
+    title: app.mode === 'title' || app.mode === 'boot',
+    noAdapt: idle || document.hidden,
+  });
+}
+
+/** 개발용 시작: ?room=hull&at=10,3&abil=dash,dbl&songs=up,echo&mods=all&flow=100. 저장은 건드리지 않는다. */
+function devStart(sim: Sim, q: URLSearchParams) {
+  const s = sim.save,
+    list = (k: string) => (q.get(k) ?? '').split(',').filter(Boolean);
+  for (const a of list('abil')) s.abil[a as AbilityId] = 1;
+  for (const m of list('mods')) for (const k of m === 'all' ? Object.keys(MODS) : [m]) s.mods[k as ModId] = 1;
+  const songs = list('songs') as SongId[];
+  if (songs.length) {
+    s.mods.mixer = 1;
+    s.mix.cap = 90;
+    for (const k of songs) {
+      s.mix.own[k] = 1;
+      if (!s.mix.order.includes(k)) s.mix.order.push(k);
+    }
+  }
+  for (const k of ['move', 'jump', 'spin', 'dash', 'rew', 'dbl']) s.used[k] = 1;
+  const r = sim.W.rooms[q.get('room') ?? ''];
+  if (r) {
+    const [x, y] = q.get('at')?.split(',').map(Number) ?? [r.doors[0].at[0] - r.x, r.doors[0].at[1] - r.y];
+    Object.assign(sim.p, { x: r.x + x, y: r.y + y, safe: [r.x + x, r.y + y] });
+    sim.room = r;
+    sim.resetRoom(r);
+    s.visited[r.id] = 1;
+  }
+  sim.flow = Number(q.get('flow') ?? 0);
+}
+
+async function boot() {
+  const paint = () => new Promise(r => setTimeout(r, 0)),
+    bar = $('#bar'),
+    q = new URLSearchParams(location.search),
+    dev = q.has('room') || q.has('abil');
+  await Promise.race([
+    Promise.all([document.fonts.load('20px Galmuri11', '점프'), document.fonts.load('20px Michroma', 'C')]),
+    new Promise(r => setTimeout(r, 4000)),
+  ]);
+  const saved = dev ? null : loadSave(),
+    sim = (app.sim = new Sim(saved));
+  if (dev) devStart(sim, q);
+  Object.assign(prev, { x: sim.p.x, y: sim.p.y });
+  bar.style.width = '15%';
+  await paint();
+  const ren = (app.ren = new Renderer($<HTMLCanvasElement>('#cv'), sim));
+  applyOptions();
+  for (const k of ren.build()) {
+    bar.style.width = `${15 + k * 80}%`;
+    await paint();
+  }
+  ren.r.compile(ren.scene, ren.cam);
+  bindInput();
+  Object.assign(actions, { pause: openPause, map: openMap, archive: () => openArchive(), toast });
+  addEventListener('resize', () => ren.resize());
+  document.addEventListener('visibilitychange', () => {
+    pauseAudio(document.hidden);
+    if (document.hidden && app.mode === 'play' && !app.overlay) openPause();
+  });
+  refresh();
+
+  setMode('title');
+  const go = $('#start'),
+    fresh = $('#fresh'),
+    hasSave = !!saved && (!!saved.deck || Object.keys(saved.got).length > 0);
+  if (hasSave) {
+    go.textContent = '이어서 하기';
+    fresh.hidden = false;
+  }
+  const enter = () => {
+    setMode('play');
+    clearPressed();
+    toast(app.sim.room.name, ZONES[app.sim.room.zone].tag);
+  };
+  const begin = (anew: boolean) => {
+    initAudio();
+    applyOptions();
+    play('deck');
+    if (anew && hasSave) {
+      wipeSave();
+      location.reload();
+      return;
+    }
+    setTheme(sim.room.zone);
+    if (hasSave || dev) enter();
+    else intro(enter);
+    drawHud();
+  };
+  go.onclick = () => begin(false);
+  fresh.onclick = () => begin(true);
+  go.focus({ preventScroll: true });
+  document.querySelectorAll('.padnote').forEach(e => {
+    e.textContent = padText();
+  });
+  last = performance.now();
+  requestAnimationFrame(loop);
+  // 화면 검사 도구가 쓴다
+  Object.assign(window, { game: { app, sim, ren, tick, onEvent, openMap, openMix, openPause, openArchive, close, setMode, drawHud } });
+}
+boot().catch(e => {
+  console.error(e);
+  $('#err').hidden = false;
+  $('#err').textContent = `3D 화면을 시작하지 못했습니다. WebGL을 켠 최신 브라우저에서 다시 열어 주세요. (${e.message})`;
+});
