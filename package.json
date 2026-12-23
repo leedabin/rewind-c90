@@ -1,0 +1,12 @@
+{
+  "name": "rewind-c90",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node tools/serve.mjs",
+    "test": "node tools/test.mjs",
+    "routes": "node tools/solve.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
