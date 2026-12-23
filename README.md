@@ -1,5 +1,7 @@
 # 리와인드 C-90
 
+**▶ [바로 플레이하기](https://leedabin.github.io/rewind-c90/)** (설치 없이 브라우저에서 실행. 키보드 또는 Xbox 패드)
+
 카세트 퓨처리즘 2.5D 메트로베니아. 브라우저에서 실행된다. 그림과 소리 파일 없이 전부 코드로 만든다.
 
 ## 실행
@@ -48,13 +50,19 @@ tests/        규칙 검사
 - 설계 원칙: [docs/DESIGN.md](docs/DESIGN.md)
 - 작업 순서와 완료 기준: [docs/ROADMAP.md](docs/ROADMAP.md)
 
-## GitHub Actions 켜기 (선택)
-
-`docs/github-actions/`에 자동 검사(`check.yml`)와 GitHub Pages 게시(`pages.yml`) 설정이 있다. 쓰려면 직접 옮겨서 푸시한다.
+## 배포
 
 ```bash
-mkdir -p .github/workflows && cp docs/github-actions/*.yml .github/workflows/
-git add .github && git commit -m "GitHub Actions 켜기" && git push
+npm run deploy
 ```
 
-푸시가 거부되면 `gh auth refresh -s workflow`로 권한을 더한다. Pages는 저장소 Settings > Pages에서 Source를 GitHub Actions로 바꾼 뒤, Actions 탭에서 “Pages 게시”를 실행한다.
+규칙 검사와 빌드를 통과하면 결과만 `gh-pages` 브랜치에 올리고, 1~2분 뒤 https://leedabin.github.io/rewind-c90/ 에 반영된다. 진행 상황은 플레이하는 사람의 브라우저에 저장되므로 새로 배포해도 남는다.
+
+## 자동 검사 켜기 (선택)
+
+푸시할 때마다 GitHub Actions로 검사하려면 설정 파일을 직접 옮긴다. 푸시가 거부되면 `gh auth refresh -s workflow`로 권한을 더한다.
+
+```bash
+mkdir -p .github/workflows && cp docs/github-actions/check.yml .github/workflows/
+git add .github && git commit -m "자동 검사 켜기" && git push
+```
