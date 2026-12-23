@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>리와인드 C-90</title>
+<meta name="claude:search" content="카세트 퓨처리즘 세계를 배경으로 한 2.5D 메트로베니아 브라우저 게임. 카세트 플레이어 몸을 가진 배달 로봇 데키를 조종해 달리고 뛰고 회전 공격으로 상자를 부수며, 되감기로 시간을 되돌려 우주 방송국을 탐험하고 보스와 싸운다. Cassette futurism metroidvania platformer game with rewind.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <script type="module" crossorigin src="./js/index.js"></script>
+  <link rel="stylesheet" crossorigin href="./css/index.css">
+</head><body class="boot">
+<canvas id="cv" aria-label="게임 화면"></canvas>
+<section id="titleui"><div class="logo"><i></i><i></i><i></i><h1>리와인드<br><b>C-90</b></h1></div>
+<p>지워지기 전에 되감아라. 카세트 로봇 데키의 메트로베니아.</p>
+<div id="load"><div id="bar"></div></div>
+<div class="btns"><button id="start">시작하기</button><button id="fresh" hidden>처음부터</button></div>
+<p class="note padnote" aria-live="polite"></p>
+<p id="err" hidden></p></section>
+<div id="hud"><div class="deckhud"><div id="cells" aria-label="체력"></div>
+<div id="tape"><svg viewBox="0 0 96 44" aria-hidden="true"><rect x="1" y="1" width="94" height="42" rx="6" fill="#efe3c6" stroke="#2a1a17" stroke-width="2"/><rect x="1" y="6" width="94" height="7" fill="#e2622b"/><rect x="8" y="15" width="80" height="24" rx="12" fill="#2a1a17"/><g fill="#8c3a1c"><circle id="rl" cx="30" cy="27" r="12"/><circle id="rr" cx="66" cy="27" r="8"/></g><g fill="#efe3c6"><circle cx="30" cy="27" r="5"/><circle cx="66" cy="27" r="5"/></g></svg><div class="tb"><div id="tapef"></div></div></div>
+<div class="rc"><span class="ri"></span><b id="reels">0</b><div class="hb"><div id="hdrop"></div></div></div>
+<div id="flow"><div class="ft"><span id="flown"></span><i class="kg" data-k="drop"></i></div><div id="flowb"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+<div id="abil"><span id="ab-dbl" hidden><i class="kg" data-k="jump"></i>×2</span><span id="ab-dash" hidden><i class="kg" data-k="dash"></i>▶▶</span><span id="ab-rew" hidden><i class="kg" data-k="rew"></i>◀◀</span></div></div>
+<div id="boss" hidden><b>소거 헤드 NULL</b><div><div id="bossf"></div></div></div>
+<div id="toast"></div><div id="rewp" hidden><b>◀◀</b><i class="kg" data-k="rew"></i>눌러서 되감기</div><div id="rewbar" hidden><b>◀◀ <span id="rewsec">0.0</span>초 전</b><div><div id="rewfill"></div></div><span>손을 떼면 여기서 다시 시작</span></div><div id="fade"></div>
+<div id="pad"><div class="lft"><button data-t="l" aria-label="왼쪽">◀</button><button data-t="r" aria-label="오른쪽">▶</button><button data-t="u" aria-label="저장">▲</button><button data-t="d" aria-label="아래">▼</button></div><div class="rgt"><button data-t="rew">REW</button><button data-t="dash">FF</button><button data-t="drop">드롭</button><button data-t="spin">스핀</button><button data-t="jump">점프</button></div><div class="tp"><button data-t="map">지도</button><button data-t="pause">❚❚</button></div></div>
+<div id="over"></div>
+</body></html>
