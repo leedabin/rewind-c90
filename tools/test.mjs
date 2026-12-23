@@ -3,7 +3,7 @@ const I={l:0,r:0,u:0,d:0,jump:0,jumpP:0,spinP:0,dashP:0,useP:0,rew:0};const N0=o
 const log={};let sim=new Sim();const run=(o,n=1)=>{for(let i=0;i<n;i++){const q=typeof o==='function'?o(i):o;sim.jumpHeld=q.jump;sim.step(N0(q));for(const e of sim.events)log[e.type]=(log[e.type]||0)+1}};
 const tp=(r,x,y)=>{const R=sim.W.rooms[r];sim.p.x=R.x+x;sim.p.y=R.y+y;sim.p.vx=sim.p.vy=0;sim.p.safe=[sim.p.x,sim.p.y];sim.hist=[]};let bad=0;const L=(n,v)=>{if(!v)bad++;console.log(v?'OK  ':'FAIL',n)};
 run({},30);L('바닥에 섬',sim.p.ground&&Math.abs(sim.p.y-3)<.01);
-tp('dock',17.4,3);run({},5);run({spinP:1});run({},20);L('스핀으로 상자',log.crate>=1);run({r:1},22);run({spinP:1},1);run({},30);console.log('   상자',log.crate,sim.p.x.toFixed(2),sim.room.ents.filter(e=>e.type==='crate'&&!sim.got(e.id)).slice(0,3).map(e=>[e.x,e.y].join()).join(' '));L('상자 3개',log.crate===3);
+tp('dock',17.4,3);run({},5);run({spinP:1});run({},20);L('스핀으로 상자',log.crate>=1);run({r:1},22);run({spinP:1},1);run({},30);run({r:1},30);console.log('   상자',log.crate,sim.p.x.toFixed(2),sim.room.ents.filter(e=>e.type==='crate'&&!sim.got(e.id)).slice(0,3).map(e=>[e.x,e.y].join()).join(' '));L('상자 벽이 뚫림',log.crate>=3&&sim.p.x>19);
 tp('dock',28,3);run({},3);const w=sim.room.ents.find(e=>e.type==='walker');sim.p.x=w.x+.5;sim.p.y=w.y+2.5;run({},40);L('밟아서 처치',w.dead&&log.stomp===1);
 tp('dock',47,3);run({},5);const c=sim.room.ents.find(e=>e.type==='tnt');sim.p.x=c.x+.5;sim.p.y=c.y+3;run({},60);L('배터리 카운트다운',c.fuse>0);sim.p.x-=6;run({},200);L('폭발',c.dead&&log.boom===1);
 tp('dock',23,4);sim.p.hp=4;run({},110);console.log('   ',sim.p.hp,log.safe);L('가시 피해 후 복귀',log.safe>=1);
@@ -43,5 +43,12 @@ sim.mixT=9;run({},3);sim.p.inv=0;const h0=sim.p.hp;sim.hurt(sim.p.x+1);L('첫 �
 sim.save.mix.order=['bass'];sim.mixT=1;sim.p.hp=4;tp('belt',51.5,3);run({},3);const dd=sim.room.ents.find(e=>e.type==='dropout');sim.p.x=dd.x-1.2;sim.p.inv=9;run({spinP:1});run({},6);L('베이스 재생 중 드롭아웃 격파',dd.dead);L('도감 처치 기록',sim.save.codex.dropout===1);
 sim.save.mix.order=['echo'];sim.mixT=1;tp('dock',28,3);run({},3);const w2=sim.room.ents.find(e=>e.type==='walker'&&!e.dead);sim.p.x=w2.x-2.4;sim.p.inv=9;run({spinP:1});w2.still=1;const a0=w2.dead;w2.x=sim.p.x+.6;run({},40);L('에코 타격',w2.dead);
 const old=JSON.parse(JSON.stringify(sim.save));delete old.mods;delete old.mix;delete old.codex;delete old.seen;old.time=100;const s2=new Sim(old);L('예전 저장 호환 (지도와 믹서 유지)',s2.save.mods.map&&s2.save.mods.mixer&&s2.has('up'));for(let i=0;i<30;i++)s2.step(N0({}));L('예전 저장으로 진행',Number.isFinite(s2.p.x));}
+
+{ const {ENEMIES}=await import('../site/js/data.js');const s2=new Sim();const wrong=[];for(const r of s2.W.list)for(const e of [...r.ents,...r.ents.flatMap(e=>(e.waves||[]).flat().map(q=>({type:q[0]})))])if(ENEMIES[e.type]&&e.type!=='boss'&&ENEMIES[e.type].zone!==r.zone)wrong.push(r.id+':'+e.type);
+L('적은 자기 구역에만 산다 '+wrong.join(' '),!wrong.length);
+const kinds=z=>new Set(s2.W.list.filter(r=>r.zone===z).flatMap(r=>[...r.ents,...r.ents.flatMap(e=>(e.waves||[]).flat().map(q=>({type:q[0]})))]).map(e=>e.type).filter(t=>ENEMIES[t]&&t!=='boss'));L('구역마다 전용 적 두 종류 이상',[1,2,4,5].every(z=>kinds(z).size>=2));L('표지판 없음',!s2.W.list.some(r=>r.ents.some(e=>e.type==='sign')));
+// 구역별 저중력
+const j=(room,x,y)=>{const q=new Sim();q.save.used={move:1};const R=q.W.rooms[room];q.p.x=R.x+x;q.p.y=R.y+y;let top=0;for(let i=0;i<150;i++){q.jumpHeld=1;q.step(N0({jump:1,jumpP:i===3?1:0}));top=Math.max(top,q.p.y-R.y-y)}return top};const a=j('dock',30,3),b=j('hull',5,3);console.log('   점프 높이',a.toFixed(1),b.toFixed(1));L('외벽은 중력이 약하다',b>a*1.8);
+const f=new Sim();f.addFlow(24,'a');f.addFlow(24,'b');f.addFlow(24,'c');const l3=f.flow;L('녹음 레벨 상승',f.flowLv()>=2);f.p.inv=0;f.hurt(f.p.x+1);L('맞으면 레벨 0',f.flow===0&&l3>0); }
 
 console.log(bad?`실패 ${bad}건`:'모두 통과');process.exitCode=bad?1:0;

@@ -55,7 +55,13 @@ const tests=[
  ['secret2 통과',pos('secret2',3,10),G('secret2',26.5,9),D,['secret2'],1],
  ['secret2 복귀',pos('secret2',26.5,9),G('shaft',26,10),D,['secret2','shaft'],1],
  ['deck3→metal',pos('deck3',8,3),G('metal',58.4,3),B,['deck3','metal'],1],
- ['metal→boss',pos('metal',58.4,3),G('boss',27,3),B,['metal','boss'],1],
+ ['metal 1: 입구→가운데 턱',pos('metal',58.4,3),G('metal',41.5,9,1.6),B,['metal'],1],
+ ['metal 2: 가운데 턱→두 번째 턱',pos('metal',41.5,9),G('metal',30.5,7,1.5),B,['metal'],1],
+ ['metal 3: 두 번째 턱→끝 턱',pos('metal',30.5,7),G('metal',9.5,5,1.5),B,['metal'],1],
+ ['metal 4: 끝 턱→boss',pos('metal',9.5,5),G('boss',27,3),B,['metal','boss'],1],
+ ['deck3→외벽 끝',pos('deck3',20,3),G('dish',3,20),B,['deck3','hull','dish'],1],
+ ['접시 아래로',pos('dish',3,20),G('dish',26,3),B,['dish'],1],
+ ['접시에서 복귀',pos('dish',26,3),G('hull',57,3),B,['dish','hull'],1],
  ['metal→boss (더블 없이)',pos('metal',58.4,3),G('boss',27,3),D,['metal','boss'],null],
 ];
-if(process.argv[1].endsWith('solve.mjs')){const f=process.argv[2];for(const[n,a,b,ab,rooms,want]of tests){if(f&&!n.includes(f))continue;const T0=Date.now(),r=solve(a,b,ab,{rooms,max:want===0?8e6:+(process.argv[3]||25e6)});if(!r&&want)console.log('  도달 범위',globalThis.reach);console.log(want===null?'정보':(!!r===!!want?'OK  ':'FAIL'),n,r?r.t.toFixed(1)+'s':'불가',(Date.now()-T0)+'ms')}}
+if(process.argv[1].endsWith('solve.mjs')){const f=process.argv[2];for(const[n,a,b,ab,rooms,want]of tests){if(f&&!n.includes(f))continue;const T0=Date.now(),r=solve(a,b,ab,{rooms,max:want===0?8e6:+(process.argv[3]||25e6)});if(!r&&want)console.log('  도달 범위',globalThis.reach);if(want!==null&&!!r!==!!want)process.exitCode=1;console.log(want===null?'정보':(!!r===!!want?'OK  ':'FAIL'),n,r?r.t.toFixed(1)+'s':'불가',(Date.now()-T0)+'ms')}}

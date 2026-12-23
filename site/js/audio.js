@@ -63,6 +63,12 @@ export const SFX = {
   ability() { clunk(0, .5);[48, 55, 60, 64, 67, 72, 76, 79, 84].forEach((m, i) => { tone({ f: mf(m), t: .9, g: .1, type: 'sawtooth', at: .15 + i * .085, wet: 1, lp: 2600, lp2: 700 }); tone({ f: mf(m + 12), t: .5, g: .05, at: .15 + i * .085, wet: 1 }); }); },
   log() { clunk(0, .35); tone({ f: 1000, t: .3, type: 'sine', g: .13, at: .1 }); tone({ f: 1000, t: .3, type: 'sine', g: .13, at: .5, wet: 1 }); },
   gotTrack() { SFX.log(); [72, 76, 79, 83].forEach((m, i) => tone({ f: mf(m), t: .4, g: .12, type: 'triangle', at: .3 + i * .09, wet: 1 })); }, spool() { SFX.gotTrack(); }, mod() { clunk(0, .5); clunk(.16, .4); [60, 67, 72, 79].forEach((m, i) => tone({ f: mf(m + 12), t: .5, g: .1, type: 'square', at: .32 + i * .1, wet: 1, lp: 3000 })); }, guard() { for (const f of [660, 990]) tone({ f, f2: f * 1.4, t: .35, type: 'triangle', g: .16, wet: 1 }); }, echo() { SFX.deflect(); }, codex() { tone({ f: 1400, t: .05, g: .08 }); tone({ f: 1900, t: .09, g: .08, at: .07 }); }, track() { clunk(0, .07); },
+  flow(d) { [0, 4, 7, 12].slice(0, d.v + 1).forEach((m, i) => tone({ f: mf(72 + m), t: .22, g: .08, type: 'triangle', at: i * .05, wet: 1 })); },
+  ghost() { tone({ f: 880, f2: 1320, t: .5, a: .3, g: .06, type: 'sine', wet: 1 }); }, // 메아리가 먼저 들린다
+  comet() { tone({ f: 1320, f2: 330, t: .55, g: .13, type: 'sawtooth', lp: 3200, lp2: 500, wet: 1 }); noise({ f: 2600, f2: 500, t: .5, g: .16 }); },
+  clickOn() { noise({ f: 3800, t: .02, g: .13 }); tone({ f: 1900, t: .025, g: .05, type: 'square' }); },
+  hard() { [40, 46, 52].forEach((m, i) => tone({ f: mf(m + 12), t: .5, g: .12, type: 'sawtooth', lp: 1600, at: i * .09, wet: 1 })); },
+  scarf() { [50, 57, 62, 66, 69, 74].forEach((m, i) => tone({ f: mf(m + 5), t: .7, g: .13, type: 'triangle', at: i * .09, wet: 1 })); },
   cell() { [55, 62, 67, 71, 74, 79].forEach((m, i) => tone({ f: mf(m + 5), t: .7, g: .13, type: 'triangle', at: i * .1, wet: 1 })); },
   rewStart() { if (rewNodes) return; clunk(0, .25); const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(), n = ctx.createBufferSource(), l = ctx.createOscillator(), lg = ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(260, ctx.currentTime); o.frequency.linearRampToValueAtTime(300, ctx.currentTime + .5); o.frequency.linearRampToValueAtTime(760, ctx.currentTime + 1.3); o2.frequency.setValueAtTime(390, ctx.currentTime); o2.frequency.linearRampToValueAtTime(450, ctx.currentTime + .5); o2.frequency.linearRampToValueAtTime(1150, ctx.currentTime + 1.3); n.buffer = noiseBuf; n.loop = true; n.playbackRate.value = 1.6; f.type = 'bandpass'; f.frequency.value = 2400; f.Q.value = .8; l.type = 'square'; l.frequency.value = 11; lg.gain.value = .07; g.gain.value = .085; l.connect(lg).connect(g.gain); o.connect(f); o2.connect(f); n.connect(f); f.connect(g).connect(sfx); [o, o2, n, l].forEach(x => x.start()); rewNodes = { s: [o, o2, n, l], g }; lp.frequency.setTargetAtTime(420, ctx.currentTime, .03); },
   rewEnd() { if (rewNodes) { rewNodes.g.gain.setTargetAtTime(0, ctx.currentTime, .015); rewNodes.s.forEach(x => x.stop(ctx.currentTime + .1)); rewNodes = null; } clunk(0, .4); lp.frequency.setTargetAtTime(9000, ctx.currentTime, .12); },
@@ -75,11 +81,14 @@ export const SFX = {
 export const play = (n, d) => { if (ctx && ctx.state === 'running' && SFX[n]) try { SFX[n](d || {}); } catch (e) { console.warn(n, e); } };
 
 // ---------- 음악: 16분음표 시퀀서
-let theme = 'menu', next = 0, si = 0, mix = null; export const setMix = k => { mix = k; if (mus && musicOn) mus.gain.setTargetAtTime(k === 'blank' ? .1 : .42, ctx.currentTime, .15); };
+let theme = 'menu', next = 0, si = 0, mix = null; let flow = 0; export const setFlow = v => { flow = v; };
+export const setMix = k => { mix = k; if (mus && musicOn) mus.gain.setTargetAtTime(k === 'blank' ? .1 : .42, ctx.currentTime, .15); };
 const SONG = {
   menu: { bpm: 84, ch: [[45, 60, 64, 71], [41, 57, 60, 67], [48, 60, 64, 67], [43, 59, 62, 69]], drums: 0, arp: 1, mel: [76, , , , 72, , , , 71, , , , , , , , 72, , , , 69, , , , 67, , , , , , , ,] },
   1: { bpm: 104, ch: [[45, 57, 60, 64], [45, 57, 60, 64], [41, 57, 60, 65], [43, 59, 62, 67]], drums: 1, arp: 1, mel: [69, , , 72, , , 76, , , , 74, , 72, , , , 69, , , 67, , , 69, , , , , , , , , ,] },
   2: { bpm: 112, ch: [[38, 57, 60, 65], [46, 58, 62, 65], [36, 55, 60, 64], [45, 57, 61, 64]], drums: 1, arp: 2, mel: [, , 77, , 76, , , 74, , , 69, , , , 72, , , , 74, , 70, , , , , , , , , , , ,] },
+  3: { bpm: 96, ch: [[43, 58, 62, 65], [43, 58, 62, 65], [48, 55, 60, 63], [41, 57, 60, 65]], drums: 1, arp: 1, mel: [70, , , 69, , , 67, , 65, , , 62, , , , , 67, , , 65, , , 63, , 62, , , , , , , ,] },
+  5: { bpm: 72, ch: [[36, 55, 62, 66], [38, 57, 62, 69], [33, 55, 60, 67], [40, 59, 64, 66]], drums: 0, arp: 1, mel: [78, , , , , , 74, , , , , , , , , , 81, , , , , , 79, , , , 74, , , , , ,] },
   4: { bpm: 126, ch: [[40, 52, 55, 59], [40, 52, 55, 59], [36, 52, 55, 60], [39, 51, 54, 59]], drums: 2, arp: 2, mel: [76, , 75, , 76, , , , 71, , , , , , 67, , 66, , 67, , 71, , , , , , , , , , , ,] },
   boss: { bpm: 146, ch: [[40, 52, 55, 59], [41, 53, 57, 60], [40, 52, 55, 59], [46, 53, 58, 62]], drums: 3, arp: 2, mel: [76, , , 76, , , 77, , , 76, , , 71, , 74, , 76, , , 79, , , 77, , 76, , 74, , 71, , 70, ,] },
   end: { bpm: 78, ch: [[48, 60, 64, 67], [43, 59, 62, 67], [45, 60, 64, 69], [41, 57, 60, 65]], drums: 0, arp: 1, mel: [79, , , , 76, , , , 72, , , , 74, , 76, , 79, , , , 81, , , , 79, , , , , , , ,] },
@@ -93,6 +102,8 @@ function tick(at) {
   if (st === 0) for (const m of c.slice(1)) for (const d of [-8, 8]) T({ f: mf(m), t: sec * 16.5, a: .25, type: 'sawtooth', g: .036, lp: 1300, lp2: 600, det: d + w });
   if (s.arp === 1 ? st % 2 === 0 : true) { const k = c[1 + (si * (s.arp === 2 ? 1 : 1) % 3)] + (st % 8 > 3 ? 24 : 12); T({ f: mf(k), t: sec * 1.5, g: s.arp === 2 ? .045 : .06, type: 'square', lp: 2100 + Math.sin(si * .05) * 1100, lp2: 500, q: 3, wet: s.arp === 1 }); }
   if (Math.floor(bar / 4) % 2 === 1 || theme === 'boss' || !s.drums) { const m = s.mel[si % 32]; if (m) { T({ f: mf(m), t: sec * 4, a: .015, g: .085, type: 'triangle', wet: 1 }); T({ f: mf(m), t: sec * 3, a: .02, g: .035, type: 'sawtooth', lp: 1800, det: 9 }); } }
+  // 녹음 레벨이 오를수록 곡이 두꺼워진다
+  if (flow >= 1 && st % 4 === 2) noise({ out: o, at: A, f: 7600, ft: 'highpass', t: .05, g: .1 }); if (flow >= 2) T({ f: mf(c[1 + si % 3] + 24), t: sec * .9, g: .05, type: 'square', lp: 3600 }); if (flow >= 3) { if (st % 4 === 0) T({ f: 160, f2: 44, t: .14, type: 'sine', g: .4 }); if (st % 8 === 4) noise({ out: o, at: A, f: 1700, t: .14, g: .24 }); if (st % 2 === 0) T({ f: mf(c[1 + (si >> 1) % 3] + 12), t: sec * 2, g: .06, type: 'sawtooth', lp: 3000, wet: 1 }); }
   // 재생 중인 곡마다 악기 한 겹이 더해진다. 귀로도 지금 무슨 곡인지 알 수 있다
   const N = q => noise({ out: o, at: A, ...q }), cn = i => c[1 + i % 3]; if (mix === 'up') { N({ f: 9500, ft: 'highpass', t: .025, g: .1 }); if (st % 4 === 2) T({ f: mf(cn(si) + 24), t: sec, g: .05, type: 'square', lp: 5000 }); }
   if (mix === 'bass' && st % 4 !== 3) T({ f: mf(c[0] - 12), f2: mf(c[0] - 13), t: sec * 1.6, g: .34, type: 'square', lp: 420 }); if (mix === 'magnet' && st % 3 === 0) T({ f: mf(cn(si / 3 | 0) + 24), t: .5, g: .07, type: 'sine', wet: 1 });
