@@ -47,6 +47,7 @@ export function card(d: { kind: string; title: string; sub: string; body: string
     `<div class="card k-${d.kind}"><div class="lab"><h2>${esc(d.title)}</h2><em>${esc(d.sub)}</em></div><div class="win"><u></u><u></u></div><p>${esc(d.body)}</p>${d.act ? `<div class="kk">${kg(d.act)}${d.twice ? kg(d.act) : ''}</div>` : ''}<button>계속</button></div>`,
     done,
   );
+  app.overlay!.card = true; // 아이템 카드는 잠깐이라 음악을 끊지 않는다
   o.querySelector('button')!.onclick = done;
 }
 

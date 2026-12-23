@@ -11,7 +11,7 @@ import type { AbilityId, GameEvent, ModId, SongId } from './engine/types.ts';
 import { MODS } from './items/mods.ts';
 import { SONGS } from './items/songs.ts';
 import { LOGS } from './story/logs.ts';
-import { initAudio, pauseAudio, play, setTheme } from './view/audio.ts';
+import { holdMusic, initAudio, pauseAudio, play, setTheme } from './view/audio.ts';
 import { refresh } from './view/glyph.ts';
 import { Renderer } from './view/render.ts';
 import { ENEMIES, ZONES } from './zones/index.ts';
@@ -186,6 +186,7 @@ function loop(now: number) {
     idle = !!app.overlay && app.mode === 'play';
   last = now;
   readPad();
+  holdMusic(idle && !app.overlay?.card);
   if (!idle) clock += dt;
   if (playing) {
     calm = Math.max(0, calm - dt); // 되감은 직후 잠깐 느리게 움직여 자세를 잡을 틈을 준다

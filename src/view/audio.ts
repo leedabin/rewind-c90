@@ -65,9 +65,19 @@ export const setMuted = m => {
   muted = m;
   if (master) master.gain.setTargetAtTime(m ? 0 : 0.8, ctx.currentTime, 0.02);
 };
+/** 음악 크기를 정하는 유일한 자리. 끄거나 멈췄으면 0 */
+let hot = false,
+  held = false;
+const musicGain = () => mus?.gain.setTargetAtTime(!musicOn || held ? 0 : hot ? 0.62 : 0.42, ctx.currentTime, 0.05);
+/** 일시정지 동안 음악만 멈춘다. 메뉴 소리는 그대로 나고, 풀면 멈춘 마디에서 이어진다. */
+export const holdMusic = (v: boolean) => {
+  if (held === v) return;
+  held = v;
+  musicGain();
+};
 export const setMusic = v => {
   musicOn = v;
-  if (mus) mus.gain.setTargetAtTime(v ? 0.42 : 0, ctx.currentTime, 0.05);
+  musicGain();
 };
 export const pauseAudio = p => {
   if (ctx) p ? ctx.suspend() : ctx.resume();
@@ -485,13 +495,12 @@ export const setFlow = v => {
   flow = v;
 };
 /** 타이틀곡의 악기가 배경 음악에 얹힌다. 드롭 중에는 커진다. */
-let hot = false;
 export const setMix = (k: SongId | null, dropping: boolean) => {
   mix = k;
   if (hot === dropping) return;
   hot = dropping;
   if (!ctx) return;
-  if (musicOn) mus.gain.setTargetAtTime(dropping ? 0.62 : 0.42, ctx.currentTime, 0.05);
+  musicGain();
   lp.frequency.setTargetAtTime(dropping && k === 'lull' ? 700 : dropping && k === 'cancel' ? 350 : 9000, ctx.currentTime, 0.12);
 };
 const SONG: Record<string, SongScore> = {
@@ -543,7 +552,7 @@ export function setTheme(t) {
 function startMusic() {
   next = ctx.currentTime + 0.15;
   setInterval(() => {
-    if (ctx.state !== 'running') return;
+    if (ctx.state !== 'running' || held) return;
     if (next < ctx.currentTime - 0.5) next = ctx.currentTime + 0.05;
     while (next < ctx.currentTime + 0.18) {
       tick(next - ctx.currentTime);

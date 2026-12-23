@@ -34,7 +34,7 @@ export const app = {
   ren: null as unknown as Renderer,
   mode: 'boot' as Mode,
   /** 열려 있는 화면. 키 입력은 여기로 간다 */
-  overlay: null as { key?(code: string): void } | null,
+  overlay: null as { key?(code: string): void; card?: boolean } | null,
   opt: { music: true, sound: true, shake: true, rumble: true, ...read(OPT) } as Options,
 };
 export const loadSave = (): Save | null => {
