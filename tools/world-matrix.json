@@ -3,63 +3,137 @@
   "hash": "9f9905571bf4",
   "reach": {
    ">dock": {
-    "deck1:deck@20,3": 0,
-    "mod:mixer": 0,
-    ">belt": 0,
-    "spool:a": 3
+    "deck1:deck@20,3": [
+     0
+    ],
+    "mod:mixer": [
+     0
+    ],
+    ">belt": [
+     0
+    ],
+    "spool:a": [
+     3
+    ]
    },
    ">belt": {
-    "mod:mixer": 0,
-    "deck1:deck@20,3": 0,
-    ">dock": 0,
-    "spool:a": 3
+    "mod:mixer": [
+     0
+    ],
+    "deck1:deck@20,3": [
+     0
+    ],
+    ">dock": [
+     0
+    ],
+    "spool:a": [
+     3
+    ]
    }
   }
  },
  "crane": {
-  "hash": "a75fca723123",
+  "hash": "e88baff5f2b8",
   "reach": {
    ">dock": {
-    ">lift": 0,
-    ">belt": 0
+    ">lift": [
+     0
+    ],
+    ">belt": [
+     0
+    ],
+    "scarf:b": [
+     3,
+     4
+    ]
    },
    ">belt": {
-    ">lift": 0,
-    ">dock": 0
+    ">lift": [
+     0
+    ],
+    ">dock": [
+     0
+    ],
+    "scarf:b": [
+     3,
+     4
+    ]
    },
    ">lift": {
-    ">belt": 0,
-    ">dock": 0
+    ">belt": [
+     0
+    ],
+    ">dock": [
+     0
+    ],
+    "scarf:b": [
+     3,
+     4
+    ]
    }
   }
  },
  "dock": {
-  "hash": "eb97608f2608",
+  "hash": "745defb94ebc",
   "reach": {
    ">deck1": {
-    "mod:map": 0,
-    "log:0": 3,
-    ">crane": 3,
-    ">manifest": 3
+    "mod:map": [
+     0
+    ],
+    "log:0": [
+     3
+    ],
+    ">crane": [
+     3
+    ],
+    ">manifest": [
+     3
+    ]
    },
    ">crane": {
-    "mod:map": 0,
-    ">deck1": 0,
-    "log:0": 0,
-    ">manifest": 0
+    "mod:map": [
+     0
+    ],
+    ">deck1": [
+     0
+    ],
+    "log:0": [
+     0
+    ],
+    ">manifest": [
+     0
+    ]
    },
    ">manifest": {
-    "log:0": 0,
-    "mod:map": 0,
-    ">deck1": 0,
-    ">crane": 3
+    "log:0": [
+     0
+    ],
+    "mod:map": [
+     0
+    ],
+    ">deck1": [
+     0
+    ],
+    ">crane": [
+     3
+    ]
    },
    "start": {
-    "log:0": 0,
-    "mod:map": 0,
-    ">deck1": 0,
-    ">manifest": 0,
-    ">crane": 3
+    "log:0": [
+     0
+    ],
+    "mod:map": [
+     0
+    ],
+    ">deck1": [
+     0
+    ],
+    ">manifest": [
+     0
+    ],
+    ">crane": [
+     3
+    ]
    }
   }
  },
@@ -67,82 +141,176 @@
   "hash": "d77a6d279cdd",
   "reach": {
    ">belt": {
-    "mod:manual": 0,
-    "archive:deck@22,3": 0,
-    "ability:rew": 0,
-    ">shaft": 1,
-    "track:magnet": 1
+    "mod:manual": [
+     0
+    ],
+    "archive:deck@22,3": [
+     0
+    ],
+    "ability:rew": [
+     0
+    ],
+    ">shaft": [
+     1
+    ],
+    "track:magnet": [
+     1
+    ]
    },
    ">shaft": {
-    "track:magnet": 0,
-    "ability:rew": 0,
-    "archive:deck@22,3": 0,
-    "mod:manual": 0,
-    ">belt": 0
+    "track:magnet": [
+     0
+    ],
+    "ability:rew": [
+     0
+    ],
+    "archive:deck@22,3": [
+     0
+    ],
+    "mod:manual": [
+     0
+    ],
+    ">belt": [
+     0
+    ]
    },
    "ability:rew": {
-    "archive:deck@22,3": 0,
-    "mod:manual": 0,
-    ">belt": 0,
-    ">shaft": 1,
-    "track:magnet": 1
+    "archive:deck@22,3": [
+     0
+    ],
+    "mod:manual": [
+     0
+    ],
+    ">belt": [
+     0
+    ],
+    ">shaft": [
+     1
+    ],
+    "track:magnet": [
+     1
+    ]
    }
   }
  },
  "manifest": {
-  "hash": "3a238cea6337",
+  "hash": "0fe7847a7f58",
   "reach": {
    ">dock": {
-    ">drop": 0,
-    ">lift": 0
+    ">drop": [
+     0
+    ],
+    ">lift": [
+     0
+    ]
    },
    ">lift": {
-    ">dock": 0,
-    ">drop": 0
+    ">dock": [
+     0
+    ],
+    ">drop": [
+     0
+    ]
    },
    ">drop": {
-    ">dock": 0,
-    ">lift": 0
+    ">dock": [
+     0
+    ],
+    ">lift": [
+     0
+    ]
    }
   }
  },
  "lift": {
-  "hash": "92ae9ddf2f4f",
+  "hash": "9bb30ce70640",
   "reach": {
    ">crane": {
-    ">tunnel": 0,
-    ">secret2": 0,
-    ">manifest": 0
+    ">tunnel": [
+     0
+    ],
+    ">secret2": [
+     0
+    ],
+    ">manifest": [
+     0
+    ],
+    "spool:c": [
+     3,
+     4
+    ]
    },
    ">manifest": {
-    ">crane": 0,
-    ">tunnel": 0,
-    ">secret2": 0
+    ">crane": [
+     0
+    ],
+    ">tunnel": [
+     0
+    ],
+    ">secret2": [
+     0
+    ],
+    "spool:c": [
+     3,
+     4
+    ]
    },
    ">secret2": {
-    ">tunnel": 0,
-    ">crane": 0,
-    ">manifest": 0
+    ">tunnel": [
+     0
+    ],
+    ">crane": [
+     0
+    ],
+    ">manifest": [
+     0
+    ],
+    "spool:c": [
+     3,
+     4
+    ]
    },
    ">tunnel": {
-    ">secret2": 0,
-    ">crane": 0,
-    ">manifest": 0
+    ">secret2": [
+     0
+    ],
+    ">crane": [
+     0
+    ],
+    ">manifest": [
+     0
+    ],
+    "spool:c": [
+     3,
+     4
+    ]
    }
   }
  },
  "secret2": {
-  "hash": "ec10b26ab64b",
+  "hash": "306835774b13",
   "reach": {
    ">lift": {
-    "log:4": 0,
-    "cell:b": 0,
-    ">shaft": 0
+    "log:4": [
+     0
+    ],
+    "cell:b": [
+     0
+    ],
+    ">shaft": [
+     0
+    ]
    },
    ">shaft": {
-    "cell:b": 0,
-    "log:4": 0,
-    ">lift": 0
+    "cell:b": [
+     0
+    ],
+    "log:4": [
+     0
+    ],
+    ">lift": [
+     0
+    ]
    }
   }
  },
@@ -150,41 +318,85 @@
   "hash": "692c328590df",
   "reach": {
    ">shaft": {
-    "deck2:deck@40,3": 0,
-    "mod:slides": 0,
-    ">server": 0,
-    "log:1": 3,
-    "track:blank": 3
+    "deck2:deck@40,3": [
+     0
+    ],
+    "mod:slides": [
+     0
+    ],
+    ">server": [
+     0
+    ],
+    "log:1": [
+     3
+    ],
+    "track:blank": [
+     3
+    ]
    },
    ">server": {
-    "mod:slides": 0,
-    "deck2:deck@40,3": 0,
-    ">shaft": 0,
-    "track:blank": 3,
-    "log:1": 3
+    "mod:slides": [
+     0
+    ],
+    "deck2:deck@40,3": [
+     0
+    ],
+    ">shaft": [
+     0
+    ],
+    "track:blank": [
+     3
+    ],
+    "log:1": [
+     3
+    ]
    }
   }
  },
  "server": {
-  "hash": "47f3105d84a3",
+  "hash": "1a7881252e19",
   "reach": {
    ">deck2": {
-    ">coolant": 0,
-    "track:cancel": 0,
-    "log:2": 0,
-    ">arena": 0
+    ">coolant": [
+     0
+    ],
+    "track:cancel": [
+     0
+    ],
+    "log:2": [
+     0
+    ],
+    ">arena": [
+     0
+    ]
    },
    ">arena": {
-    "log:2": 0,
-    "track:cancel": 0,
-    ">coolant": 0,
-    ">deck2": 0
+    "log:2": [
+     0
+    ],
+    "track:cancel": [
+     0
+    ],
+    ">coolant": [
+     0
+    ],
+    ">deck2": [
+     0
+    ]
    },
    ">coolant": {
-    "track:cancel": 0,
-    ">deck2": 0,
-    "log:2": 0,
-    ">arena": 0
+    "track:cancel": [
+     0
+    ],
+    ">deck2": [
+     0
+    ],
+    "log:2": [
+     0
+    ],
+    ">arena": [
+     0
+    ]
    }
   }
  },
@@ -192,24 +404,48 @@
   "hash": "dbabab5156cb",
   "reach": {
    ">server": {
-    "ability:dash": 0,
-    ">drop": 2,
-    ">secret1": 3
+    "ability:dash": [
+     0
+    ],
+    ">drop": [
+     2
+    ],
+    ">secret1": [
+     3
+    ]
    },
    ">drop": {
-    "ability:dash": 0,
-    ">server": 0,
-    ">secret1": 3
+    "ability:dash": [
+     0
+    ],
+    ">server": [
+     0
+    ],
+    ">secret1": [
+     3
+    ]
    },
    ">secret1": {
-    ">drop": 0,
-    "ability:dash": 0,
-    ">server": 0
+    ">drop": [
+     0
+    ],
+    "ability:dash": [
+     0
+    ],
+    ">server": [
+     0
+    ]
    },
    "ability:dash": {
-    ">server": 0,
-    ">drop": 2,
-    ">secret1": 3
+    ">server": [
+     0
+    ],
+    ">drop": [
+     2
+    ],
+    ">secret1": [
+     3
+    ]
    }
   }
  },
@@ -217,97 +453,209 @@
   "hash": "184efbdf165e",
   "reach": {
    ">deck1": {
-    "track:bass": 0,
-    "mod:scope": 0,
-    ">archive": 0,
-    ">crane": 3
+    "track:bass": [
+     0
+    ],
+    "mod:scope": [
+     0
+    ],
+    ">archive": [
+     0
+    ],
+    ">crane": [
+     3
+    ]
    },
    ">archive": {
-    "mod:scope": 0,
-    "track:bass": 0,
-    ">deck1": 0,
-    ">crane": 3
+    "mod:scope": [
+     0
+    ],
+    "track:bass": [
+     0
+    ],
+    ">deck1": [
+     0
+    ],
+    ">crane": [
+     3
+    ]
    },
    ">crane": {
-    "mod:scope": 0,
-    ">archive": 0,
-    "track:bass": 0,
-    ">deck1": 0
+    "mod:scope": [
+     0
+    ],
+    ">archive": [
+     0
+    ],
+    "track:bass": [
+     0
+    ],
+    ">deck1": [
+     0
+    ]
    }
   }
  },
  "tunnel": {
-  "hash": "dc6e7b35c95c",
+  "hash": "304dfddabf8f",
   "reach": {
    ">lift": {
-    ">exchange": 0,
-    ">coolant": 2,
-    "track:echo": 2,
-    "tunnel:deck@5,3": 2,
-    ">drop": 2
+    ">exchange": [
+     0
+    ],
+    ">coolant": [
+     2
+    ],
+    "track:echo": [
+     2
+    ],
+    "tunnel:deck@5,3": [
+     2
+    ],
+    ">drop": [
+     2
+    ]
    },
    ">drop": {
-    "tunnel:deck@5,3": 0,
-    "track:echo": 2,
-    ">coolant": 2,
-    ">lift": 2,
-    ">exchange": 2
+    "tunnel:deck@5,3": [
+     0
+    ],
+    "track:echo": [
+     2
+    ],
+    ">coolant": [
+     2
+    ],
+    ">lift": [
+     2
+    ],
+    ">exchange": [
+     2
+    ]
    },
    ">exchange": {
-    ">lift": 0,
-    ">coolant": 2,
-    "track:echo": 2,
-    "tunnel:deck@5,3": 2,
-    ">drop": 2
+    ">lift": [
+     0
+    ],
+    ">coolant": [
+     2
+    ],
+    "track:echo": [
+     2
+    ],
+    "tunnel:deck@5,3": [
+     2
+    ],
+    ">drop": [
+     2
+    ]
    },
    ">coolant": {
-    "track:echo": 2,
-    ">lift": 2,
-    "tunnel:deck@5,3": 2,
-    ">exchange": 2,
-    ">drop": 2
+    "track:echo": [
+     2
+    ],
+    ">lift": [
+     2
+    ],
+    "tunnel:deck@5,3": [
+     2
+    ],
+    ">exchange": [
+     2
+    ],
+    ">drop": [
+     2
+    ]
    }
   }
  },
  "coolant": {
-  "hash": "30fb5f67f515",
+  "hash": "d5e9b57071e5",
   "reach": {
    ">drop": {
-    ">tunnel": 0,
-    ">server": 0,
-    ">exchange": 0
+    "cell:d": [
+     4
+    ],
+    ">tunnel": [
+     4
+    ],
+    ">server": [
+     4
+    ],
+    ">exchange": [
+     4
+    ]
    },
    ">tunnel": {
-    ">server": 0,
-    ">drop": 0,
-    ">exchange": 0
+    ">exchange": [
+     0
+    ],
+    ">server": [
+     2
+    ],
+    ">drop": [
+     4
+    ],
+    "cell:d": [
+     4
+    ]
    },
    ">exchange": {
-    ">server": 0,
-    ">tunnel": 0,
-    ">drop": 0
+    ">server": [
+     2
+    ],
+    ">tunnel": [
+     2
+    ],
+    ">drop": [
+     4
+    ],
+    "cell:d": [
+     4
+    ]
    },
    ">server": {
-    ">exchange": 0,
-    ">tunnel": 0,
-    ">drop": 0
+    ">exchange": [
+     0
+    ],
+    ">tunnel": [
+     2
+    ],
+    ">drop": [
+     4
+    ],
+    "cell:d": [
+     4
+    ]
    }
   }
  },
  "exchange": {
-  "hash": "1edf8327efbd",
+  "hash": "0f59280400dd",
   "reach": {
    ">tunnel": {
-    ">coolant": 0,
-    ">shaft": 0
+    ">shaft": [
+     0
+    ],
+    ">coolant": [
+     0
+    ]
    },
    ">shaft": {
-    ">tunnel": 0,
-    ">coolant": 0
+    ">tunnel": [
+     0
+    ],
+    ">coolant": [
+     0
+    ]
    },
    ">coolant": {
-    ">tunnel": 0,
-    ">shaft": 0
+    ">tunnel": [
+     0
+    ],
+    ">shaft": [
+     0
+    ]
    }
   }
  },
@@ -315,202 +663,390 @@
   "hash": "58ed3717d8a4",
   "reach": {
    ">arena": {
-    "cell:a": 2
+    "cell:a": [
+     2
+    ]
    }
   }
  },
  "drop": {
-  "hash": "3f30cd23543c",
+  "hash": "529703df6058",
   "reach": {
    ">manifest": {
-    ">tunnel": 2,
-    ">arena": 3,
-    ">coolant": 3
+    ">tunnel": [
+     2
+    ],
+    ">arena": [
+     3
+    ],
+    ">coolant": [
+     3
+    ]
    },
    ">arena": {
-    ">manifest": 0,
-    ">coolant": 0,
-    ">tunnel": 2
+    ">manifest": [
+     0
+    ],
+    ">coolant": [
+     0
+    ],
+    ">tunnel": [
+     2
+    ]
    },
    ">tunnel": {
-    ">manifest": 3,
-    ">arena": 3,
-    ">coolant": 3
+    ">manifest": [
+     3
+    ],
+    ">arena": [
+     3
+    ],
+    ">coolant": [
+     3
+    ]
    },
    ">coolant": {
-    ">manifest": 0,
-    ">tunnel": 2,
-    ">arena": 3
+    ">manifest": [
+     0
+    ],
+    ">tunnel": [
+     2
+    ],
+    ">arena": [
+     3
+    ]
    }
   }
  },
  "winder": {
-  "hash": "be9c734d94fc",
+  "hash": "d7f25d540b66",
   "reach": {
    ">shaft": {
-    ">console": 0,
-    ">airlock": 0,
-    ">flip": 0,
-    ">deck3": 0
+    ">console": [
+     0
+    ],
+    ">airlock": [
+     0
+    ],
+    ">flip": [
+     0
+    ],
+    ">deck3": [
+     0
+    ]
    },
    ">console": {
-    ">shaft": 0,
-    ">airlock": 0,
-    ">flip": 0,
-    ">deck3": 0
+    ">shaft": [
+     0
+    ],
+    ">airlock": [
+     0
+    ],
+    ">flip": [
+     0
+    ],
+    ">deck3": [
+     0
+    ]
    },
    ">airlock": {
-    ">console": 0,
-    ">shaft": 0,
-    ">flip": 0,
-    ">deck3": 0
+    ">console": [
+     0
+    ],
+    ">shaft": [
+     0
+    ],
+    ">flip": [
+     0
+    ],
+    ">deck3": [
+     0
+    ]
    },
    ">deck3": {
-    ">shaft": 0,
-    ">flip": 0,
-    ">console": 0,
-    ">airlock": 0
+    ">shaft": [
+     0
+    ],
+    ">flip": [
+     0
+    ],
+    ">console": [
+     0
+    ],
+    ">airlock": [
+     0
+    ]
    },
    ">flip": {
-    ">shaft": 0,
-    ">console": 0,
-    ">deck3": 0,
-    ">airlock": 0
+    ">shaft": [
+     0
+    ],
+    ">console": [
+     0
+    ],
+    ">deck3": [
+     0
+    ],
+    ">airlock": [
+     0
+    ]
    }
   }
  },
  "wetlock": {
-  "hash": "1dc65c809f83",
+  "hash": "94b1128a5154",
   "reach": {
    ">shaft": {
-    ">flooded": 0,
-    ">dehum": 0
+    ">flooded": [
+     0
+    ],
+    ">dehum": [
+     0
+    ],
+    "log:6": [
+     4
+    ]
    },
    ">flooded": {
-    ">shaft": 0,
-    ">dehum": 0
+    ">dehum": [
+     0
+    ],
+    ">shaft": [
+     0
+    ],
+    "log:6": [
+     4
+    ]
    },
    ">dehum": {
-    ">flooded": 0,
-    ">shaft": 0
+    ">flooded": [
+     0
+    ],
+    ">shaft": [
+     0
+    ],
+    "log:6": [
+     4
+    ]
    }
   }
  },
  "flooded": {
-  "hash": "b0225176ad82",
+  "hash": "61b68fe8b652",
   "reach": {
    ">wetlock": {
-    ">drain": 0
+    ">drain": [
+     0
+    ],
+    "log:7": [
+     0
+    ]
    },
    ">drain": {
-    ">wetlock": 0
+    ">wetlock": [
+     0
+    ],
+    "log:7": [
+     0
+    ]
    }
   }
  },
  "drain": {
-  "hash": "00773f25dc34",
+  "hash": "a07a0a781a31",
   "reach": {
    ">flooded": {
-    ">mold": 0
+    ">mold": [
+     0
+    ]
    },
    ">mold": {
-    ">flooded": 0
+    ">flooded": [
+     0
+    ]
    }
   }
  },
  "mold": {
-  "hash": "b77c2135f067",
+  "hash": "dbcb08b6ec40",
   "reach": {
    ">drain": {
-    ">tangle": 0,
-    ">deck4": 0
+    ">deck4": [
+     0
+    ],
+    ">tangle": [
+     0
+    ]
    },
    ">tangle": {
-    ">drain": 0,
-    ">deck4": 0
+    ">drain": [
+     0
+    ],
+    ">deck4": [
+     0
+    ]
    },
    ">deck4": {
-    ">drain": 0,
-    ">tangle": 0
+    ">drain": [
+     0
+    ],
+    ">tangle": [
+     0
+    ]
    }
   }
  },
  "tangle": {
-  "hash": "9e62149bb738",
+  "hash": "a8c7044b0fad",
   "reach": {
    ">mold": {
-    ">dehum": 0,
-    "ability:wire": 0
+    ">dehum": [
+     0
+    ],
+    "ability:wire": [
+     2
+    ]
    },
    ">dehum": {
-    ">mold": 0,
-    "ability:wire": 0
+    ">mold": [
+     0
+    ],
+    "ability:wire": [
+     2
+    ]
    },
    "ability:wire": {
-    ">dehum": 0,
-    ">mold": 0
+    ">dehum": [
+     4
+    ],
+    ">mold": [
+     4
+    ]
    }
   }
  },
  "dehum": {
-  "hash": "d0a68dbb772c",
+  "hash": "be5751ffe644",
   "reach": {
    ">tangle": {
-    ">deck4": 0,
-    ">wetlock": 0
+    ">deck4": [
+     0
+    ],
+    ">wetlock": [
+     4
+    ],
+    "cell:c": [
+     4
+    ]
    },
    ">wetlock": {
-    ">tangle": 0,
-    ">deck4": 0
+    ">tangle": [
+     4
+    ],
+    ">deck4": [
+     4
+    ],
+    "cell:c": [
+     4
+    ]
    },
    ">deck4": {
-    ">tangle": 0,
-    ">wetlock": 0
+    ">tangle": [
+     0
+    ],
+    ">wetlock": [
+     4
+    ],
+    "cell:c": [
+     4
+    ]
    }
   }
  },
  "deck4": {
-  "hash": "174993dd0055",
+  "hash": "5fe6c311c929",
   "reach": {
    ">dehum": {
-    "deck4:deck@20,3": 0,
-    ">mold": 0,
-    ">hall": 0
+    "deck4:deck@16,3": [
+     0
+    ],
+    ">mold": [
+     0
+    ],
+    ">hall": [
+     4
+    ]
    },
    ">mold": {
-    "deck4:deck@20,3": 0,
-    ">hall": 0,
-    ">dehum": 0
+    "deck4:deck@16,3": [
+     0
+    ],
+    ">dehum": [
+     0
+    ],
+    ">hall": [
+     4
+    ]
    },
    ">hall": {
-    ">mold": 0,
-    "deck4:deck@20,3": 0,
-    ">dehum": 0
+    ">mold": [
+     0
+    ],
+    "deck4:deck@16,3": [
+     0
+    ],
+    ">dehum": [
+     0
+    ]
    }
   }
  },
  "quiet": {
-  "hash": "e6fcf576163f",
+  "hash": "94f58c983c74",
   "reach": {
    ">shaft": {
-    ">deck5": 0,
-    ">console": 0,
-    ">wedge": 0
+    ">deck5": [
+     0
+    ],
+    ">console": [
+     0
+    ],
+    ">wedge": [
+     0
+    ]
    },
    ">wedge": {
-    ">deck5": 0,
-    ">console": 0,
-    ">shaft": 0
+    ">deck5": [
+     0
+    ],
+    ">console": [
+     0
+    ],
+    ">shaft": [
+     0
+    ]
    },
    ">deck5": {
-    ">console": 0,
-    ">wedge": 0,
-    ">shaft": 0
+    ">console": [
+     0
+    ],
+    ">wedge": [
+     0
+    ],
+    ">shaft": [
+     0
+    ]
    },
    ">console": {
-    ">deck5": 0,
-    ">wedge": 0,
-    ">shaft": 0
+    ">deck5": [
+     0
+    ],
+    ">wedge": [
+     0
+    ],
+    ">shaft": [
+     0
+    ]
    }
   }
  },
@@ -518,35 +1054,63 @@
   "hash": "79062e22aaaf",
   "reach": {
    ">quiet": {
-    ">hall": 0
+    ">hall": [
+     0
+    ]
    },
    ">hall": {
-    ">quiet": 0
+    ">quiet": [
+     0
+    ]
    }
   }
  },
  "hall": {
-  "hash": "5f5b5bf903f6",
+  "hash": "9989bf19ed2c",
   "reach": {
    ">deck4": {
-    ">wedge": 0,
-    ">deck5": 0,
-    ">mics": 0
+    ">wedge": [
+     0
+    ],
+    ">deck5": [
+     0
+    ],
+    ">mics": [
+     0
+    ]
    },
    ">wedge": {
-    ">deck5": 0,
-    ">mics": 0,
-    ">deck4": 0
+    ">deck5": [
+     0
+    ],
+    ">mics": [
+     0
+    ],
+    ">deck4": [
+     0
+    ]
    },
    ">deck5": {
-    ">wedge": 0,
-    ">mics": 0,
-    ">deck4": 0
+    ">wedge": [
+     0
+    ],
+    ">mics": [
+     0
+    ],
+    ">deck4": [
+     0
+    ]
    },
    ">mics": {
-    ">deck5": 0,
-    ">wedge": 0,
-    ">deck4": 0
+    ">deck5": [
+     0
+    ],
+    ">wedge": [
+     0
+    ],
+    ">deck4": [
+     0
+    ]
    }
   }
  },
@@ -554,63 +1118,107 @@
   "hash": "19a53d0aa6bb",
   "reach": {
    ">quiet": {
-    "deck5:deck@28,3": 0,
-    ">hall": 0
+    "deck5:deck@28,3": [
+     0
+    ],
+    ">hall": [
+     0
+    ]
    },
    ">hall": {
-    "deck5:deck@28,3": 0,
-    ">quiet": 0
+    "deck5:deck@28,3": [
+     0
+    ],
+    ">quiet": [
+     0
+    ]
    }
   }
  },
  "mics": {
-  "hash": "78f8b4ae8e6d",
+  "hash": "5edd64786e33",
   "reach": {
    ">hall": {
-    ">still": 0,
-    ">dish": 0
+    ">still": [
+     0
+    ],
+    ">dish": [
+     0
+    ]
    },
    ">still": {
-    ">hall": 0,
-    ">dish": 0
+    ">hall": [
+     0
+    ],
+    ">dish": [
+     0
+    ]
    },
    ">dish": {
-    ">hall": 0,
-    ">still": 0
+    ">hall": [
+     0
+    ],
+    ">still": [
+     0
+    ]
    }
   }
  },
  "still": {
-  "hash": "659a38d394b4",
+  "hash": "7125f3a2928b",
   "reach": {
    ">mics": {
-    "ability:pause": 0,
-    ">console": 0
+    "ability:pause": [
+     0
+    ],
+    ">console": [
+     0
+    ]
    },
    ">console": {
-    "ability:pause": 0,
-    ">mics": 0
+    "ability:pause": [
+     0
+    ],
+    ">mics": [
+     0
+    ]
    },
    "ability:pause": {
-    ">console": 0,
-    ">mics": 0
+    ">console": [
+     0
+    ],
+    ">mics": [
+     0
+    ]
    }
   }
  },
  "console": {
-  "hash": "4962ebfd2597",
+  "hash": "6100b90139c1",
   "reach": {
    ">still": {
-    ">quiet": 0,
-    ">winder": 0
+    ">quiet": [
+     0
+    ],
+    ">winder": [
+     0
+    ]
    },
    ">quiet": {
-    ">still": 0,
-    ">winder": 0
+    ">still": [
+     0
+    ],
+    ">winder": [
+     0
+    ]
    },
    ">winder": {
-    ">quiet": 0,
-    ">still": 0
+    ">quiet": [
+     0
+    ],
+    ">still": [
+     0
+    ]
    }
   }
  },
@@ -618,16 +1226,28 @@
   "hash": "504881696b62",
   "reach": {
    ">winder": {
-    ">deck6": 0,
-    ">twin": 0
+    ">deck6": [
+     0
+    ],
+    ">twin": [
+     0
+    ]
    },
    ">twin": {
-    ">deck6": 0,
-    ">winder": 0
+    ">deck6": [
+     0
+    ],
+    ">winder": [
+     0
+    ]
    },
    ">deck6": {
-    ">winder": 0,
-    ">twin": 0
+    ">winder": [
+     0
+    ],
+    ">twin": [
+     0
+    ]
    }
   }
  },
@@ -635,19 +1255,37 @@
   "hash": "ddf301a95cdd",
   "reach": {
    ">airlock": {
-    ">hull": 0,
-    "deck6:deck@24,3": 0,
-    ">twin": 0
+    ">hull": [
+     0
+    ],
+    "deck6:deck@24,3": [
+     0
+    ],
+    ">twin": [
+     0
+    ]
    },
    ">twin": {
-    "deck6:deck@24,3": 0,
-    ">airlock": 0,
-    ">hull": 0
+    "deck6:deck@24,3": [
+     0
+    ],
+    ">airlock": [
+     0
+    ],
+    ">hull": [
+     0
+    ]
    },
    ">hull": {
-    ">airlock": 0,
-    "deck6:deck@24,3": 0,
-    ">twin": 0
+    ">airlock": [
+     0
+    ],
+    "deck6:deck@24,3": [
+     0
+    ],
+    ">twin": [
+     0
+    ]
    }
   }
  },
@@ -655,92 +1293,214 @@
   "hash": "458a0d73c697",
   "reach": {
    ">airlock": {
-    "ability:dbl": 0,
-    ">dish": 3,
-    ">deck6": 3
+    "ability:dbl": [
+     0
+    ],
+    ">dish": [
+     3
+    ],
+    ">deck6": [
+     3
+    ]
    },
    ">deck6": {
-    ">airlock": 0,
-    "ability:dbl": 0,
-    ">dish": 2
+    ">airlock": [
+     0
+    ],
+    "ability:dbl": [
+     0
+    ],
+    ">dish": [
+     2
+    ]
    },
    ">dish": {
-    "ability:dbl": 0,
-    ">airlock": 0,
-    ">deck6": 0
+    "ability:dbl": [
+     0
+    ],
+    ">airlock": [
+     0
+    ],
+    ">deck6": [
+     0
+    ]
    },
    "ability:dbl": {
-    ">dish": 3,
-    ">airlock": 3,
-    ">deck6": 3
+    ">dish": [
+     3
+    ],
+    ">airlock": [
+     3
+    ],
+    ">deck6": [
+     3
+    ]
    }
   }
  },
  "shaft": {
-  "hash": "1921635d697c",
+  "hash": "8e2b4621b136",
   "reach": {
    ">archive": {
-    ">secret2": 0,
-    ">exchange": 0,
-    "spool:b": 0,
-    ">deck2": 0,
-    ">quiet": 0,
-    ">winder": 0,
-    ">wetlock": 2
+    ">secret2": [
+     0
+    ],
+    ">exchange": [
+     0
+    ],
+    "spool:b": [
+     0
+    ],
+    ">deck2": [
+     0
+    ],
+    ">quiet": [
+     0
+    ],
+    ">winder": [
+     0
+    ],
+    ">wetlock": [
+     2
+    ]
    },
    ">secret2": {
-    ">archive": 2,
-    ">exchange": 2,
-    ">wetlock": 2,
-    "spool:b": 2,
-    ">deck2": 2,
-    ">quiet": 2,
-    ">winder": 2
+    ">archive": [
+     2
+    ],
+    ">exchange": [
+     2
+    ],
+    ">wetlock": [
+     2
+    ],
+    "spool:b": [
+     2
+    ],
+    ">deck2": [
+     2
+    ],
+    ">quiet": [
+     2
+    ],
+    ">winder": [
+     2
+    ]
    },
    ">deck2": {
-    "spool:b": 0,
-    ">archive": 0,
-    ">secret2": 0,
-    ">exchange": 0,
-    ">quiet": 0,
-    ">winder": 0,
-    ">wetlock": 2
+    "spool:b": [
+     0
+    ],
+    ">archive": [
+     0
+    ],
+    ">secret2": [
+     0
+    ],
+    ">exchange": [
+     0
+    ],
+    ">quiet": [
+     0
+    ],
+    ">winder": [
+     0
+    ],
+    ">wetlock": [
+     2
+    ]
    },
    ">exchange": {
-    ">archive": 0,
-    ">secret2": 0,
-    "spool:b": 0,
-    ">deck2": 0,
-    ">quiet": 0,
-    ">winder": 0,
-    ">wetlock": 2
+    ">archive": [
+     0
+    ],
+    ">secret2": [
+     0
+    ],
+    "spool:b": [
+     0
+    ],
+    ">deck2": [
+     0
+    ],
+    ">quiet": [
+     0
+    ],
+    ">winder": [
+     0
+    ],
+    ">wetlock": [
+     2
+    ]
    },
    ">wetlock": {
-    ">archive": 0,
-    ">secret2": 0,
-    ">exchange": 0,
-    "spool:b": 0,
-    ">deck2": 0,
-    ">quiet": 0,
-    ">winder": 0
+    ">archive": [
+     0
+    ],
+    ">secret2": [
+     0
+    ],
+    ">exchange": [
+     0
+    ],
+    "spool:b": [
+     0
+    ],
+    ">deck2": [
+     0
+    ],
+    ">quiet": [
+     0
+    ],
+    ">winder": [
+     0
+    ]
    },
    ">quiet": {
-    "spool:b": 0,
-    ">deck2": 0,
-    ">winder": 0,
-    ">archive": 0,
-    ">secret2": 0,
-    ">exchange": 0,
-    ">wetlock": 2
+    "spool:b": [
+     0
+    ],
+    ">deck2": [
+     0
+    ],
+    ">winder": [
+     0
+    ],
+    ">archive": [
+     0
+    ],
+    ">secret2": [
+     0
+    ],
+    ">exchange": [
+     0
+    ],
+    ">wetlock": [
+     2
+    ]
    },
    ">winder": {
-    ">quiet": 0,
-    "spool:b": 0,
-    ">deck2": 0,
-    ">archive": 0,
-    ">secret2": 0,
-    ">exchange": 0,
-    ">wetlock": 2
+    ">quiet": [
+     0
+    ],
+    "spool:b": [
+     0
+    ],
+    ">deck2": [
+     0
+    ],
+    ">archive": [
+     0
+    ],
+    ">secret2": [
+     0
+    ],
+    ">exchange": [
+     0
+    ],
+    ">wetlock": [
+     2
+    ]
    }
   }
  },
@@ -748,16 +1508,28 @@
   "hash": "f0c1e2913f93",
   "reach": {
    ">deck6": {
-    ">mast": 2,
-    ">dish": 2
+    ">mast": [
+     2
+    ],
+    ">dish": [
+     2
+    ]
    },
    ">dish": {
-    ">mast": 3,
-    ">deck6": 3
+    ">mast": [
+     3
+    ],
+    ">deck6": [
+     3
+    ]
    },
    ">mast": {
-    ">dish": 0,
-    ">deck6": 2
+    ">dish": [
+     0
+    ],
+    ">deck6": [
+     2
+    ]
    }
   }
  },
@@ -765,60 +1537,120 @@
   "hash": "dc86eda8489f",
   "reach": {
    ">hull": {
-    ">dish": 0
+    ">dish": [
+     0
+    ]
    },
    ">dish": {
-    ">hull": 0
+    ">hull": [
+     0
+    ]
    }
   }
  },
  "deck3": {
-  "hash": "2c900ce74cf6",
+  "hash": "3088db7e9066",
   "reach": {
    ">winder": {
-    "deck3:deck@20,3": 0,
-    ">metal": 0,
-    "log:3": 3,
-    "track:lull": 3
+    "deck3:deck@20,3": [
+     0
+    ],
+    ">metal": [
+     0
+    ],
+    "log:3": [
+     3
+    ],
+    "track:lull": [
+     3
+    ]
    },
    ">metal": {
-    "deck3:deck@20,3": 0,
-    ">winder": 0,
-    "track:lull": 3,
-    "log:3": 3
+    "deck3:deck@20,3": [
+     0
+    ],
+    ">winder": [
+     0
+    ],
+    "track:lull": [
+     3
+    ],
+    "log:3": [
+     3
+    ]
    }
   }
  },
  "dish": {
-  "hash": "2abaa67d1e8c",
+  "hash": "beda0275ef2f",
   "reach": {
    ">mics": {
-    "log:5": 0,
-    ">twin": 0,
-    "scarf:a": 0,
-    ">hull": 3,
-    ">mast": 3
+    "log:5": [
+     0
+    ],
+    ">twin": [
+     0
+    ],
+    "scarf:a": [
+     0
+    ],
+    ">hull": [
+     3
+    ],
+    ">mast": [
+     3
+    ]
    },
    ">twin": {
-    "log:5": 0,
-    ">mics": 0,
-    "scarf:a": 0,
-    ">hull": 3,
-    ">mast": 3
+    "log:5": [
+     0
+    ],
+    ">mics": [
+     0
+    ],
+    "scarf:a": [
+     0
+    ],
+    ">hull": [
+     3
+    ],
+    ">mast": [
+     3
+    ]
    },
    ">hull": {
-    ">twin": 0,
-    "log:5": 0,
-    ">mics": 0,
-    "scarf:a": 0,
-    ">mast": 2
+    ">twin": [
+     0
+    ],
+    "log:5": [
+     0
+    ],
+    ">mics": [
+     0
+    ],
+    "scarf:a": [
+     0
+    ],
+    ">mast": [
+     2
+    ]
    },
    ">mast": {
-    "scarf:a": 0,
-    ">mics": 0,
-    "log:5": 0,
-    ">twin": 0,
-    ">hull": 2
+    "scarf:a": [
+     0
+    ],
+    ">mics": [
+     0
+    ],
+    "log:5": [
+     0
+    ],
+    ">twin": [
+     0
+    ],
+    ">hull": [
+     2
+    ]
    }
   }
  },
@@ -826,88 +1658,146 @@
   "hash": "096a19eb1d94",
   "reach": {
    ">metal": {
-    ">mag": 0
+    ">mag": [
+     0
+    ]
    },
    ">mag": {
-    ">metal": 0
+    ">metal": [
+     0
+    ]
    }
   }
  },
  "mag": {
-  "hash": "b6b56aca385c",
+  "hash": "d977e18dd083",
   "reach": {
    ">furnace": {
-    "ability:mag": 0,
-    ">press": 0
+    "ability:mag": [
+     0
+    ],
+    ">press": [
+     0
+    ]
    },
    ">press": {
-    "ability:mag": 0,
-    ">furnace": 0
+    "ability:mag": [
+     0
+    ],
+    ">furnace": [
+     0
+    ]
    },
    "ability:mag": {
-    ">furnace": 0,
-    ">press": 0
+    ">furnace": [
+     0
+    ],
+    ">press": [
+     0
+    ]
    }
   }
  },
  "press": {
-  "hash": "cbb9f927ab99",
+  "hash": "463cd57a2182",
   "reach": {
    ">mag": {
-    ">metal": 0,
-    "press:deck@30,3": 0,
-    ">boss": 0
+    ">metal": [
+     0
+    ],
+    "press:deck@30,3": [
+     0
+    ],
+    ">boss": [
+     0
+    ]
    },
    ">metal": {
-    "press:deck@30,3": 0,
-    ">mag": 0,
-    ">boss": 0
+    "press:deck@30,3": [
+     0
+    ],
+    ">mag": [
+     0
+    ],
+    ">boss": [
+     0
+    ]
    },
    ">boss": {
-    "press:deck@30,3": 0,
-    ">metal": 0,
-    ">mag": 0
+    "press:deck@30,3": [
+     0
+    ],
+    ">metal": [
+     0
+    ],
+    ">mag": [
+     0
+    ]
    }
   }
  },
  "boss": {
-  "hash": "772566dae536",
+  "hash": "b091915dcc2f",
   "reach": {
    ">press": {
-    "boss:deck@13,3": 0,
-    ">flip": 0
+    "boss:deck@13,3": [
+     0
+    ],
+    ">flip": [
+     0
+    ]
    },
    ">flip": {
-    "boss:deck@13,3": 0,
-    ">press": 0
+    "boss:deck@13,3": [
+     0
+    ],
+    ">press": [
+     0
+    ]
    }
   }
  },
  "flip": {
-  "hash": "157d390a8df6",
+  "hash": "1ba519847748",
   "reach": {
    ">boss": {
-    ">winder": 0
+    ">winder": [
+     0
+    ]
    },
    ">winder": {
-    ">boss": 0
+    ">boss": [
+     0
+    ]
    }
   }
  },
  "metal": {
-  "hash": "52c0432dbcf3",
+  "hash": "7e3cffb62bd3",
   "reach": {
    ">deck3": {
-    ">furnace": 3,
-    ">press": 3
+    ">furnace": [
+     3
+    ],
+    ">press": [
+     3
+    ]
    },
    ">furnace": {
-    ">deck3": 2,
-    ">press": 3
+    ">deck3": [
+     2
+    ],
+    ">press": [
+     3
+    ]
    },
    ">press": {
-    ">furnace": 0,
-    ">deck3": 0
+    ">furnace": [
+     0
+    ],
+    ">deck3": [
+     0
+    ]
    }
   }
  }
