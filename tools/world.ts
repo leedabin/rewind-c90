@@ -1,5 +1,5 @@
 /**
- * 세계 검사: npm run world [방 이름...]
+ * 세계 검사: npm run world [-- 방 이름... | --all]
  * 1) 방마다 문과 물건 사이를 실제로 움직여 본다. 바뀐 방만 다시 계산하고 결과를 world-matrix.json에 남긴다.
  * 2) 그 결과로 처음부터 끝까지 진행되는지, 세 구역을 어느 순서로든 갈 수 있는지, 갇히는 곳이 없는지 본다.
  */
@@ -12,7 +12,7 @@ import type { AbilityId, Ent, Room } from '../src/engine/types.ts';
 import { thingOf } from '../src/things/index.ts';
 import { buildWorld } from '../src/world/build.ts';
 import { LINKS, POWER } from '../src/world/map.ts';
-import { type Abil, explore, type Memo, type Target } from './solve.ts';
+import { type Abil, RoomSolver, type Target } from './solve.ts';
 
 const FILE = fileURLToPath(new URL('./world-matrix.json', import.meta.url));
 /** 능력이 늘어나는 단계. 이동에 영향을 주는 것만 */
@@ -27,7 +27,13 @@ const LEVELS: Abil[] = [
 const LABEL = ['기본', '되감기', '빨리감기', '더블 덱', '와이어', '더블 덱+와이어'];
 const within = (a: Abil, has: (k: string) => boolean) => Object.keys(a).every(has);
 /** 닿는 데 필요한 능력 단계들. 여럿이면 그중 하나만 있으면 된다 */
-type RoomResult = { hash: string; at: Record<string, string>; reach: Record<string, Record<string, number[]>> };
+type RoomResult = {
+  hash: string;
+  at: Record<string, string>;
+  reach: Record<string, Record<string, number[]>>;
+  /** 처음 보는 사람 눈으로 훑은 결과. 능력 단계마다 애매한 턱(near)과 못 나오는 구덩이(trap) */
+  look: Record<string, ReturnType<RoomSolver['survey']>>;
+};
 type Matrix = Record<string, RoomResult>;
 
 const matrix: Matrix = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
@@ -77,27 +83,42 @@ const hashOf = (r: Room) => {
 const spots = (r: Room) => Object.fromEntries(r.ents.filter(e => goal(e)).map(e => [e.id, `${e.x - r.x},${e.y - r.y}`]));
 const fresh = (r: Room) => {
   const m = matrix[r.id];
-  return m?.hash === hashOf(r) && Object.entries(spots(r)).every(([id, at]) => m.at[id] === at);
+  return m?.look && m.hash === hashOf(r) && Object.entries(spots(r)).every(([id, at]) => m.at[id] === at);
 };
 function solveRoom(r: Room): RoomResult {
   const hash = hashOf(r); // 풀이가 물체를 건드리기 전에 떠 둔다
   const { from, targets } = nodes(r),
     reach: RoomResult['reach'] = {};
-  const memos: Memo[] = LEVELS.map(() => new Map());
+  const solver = new RoomSolver(W, r, targets, LEVELS);
   const gated = r.ents.some(e => e.type === 'switch'),
     hooked = r.ents.some(e => e.type === 'hook');
-  for (const [src, at] of Object.entries(from)) {
-    const got: Record<string, number[]> = (reach[src] = {});
-    LEVELS.forEach((abil, lv) => {
-      if ((lv === 0 && !gated) || (abil.wire && !hooked)) return;
-      const known = (id: string) => (got[id] ?? []).some(q => within(LEVELS[q], k => k in abil)),
-        want = targets.filter(t => t.id !== src && !known(t.id));
-      if (!want.length) return;
-      const res = explore(W, r, at, targets, abil, memos[lv]);
-      for (const id of res.hit.keys()) if (id !== src && !known(id)) (got[id] ??= []).push(gated || lv !== 1 ? lv : 0);
-    });
-  }
-  return { hash, at: spots(r), reach };
+  for (const src in from) reach[src] = {};
+  // 능력 단계마다 모든 자리를 본다. 약한 단계에서 푼 것을 강한 단계가 이어받는다
+  LEVELS.forEach((abil, lv) => {
+    if ((lv === 0 && !gated) || (abil.wire && !hooked)) return;
+    for (const [src, at] of Object.entries(from)) {
+      const got = reach[src],
+        known = (id: string) => (got[id] ?? []).some(q => within(LEVELS[q], k => k in abil)),
+        want = new Set(targets.filter(t => t.id !== src && !known(t.id)).map(t => t.id));
+      if (!want.size) continue;
+      for (const id of solver.reach(lv, at, want)) if (want.has(id)) (got[id] ??= []).push(gated || lv !== 1 ? lv : 0);
+    }
+  });
+  // 한 번 뛰면 3.58칸. 그보다 두 칸쯤 더 높아야 안 된다는 것이 보인다. 약한 중력과 회색 방은 아직 보지 않는다
+  const look: RoomResult['look'] = {};
+  if (!r.gray && r.gravity === 1)
+    for (const lv of [1, 2]) {
+      const open = r.doors.filter(d => !d.need || d.need.startsWith('power') || d.need in LEVELS[lv]).map(doorId),
+        starts = Object.entries(from).filter(([k]) => k === 'start' || open.includes(k));
+      look[lv] = solver.survey(
+        lv,
+        starts.map(([, at]) => at),
+        [3.58, 6],
+      );
+    }
+  solver.save();
+  process.stderr.write(`  ${r.id}: 발판 ${solver.fresh}곳을 풀고 ${solver.reused}곳은 지난번 것을 썼다\n`);
+  return { hash, at: spots(r), reach, look };
 }
 
 if (process.argv[2] === '--worker') {
@@ -106,8 +127,9 @@ if (process.argv[2] === '--worker') {
 }
 
 // ---------------------------------------------------------------- 1) 방
-const only = process.argv.slice(2);
-const todo = W.list.filter(r => (only.length ? only.includes(r.id) : !fresh(r))).map(r => r.id);
+const everything = process.argv.includes('--all'), // 물리를 바꿨을 때
+  only = process.argv.slice(2).filter(a => !a.startsWith('--'));
+const todo = W.list.filter(r => (only.length ? only.includes(r.id) : everything || !fresh(r))).map(r => r.id);
 if (todo.length) {
   console.log(`방 ${todo.length}개를 다시 계산한다`);
   const queue = [...todo];
@@ -233,6 +255,28 @@ check('세 능력 없이는 메탈 코어에 못 들어간다', !early.rooms.has
 const none = walk(START, new Set<string>(), true, ['dash']);
 check('빨리감기 전에는 바깥 구역에 못 나간다', !['wetlock', 'quiet', 'winder'].some(r => none.rooms.has(r)), [...none.rooms].join(' '));
 
+// 애매한 턱과 못 나오는 구덩이
+{
+  const near: string[] = [],
+    trap: string[] = [],
+    dbl = walk(START, new Set<string>(), true, ['wire', 'pause', 'dbl']);
+  for (const r of W.list) {
+    for (const [lv, rooms] of [
+      [1, none.rooms],
+      [2, dbl.rooms],
+    ] as const) {
+      if (!rooms.has(r.id)) continue;
+      const q = matrix[r.id].look[lv];
+      if (!q) continue;
+      near.push(...q.near.map(n => `${r.id} ${n}(${LABEL[lv]})`));
+      // 능력을 얻는 방은 그 능력으로만 나간다
+      if (!r.ents.some(e => e.type === 'ability')) trap.push(...q.trap.map(n => `${r.id} ${n}(${LABEL[lv]})`));
+    }
+  }
+  check('못 가는 발판은 한눈에 못 가 보인다', !near.length, near.join('  '));
+  check('내려서면 못 나오는 자리가 없다', !trap.length, trap.join('  '));
+}
+
 // 능력 사이의 거리: 한 능력에서 다음 능력까지 방을 몇 번이나 옮겨 다니는가 (가장 짧은 길로)
 function trip(from: string, to: string, have: Set<string>): [number, string] {
   const at = new Map([[from, 0]]),
@@ -307,17 +351,45 @@ legs(
   7,
 );
 
-// 갇힘(그 자리에서 닿는 능력은 주울 수 있다고 본다): 어떤 시점에 어디에 있든 가운데 통로로 돌아올 수 있어야 한다
-const stages: [string, string[]][] = [
-  ['빨리감기 뒤', mid],
-  ...mid.map(a => [a + '만 얻고', mid.filter(q => q !== a)] as [string, string[]]),
-  ['끝까지', []],
-];
-for (const [name, skip] of stages) {
-  const have = new Set<string>(),
-    w = walk(START, have, true, skip);
-  const stuck = [...w.seen].filter(n => /\|(>|ability)/.test(n) && ![...walk(n, new Set(have)).rooms].includes('shaft'));
-  check(`갇히는 곳 없음 (${name})`, !stuck.length, stuck.join(' '));
+// 갇힘: 열쇠(능력과 차단기)를 어떤 순서로 얻든, 그때 갈 수 있는 모든 자리에서 다음 열쇠로 갈 수 있어야 한다.
+// 녹음한 덱에서 되살아나므로 막다른 곳에 들어가면 새 게임 말고는 길이 없다
+{
+  const KEYS = [...items.filter(i => i.includes('|ability:') || i.includes('|breaker:'))],
+    keyOf = (n: string) => n.split('|')[1].replace('ability:', ''),
+    nodes = W.list.flatMap(r => Object.keys(matrix[r.id].reach).map(s => `${r.id}|${s}`)),
+    flood = (from: string[], next: Map<string, string[]>) => {
+      const seen = new Set(from);
+      for (const n of seen) for (const m of next.get(n) ?? []) seen.add(m);
+      return seen;
+    },
+    tried = new Set<string>(),
+    trapped = new Map<string, string>();
+  const visit = (have: Set<string>) => {
+    const id = [...have].sort().join(' ');
+    if (tried.has(id)) return;
+    tried.add(id);
+    const to = new Map<string, string[]>(),
+      back = new Map<string, string[]>(),
+      link = (a: string, b: string) => {
+        to.set(a, [...(to.get(a) ?? []), b]);
+        back.set(b, [...(back.get(b) ?? []), a]);
+      };
+    for (const n of nodes) {
+      const [room, at] = n.split('|');
+      for (const [t, need] of Object.entries(matrix[room].reach[at])) if (can(need, have)) link(n, `${room}|${t}`);
+      if (!at.startsWith('>')) continue;
+      const l = LINKS.find(q => (q.a === room && q.b === at.slice(1)) || (q.b === room && q.a === at.slice(1)))!;
+      if (l.need.every(q => opens(q, have))) link(n, `${at.slice(1)}|>${room}`);
+    }
+    const seen = flood([START], to),
+      goals = KEYS.filter(k => seen.has(k) && !have.has(keyOf(k))),
+      safe = flood(goals.length ? goals : nodes.filter(n => n.startsWith('shaft|') && seen.has(n)), back);
+    // 차단기 자리에서 나가는 길은 따로 재지 않는다. 문에서 문까지만 본다
+    for (const n of seen) if (n.includes('|>') && !safe.has(n) && !trapped.has(n)) trapped.set(n, id || '처음');
+    for (const k of goals) visit(new Set([...have, keyOf(k)]));
+  };
+  visit(new Set());
+  check(`갇히는 곳 없음 (얻는 순서 ${tried.size}가지)`, !trapped.size, [...trapped].map(([n, h]) => `${n} [${h}]`).join(', '));
 }
 // 능력마다 이미 지나온 구역의 길이 몇 군데 열리는지 (직선화 방지)
 let base = new Set<string>(['rew']);

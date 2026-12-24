@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { type Open, type Play, Rig } from './browser.ts';
 
 const args = process.argv.slice(2),
+  /** --zones=dock,hub: 그 구역의 방만 그려 본다 */
+  zones = (args.find(a => a.startsWith('--zones='))?.slice(8) ?? '').split(',').filter(Boolean),
   want = args.find(a => !a.startsWith('--')) ?? '',
   rig = await Rig.start(args.includes('--shots') ? fileURLToPath(new URL('../../.shots', import.meta.url)) : null),
   save = (n: number, more: object = {}) => ({
@@ -249,7 +251,13 @@ test('물건을 주우면', { q: '?room=dock&at=20,3', play: true }, async t => 
 test('방 전부', { q: '?room=dock&abil=rew,dash,dbl,wire', play: true, size: [480, 270] }, async t => {
   await t.see(() => void (window.requestAnimationFrame = () => 0)); // 스스로 그리는 것을 멈추고 하나씩 그린다
   await t.wait(300);
-  const ids = await t.see(() => window.game.sim.W.list.map((r: { id: string }) => r.id) as string[]),
+  const ids = await t.see(
+      z =>
+        window.game.sim.W.list
+          .filter((r: { zone: string }) => !z.length || z.includes(r.zone))
+          .map((r: { id: string }) => r.id) as string[],
+      zones,
+    ),
     dark: string[] = [];
   for (const id of ids) {
     const lit = await t.see(i => {
@@ -278,11 +286,11 @@ test('방 전부', { q: '?room=dock&abil=rew,dash,dbl,wire', play: true, size: [
     }, id);
     if (!(lit > 12)) dark.push(`${id}(${lit.toFixed(1)})`);
   }
-  t.ok(`방 ${ids.length}곳이 그려진다`, ids.length > 40 && !dark.length, dark.join(' '));
+  t.ok(`방 ${ids.length}곳이 그려진다`, ids.length > (zones.length ? 0 : 40) && !dark.length, dark.join(' '));
 });
 
 const t0 = performance.now();
-for (const [name, o, body] of list) if (name.includes(want)) await rig.test(name, o, body);
+for (const [name, o, body] of list) if (want ? want.split(',').some(w => name.includes(w)) : true) await rig.test(name, o, body);
 await rig.close();
 console.log(`${rig.bad ? `실패 ${rig.bad}건` : '모두 통과'} (${Math.round((performance.now() - t0) / 1000)}초)`);
 process.exit(rig.bad ? 1 : 0);
