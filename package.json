@@ -14,6 +14,7 @@
     "room": "node tools/ascii.ts",
     "minis": "node tools/minis.ts",
     "same": "node tools/same.ts",
+    "ui": "vite build --logLevel warn && node tools/ui/run.ts",
     "deploy": "bash tools/deploy.sh"
   },
   "engines": {
@@ -25,6 +26,7 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/three": "^0.180.0",
+    "playwright-core": "^1.63.0",
     "prettier": "^3.10.3",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"

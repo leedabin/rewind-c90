@@ -342,7 +342,8 @@ async function boot() {
     q = new URLSearchParams(location.search),
     dev = q.has('room') || q.has('abil');
   await Promise.race([
-    Promise.all([document.fonts.load('20px Galmuri11', '점프'), document.fonts.load('20px Michroma', 'C')]),
+    // 글꼴을 못 받아도 기본 글꼴로 시작한다
+    Promise.allSettled([document.fonts.load('20px Galmuri11', '점프'), document.fonts.load('20px Michroma', 'C')]),
     new Promise(r => setTimeout(r, 4000)),
   ]);
   const any = !dev && profiles().some(Boolean),

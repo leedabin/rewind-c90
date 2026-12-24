@@ -26,6 +26,8 @@ http://localhost:5173/?room=hull&at=5,3&abil=rew,dash,dbl&songs=echo,up&mods=all
 | `npm run world -- dock shaft` | 방 하나의 문과 물건 사이에 필요한 능력 | 방을 만드는 중 |
 | `npm run room -- dock` | 방 모양을 글자로 출력 | 방을 만드는 중 |
 | `npm run minis` | 중간보스를 모르는 봇은 지고 아는 봇은 이기는지 | 중간보스를 고쳤을 때 |
+| `npm run ui` | 진짜 브라우저에서 메뉴, 프로필, 패드, 재생 덱, 방 45곳. `-- 메뉴`처럼 이름을 주면 그것만, `-- --shots`를 주면 화면을 `.shots/`에 남긴다. 처음 한 번은 `npx playwright-core install chromium` | 화면이나 메뉴를 고쳤을 때, 배포 전 (약 4분) |
+| `npm run same` | 마지막 커밋과 규칙이 한 프레임도 다르지 않은지 | 내용은 그대로 두고 구조만 고쳤을 때 |
 | `npm run build` | 타입 검사와 배포용 빌드 | 공유 전 |
 
 ## 구조
