@@ -1,7 +1,7 @@
 /** 모델을 만드는 공용 부품: 릴, 발광, 글자판, 스티커 */
 import * as THREE from 'three';
 import { Builder, MAT, canvas, mesh, tex } from './kit.ts';
-import { decal, mats } from './room.ts';
+import { decal, mats } from './mats.ts';
 import { G, drawLine } from './glyph.ts';
 
 export const B = () => new Builder(),

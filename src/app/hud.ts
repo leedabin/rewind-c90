@@ -1,6 +1,6 @@
 /** 플레이 중 화면 위에 겹치는 정보 */
-import { one } from '../things/thing.ts';
-import { SONGS } from '../items/songs.ts';
+import { one } from '../engine/find.ts';
+import { SONGS } from '../songs/index.ts';
 import { MINIS } from '../zones/minis/index.ts';
 import { setCalm, setFlow, setMix } from '../view/audio.ts';
 import { $, app } from './state.ts';
@@ -28,7 +28,7 @@ export function drawHud() {
     tape = Math.max(0, p.tape) / 100;
   $('#cells').innerHTML =
     Array.from({ length: s.cells }, (_, i) => `<i class="${i < p.hp ? 'on' : ''}"></i>`).join('') +
-    (sim.has('cancel') ? `<i class="sh ${sim.shield ? 'on' : ''}"></i>` : '');
+    (sim.give('guard') ? `<i class="sh ${sim.shield ? 'on' : ''}"></i>` : '');
   $('#hud').classList.toggle('norew', !sim.abil.rew);
   $('#rl').setAttribute('r', String(7 + 11 * Math.sqrt(tape)));
   $('#rr').setAttribute('r', String(7 + 11 * Math.sqrt(1 - tape)));

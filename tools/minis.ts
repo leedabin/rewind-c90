@@ -4,7 +4,7 @@
  * 모르는 봇은 달려들어 때리기만 하고, 아는 봇은 패턴을 읽는다.
  * 바라는 결과는 '모르는 봇은 거의 못 이기고, 아는 봇은 이긴다'이다.
  */
-import { Sim } from '../src/engine/sim.ts';
+import { Sim } from '../src/game/sim.ts';
 const LANE = (e: any, s: any, x: number) => Math.floor((x - (s.room.x + e.x1)) / ((e.x2 - e.x1) / 6));
 /** 새 중간보스들의 패턴을 아는 봇. true를 돌려주면 그 프레임은 여기서 다 정했다 */
 type Ctl = {

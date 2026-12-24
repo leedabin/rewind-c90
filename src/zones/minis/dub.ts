@@ -1,4 +1,4 @@
-import type { MiniDef, Part } from '../../engine/mini.ts';
+import type { MiniDef, Part } from './rules.ts';
 import { clamp } from '../../engine/physics.ts';
 
 const REC = 2.3;

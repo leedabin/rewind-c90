@@ -1,9 +1,9 @@
 /** 규칙 검사: npm test. 몇 초 안에 끝난다. 지형이 통과 가능한지는 npm run world가 본다. */
 import { readdirSync, readFileSync } from 'node:fs';
 import { DOOR_CLEAR } from '../src/engine/constants.ts';
-import { hitMini, startMini } from '../src/engine/mini.ts';
-import { SAVE_VERSION, migrate } from '../src/engine/save.ts';
-import { Sim } from '../src/engine/sim.ts';
+import { hitMini, startMini } from '../src/zones/minis/rules.ts';
+import { SAVE_VERSION, migrate } from '../src/game/save.ts';
+import { Sim } from '../src/game/sim.ts';
 import { readMel } from '../src/engine/score.ts';
 import type { AbilityId, Ent, Input, SongId } from '../src/engine/types.ts';
 import { HEART, heartOpen } from '../src/story/heart.ts';
@@ -11,8 +11,9 @@ import { PARCELS } from '../src/story/parcels.ts';
 import { STORY_SONGS } from '../src/story/songs.ts';
 import { ENEMIES, ZONES } from '../src/zones/index.ts';
 import { breakCrate } from '../src/things/crate.ts';
-import { all, one } from '../src/things/thing.ts';
+import { all, one } from '../src/engine/find.ts';
 import { MINIS, type MiniName } from '../src/zones/minis/index.ts';
+import { report } from './deps.ts';
 import { quickest } from '../tools/solve.ts';
 
 let bad = 0;
@@ -48,6 +49,8 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   return { sim, log, run, go, foe };
 }
 
+// ---------------------------------------------------------------- 구조
+for (const [name, pass, why] of report) ok(name, pass, why);
 // ---------------------------------------------------------------- 움직임과 상자
 {
   const { sim, log, run, go, foe } = game();

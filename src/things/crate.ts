@@ -1,8 +1,9 @@
 import { FLOW, K, T } from '../engine/constants.ts';
 import { hit } from '../engine/physics.ts';
-import type { Sim } from '../engine/sim.ts';
+import type { Sim } from '../game/sim.ts';
 import type { Ent, Room } from '../engine/types.ts';
-import { all, type ThingDef } from './thing.ts';
+import { all } from '../engine/find.ts';
+import type { ThingDef } from './thing.ts';
 
 export function breakCrate(sim: Sim, c: Ent) {
   if (sim.got(c.id)) return;

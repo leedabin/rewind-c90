@@ -1,13 +1,14 @@
 import { FLOW, K, T } from '../engine/constants.ts';
 import { clamp, hit } from '../engine/physics.ts';
-import { blastMini } from '../engine/mini.ts';
-import type { Sim } from '../engine/sim.ts';
+import { blastMini } from '../zones/minis/rules.ts';
+import type { Sim } from '../game/sim.ts';
 import type { Ent } from '../engine/types.ts';
 import { ENEMIES } from '../zones/index.ts';
 import { hitBoss } from '../zones/core/boss.ts';
 import { breakCrate, settle } from './crate.ts';
 import { crush } from './rubble.ts';
-import { all, is, type ThingDef } from './thing.ts';
+import { all, is } from '../engine/find.ts';
+import type { ThingDef } from './thing.ts';
 
 /** kv: 굴러가는 빠르기. fuse(남은 초)는 모든 물체가 함께 쓴다 */
 interface State {

@@ -51,7 +51,7 @@ export const preecho: EnemyDef<State> = {
     if (!e.real || ghost) return true;
     const b = { x: e.real.x - 0.45, y: e.real.y - 0.45, w: 0.9, h: 0.9 },
       touching = hit(b, body);
-    if ((spin && hit(spin, b)) || (touching && sim.dropping('up'))) {
+    if ((spin && hit(spin, b)) || (touching && sim.burst('ram'))) {
       e.x = e.real.x - 0.45;
       e.y = e.real.y - 0.45;
       sim.kill(e);

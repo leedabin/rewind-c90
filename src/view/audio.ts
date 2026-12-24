@@ -1,4 +1,5 @@
 // 효과음과 음악을 전부 WebAudio로 합성한다. 음원 파일은 없다.
+import { songOf } from '../songs/index.ts';
 import type { EventName, GameEvents } from '../engine/events.ts';
 import type { SongId } from '../engine/types.ts';
 import { createMusic } from './music.ts';
@@ -464,24 +465,15 @@ const SFX: { [K in EventName]: (d?: GameEvents[K]) => void } & Record<UiSound, (
     tone({ f: 90, f2: 30, t: 0.7, type: 'sine', g: 0.6 });
     noise({ f: 400, f2: 6500, t: 0.35, g: 0.3, q: 0.8 });
     clunk(0, 0.4);
-    const N: any = {
-        up: [72, 76, 79, 84, 88],
-        bass: [36, 36, 43],
-        magnet: [76, 72, 69, 64],
-        cancel: [60, 67],
-        echo: [72, 79, 72, 79, 72],
-        lull: [84, 79, 76, 72],
-        blank: [96],
-      },
-      n = N[d.k] || N.up;
-    n.forEach((m: number, i: number) =>
+    const { notes, long = 0.32, gap = 0.07, soft, fade } = songOf(d.k).sound;
+    notes.forEach((m, i) =>
       tone({
         f: mf(m),
-        t: d.k === 'bass' ? 0.5 : 0.32,
-        g: 0.16 / (d.k === 'echo' ? i + 1 : 1) + 0.03,
-        type: d.k === 'lull' || d.k === 'cancel' ? 'sine' : 'sawtooth',
+        t: long,
+        g: 0.16 / (fade ? i + 1 : 1) + 0.03,
+        type: soft ? 'sine' : 'sawtooth',
         lp: 3200,
-        at: i * (d.k === 'bass' ? 0.3 : 0.07),
+        at: i * gap,
         wet: 1,
       }),
     );
@@ -632,7 +624,7 @@ export const setMix = (k: SongId | null, dropping: boolean) => {
   hot = dropping;
   if (!ctx) return;
   musicGain();
-  lp.frequency.setTargetAtTime(dropping && k === 'lull' ? 700 : dropping && k === 'cancel' ? 350 : 9000, ctx.currentTime, 0.12);
+  lp.frequency.setTargetAtTime((dropping && k && songOf(k).sound.muffle) || 9000, ctx.currentTime, 0.12);
 };
 export function setTheme(t: string) {
   theme = t;

@@ -2,9 +2,8 @@
  * 방에 놓이는 물건 하나의 정의. 크기, 저장에 남는 이름, 방에서 적는 값, 움직임을 파일 하나에 모은다.
  * 적은 zones/<구역>/enemies에, 중간보스는 zones/minis에 있다. 새 물건을 더하는 법은 docs/ADDING.md에 있다.
  */
-import type { Sim } from '../engine/sim.ts';
+import type { Sim } from '../game/sim.ts';
 import type { Box, Ent, Input, Room } from '../engine/types.ts';
-import type { Of, ThingType } from './index.ts';
 
 /** 무엇에 맞았는지. blast: 베이스 드롭, boom: 배터리 폭발, echo: 뒤늦게 울리는 스핀, head: 아래에서 들이받기, ram: 대시 */
 export type Blow = 'blast' | 'boom' | 'echo' | 'head' | 'ram';
@@ -58,10 +57,3 @@ export interface ThingDef<O extends object = None, S extends object = None> {
   /** 세계 검사(npm run world)가 다루는 법. goal: 닿을 수 있어야 한다, soft: 길을 바꾸지 않으므로 지형으로 치지 않는다 */
   check?: 'goal' | 'soft';
 }
-
-export const is = <K extends ThingType>(e: Ent, k: K): e is Of<K> => e.type === k;
-/** 방 안의 그 물건 전부 */
-export const all = <K extends ThingType>(r: Room, k: K) => r.ents.filter((e): e is Of<K> => e.type === k);
-/** 방 안의 그 물건 하나. 조건을 더 붙일 수 있다 */
-export const one = <K extends ThingType>(r: Room, k: K, want: (e: Of<K>) => unknown = () => true) =>
-  r.ents.find((e): e is Of<K> => is(e, k) && !!want(e));

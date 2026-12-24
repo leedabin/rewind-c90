@@ -9,6 +9,7 @@
  */
 import { type Note, readMel } from '../engine/score.ts';
 import type { SongId, SongPart, SongScore } from '../engine/types.ts';
+import { SONG_VIEWS } from './songlook.ts';
 import { STORY_SONGS } from '../story/songs.ts';
 import { ZONES } from '../zones/index.ts';
 
@@ -481,7 +482,7 @@ export function createMusic(ctx: BaseAudioContext, speaker: AudioNode, noise: Au
   function extra(t: number, st: number, c: number[], up: number[], sec: number, steps: number) {
     const o = track!.out,
       beat = steps === 12 ? 4 : 8,
-      { tuned, bass, drums, drop } = inst,
+      { tuned, drums } = inst,
       cn = (i: number) => up[i % up.length];
     if (!calm) {
       if (flow >= 1 && st % 4 === 2) drums.hat(t, 0.07, o, false);
@@ -491,16 +492,7 @@ export function createMusic(ctx: BaseAudioContext, speaker: AudioNode, noise: Au
         if (st % 8 === 4) drums.clap(t, 0.16, o);
       }
     }
-    if (mix === 'up') {
-      drums.hat(t, 0.06, o, false);
-      if (st % 4 === 2) tuned.chip(t, cn(si >> 2) + 24, sec, 0.03, o);
-    }
-    if (mix === 'bass' && st % 4 !== 3) bass.grind(t, c[0], sec * 1.5, 0.12, o);
-    if (mix === 'magnet' && st % 3 === 0) tuned.glass(t, cn((si / 3) | 0) + 12, sec, 0.06, o);
-    if (mix === 'cancel' && st === 0) for (const m of up) tuned.deep(t, m + 12, steps * sec, 0.03, o);
-    if (mix === 'echo' && st % 8 === 0) for (let i = 0; i < 4; i++) tuned.chip(t + i * sec * 1.5, cn(si >> 3) + 24, sec, 0.06 / (i + 1), o);
-    if (mix === 'lull' && st % beat === 0) tuned.musicbox(t, cn(si >> 2) + 12, sec * 4, 0.08, o);
-    if (mix === 'blank' && st === 0) drop(t, 60, 40, 0.2, 0.2, 0.5, o);
+    if (mix) SONG_VIEWS[mix].riff?.({ t, st, si, sec, steps, beat, c, up, cn, o, inst });
   }
   return {
     theme,

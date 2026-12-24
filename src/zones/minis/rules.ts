@@ -1,10 +1,10 @@
 /** 중간보스의 공통 규칙: 시작, 문 잠금, 피해, 격파. 저마다의 행동은 zones/minis에 있다. */
-import { MINIS } from '../zones/minis/index.ts';
-import { clamp, hit } from './physics.ts';
-import type { Sim } from './sim.ts';
-import { all, one } from '../things/thing.ts';
-import type { MiniOpts } from '../things/mini.ts';
-import type { Box, Ent, Loose } from './types.ts';
+import { MINIS } from './index.ts';
+import { clamp, hit } from '../../engine/physics.ts';
+import type { Sim } from '../../game/sim.ts';
+import { all, one } from '../../engine/find.ts';
+import type { MiniOpts } from '../../things/mini.ts';
+import type { Box, Ent, Loose } from '../../engine/types.ts';
 
 /** 몸의 한 부분. open이면 공격이 통하고, harm이면 닿았을 때 다친다 */
 export interface Part extends Box {

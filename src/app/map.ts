@@ -1,8 +1,8 @@
 /** 지도 그리기. 외벽에서 방송국을 보고 나면(녹음 6) 카세트 껍데기가 드러난다. */
 import { thingOf } from '../things/index.ts';
-import { all, one } from '../things/thing.ts';
+import { all, one } from '../engine/find.ts';
 import { ABILITIES } from '../abilities/index.ts';
-import type { Sim } from '../engine/sim.ts';
+import type { Sim } from '../game/sim.ts';
 import type { AbilityId, Need } from '../engine/types.ts';
 import { LINKS, POWER } from '../world/map.ts';
 import { ZONES } from '../zones/index.ts';

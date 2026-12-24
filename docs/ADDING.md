@@ -36,7 +36,7 @@
 
 ## 저장에 새 칸
 
-- 기본값으로 충분하면 `src/engine/types.ts`의 `Save`와 `src/engine/save.ts`의 `newSave`에 더하면 끝이다.
+- 기본값으로 충분하면 `src/engine/types.ts`의 `Save`와 `src/game/save.ts`의 `newSave`에 더하면 끝이다.
 - 이미 있는 칸의 뜻이나 모양이 바뀌면
   1. 지금 모양의 저장을 `tests/saves/v<지금 번호>.json`으로 남긴다.
   2. `SAVE_VERSION`을 하나 올리고 `STEPS`에 한 단계를 더한다. 이미 있는 단계는 고치지 않는다.

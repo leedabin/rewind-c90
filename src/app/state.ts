@@ -1,7 +1,7 @@
 /** 앱 전체가 함께 보는 상태. 규칙(sim)과 화면(ren)을 여기서 잇는다. */
-import type { Sim } from '../engine/sim.ts';
+import type { Sim } from '../game/sim.ts';
 import type { Renderer } from '../view/render.ts';
-import { migrate } from '../engine/save.ts';
+import { migrate } from '../game/save.ts';
 import type { Save } from '../engine/types.ts';
 
 export type Mode = 'boot' | 'title' | 'play' | 'end';

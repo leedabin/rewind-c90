@@ -1,8 +1,8 @@
 import type { Of } from '../../things/index.ts';
-import { one } from '../../things/thing.ts';
+import { one } from '../../engine/find.ts';
 import * as THREE from 'three';
 import { ABILITIES } from '../../abilities/index.ts';
-import { SONGS } from '../../items/songs.ts';
+import { SONGS } from '../../songs/index.ts';
 import { laserOn, laserWarn, pressBox } from '../../engine/physics.ts';
 import { G } from '../glyph.ts';
 import type { Ent } from '../../engine/types.ts';

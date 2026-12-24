@@ -1,6 +1,7 @@
-import { startMini } from '../engine/mini.ts';
+import { startMini } from '../zones/minis/rules.ts';
 import type { Ent, EnemyName } from '../engine/types.ts';
-import { all, one, type ThingDef } from './thing.ts';
+import { all, one } from '../engine/find.ts';
+import type { ThingDef } from './thing.ts';
 
 /** x1~x2에 들어서면 방의 문이 닫히고 waves의 적이 차례로 나온다. 마지막은 arena가 key인 중간보스 */
 interface Opts {

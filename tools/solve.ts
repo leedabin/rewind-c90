@@ -15,7 +15,7 @@ import { hazardTile, hit, hookNear, laserOn, moverPos, movePlayer, newBody, pres
 import { thingOf } from '../src/things/index.ts';
 import type { Blink } from '../src/things/laser.ts';
 import type { Route } from '../src/things/mover.ts';
-import { all, is } from '../src/things/thing.ts';
+import { all, is } from '../src/engine/find.ts';
 import type { AbilityId, Body, Box, Ent, Input, Room, World } from '../src/engine/types.ts';
 
 export interface Target {

@@ -1,7 +1,7 @@
 import type { Of } from '../../things/index.ts';
 import * as THREE from 'three';
 import { ABILITIES } from '../../abilities/index.ts';
-import { SONGS } from '../../items/songs.ts';
+import { SONGS } from '../../songs/index.ts';
 import { laserOn, laserWarn, pressBox } from '../../engine/physics.ts';
 import { G } from '../glyph.ts';
 import type { View } from '../entity.ts';

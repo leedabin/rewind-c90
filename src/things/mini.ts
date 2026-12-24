@@ -1,8 +1,8 @@
-import { type MiniState, resetMini, stepMini } from '../engine/mini.ts';
+import { type MiniState, resetMini, stepMini } from '../zones/minis/rules.ts';
 import type { MiniName } from '../zones/minis/index.ts';
 import type { ThingDef } from './thing.ts';
 
-/** 중간보스가 서는 자리. 움직임은 zones/minis, 공통 규칙은 engine/mini.ts에 있다 */
+/** 중간보스가 서는 자리. 움직임은 zones/minis, 공통 규칙은 minis/rules.ts에 있다 */
 export interface MiniOpts {
   k: MiniName;
   /** 전투장의 왼쪽과 오른쪽(방 기준), 바닥 높이 */

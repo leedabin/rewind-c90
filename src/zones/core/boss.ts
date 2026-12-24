@@ -1,7 +1,7 @@
 /** 보스: 소거 헤드 NULL. 전투장은 방 안의 x1~x2 구간이다. */
 import { clamp, hit } from '../../engine/physics.ts';
-import { all } from '../../things/thing.ts';
-import type { Sim } from '../../engine/sim.ts';
+import { all } from '../../engine/find.ts';
+import type { Sim } from '../../game/sim.ts';
 import type { Box, Ent } from '../../engine/types.ts';
 
 const SEQ = [

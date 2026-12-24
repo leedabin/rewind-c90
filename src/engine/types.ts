@@ -1,14 +1,17 @@
+import type { SongId } from '../songs/index.ts';
 import type { Opts, ThingType } from '../things/index.ts';
 import type { MiniName } from '../zones/minis/index.ts';
 import type { Send } from './events.ts';
-import type { Sim } from './sim.ts';
+import type { Sim } from '../game/sim.ts';
 
 export type ZoneId = 'dock' | 'server' | 'hub' | 'wet' | 'anechoic' | 'antenna' | 'core';
 export type AbilityId = 'rew' | 'dash' | 'dbl' | 'wire' | 'pause' | 'mag';
 /** 문을 막는 조건. 'null'은 보스를 쓰러뜨려야 열린다. */
 export type PowerId = 'power1' | 'power2';
 export type Need = AbilityId | PowerId | 'null';
-export type SongId = 'up' | 'bass' | 'magnet' | 'cancel' | 'echo' | 'lull' | 'blank';
+export type { SongId };
+/** 되감기용 한 프레임 [x, y, vx, vy, face, hp, ground, flow] */
+export type Frame = [number, number, number, number, number, number, boolean, number];
 export type ModId = 'map' | 'mixer' | 'scope' | 'manual' | 'slides' | 'diary' | 'travel';
 
 export type Rect = [x: number, y: number, w: number, h: number];

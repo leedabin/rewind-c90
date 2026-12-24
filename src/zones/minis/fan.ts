@@ -1,4 +1,4 @@
-import type { MiniDef } from '../../engine/mini.ts';
+import type { MiniDef } from './rules.ts';
 import { clamp } from '../../engine/physics.ts';
 
 const SEQ = [

@@ -1,5 +1,5 @@
 /** 중간보스 목록. 화면 쪽은 minis.view.ts */
-import type { MiniDef } from '../../engine/mini.ts';
+import type { MiniDef } from './rules.ts';
 import { dub } from './dub.ts';
 import { fan } from './fan.ts';
 import { grip } from './grip.ts';

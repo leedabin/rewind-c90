@@ -1,5 +1,5 @@
 /** 저장 형식. 모양을 바꿀 때는 SAVE_VERSION을 올리고 STEPS에 한 단계를 더한다. */
-import type { Save } from './types.ts';
+import type { Save } from '../engine/types.ts';
 
 export const SAVE_VERSION = 4;
 

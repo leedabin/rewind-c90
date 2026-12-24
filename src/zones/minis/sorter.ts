@@ -1,4 +1,4 @@
-import type { MiniDef } from '../../engine/mini.ts';
+import type { MiniDef } from './rules.ts';
 import { clamp, hit } from '../../engine/physics.ts';
 
 interface Box {

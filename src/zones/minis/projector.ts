@@ -1,4 +1,4 @@
-import type { MiniDef } from '../../engine/mini.ts';
+import type { MiniDef } from './rules.ts';
 
 const SEQ = [
   ['sweep', 'slides', 'sweep'],

@@ -1,4 +1,4 @@
-import type { Sim } from '../engine/sim.ts';
+import type { Sim } from '../game/sim.ts';
 import type { Ent } from '../engine/types.ts';
 import type { ThingDef } from './thing.ts';
 

@@ -2,15 +2,16 @@
 import type { GameEvent } from '../engine/events.ts';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import type { Sim } from '../engine/sim.ts';
+import type { Sim } from '../game/sim.ts';
 import type { Ent, Pt, Room } from '../engine/types.ts';
-import { SONGS } from '../items/songs.ts';
+import { SONGS, songOf } from '../songs/index.ts';
 import { ENEMIES, ZONES } from '../zones/index.ts';
 import { Dekki } from './dekki.ts';
 import { makeEnt } from './entity.ts';
 import { Builder, MAT, mesh, rng, screens } from './kit.ts';
 import { glowSprite, reelB } from './parts.ts';
-import { buildRoom, initWorldMats, mats } from './room.ts';
+import { initWorldMats, mats } from './mats.ts';
+import { buildRoom } from './room.ts';
 import { buildSpace, LOOK } from './sky.ts';
 import { MINIS } from '../zones/minis/index.ts';
 /** 동시에 들고 있을 방의 수 */
@@ -723,8 +724,8 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     const k = new THREE.DirectionalLight('#ffe2bd', 3.2);
     k.position.set(-3, 5, 6);
     sc.add(k, new THREE.HemisphereLight('#ffd9ae', '#3a1d14', 1.5));
-    S.hist = S.has('echo') ? ([...Array(30)].map((_, i) => [-1.5 + i * 0.05, 0, 0, 0, 1, 1, true, 0]) as any) : [];
-    S.shield = S.has('cancel');
+    S.hist = S.give('echo') ? ([...Array(30)].map((_, i) => [-1.5 + i * 0.05, 0, 0, 0, 1, 1, true, 0]) as any) : [];
+    S.shield = !!S.give('guard');
     for (const [o] of par) sc.add(o);
     for (let i = 0; i < 40; i++) D.update(p, 0, 0, 0.016, 0.4 + i * 0.016, S);
     const cam = new THREE.PerspectiveCamera(26, 4 / 3, 0.1, 60);
@@ -1044,11 +1045,11 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     u.low.value = f.low;
     {
       const d = S.drop,
-        k = d ? { lull: 0.7, cancel: 0.45, up: 0.22, magnet: 0.3, echo: 0.35 }[d.k] || 0 : 0;
+        k = d ? (songOf(d.k).dim ?? 0) : 0;
       f.tn = (f.tn || 0) + (k - (f.tn || 0)) * Math.min(1, dt * 7);
       if (d) u.tc.value.set(SONGS[d.k].col);
       u.tn.value = f.tn;
-      if (d?.k === 'up')
+      if (S.burst('ram'))
         this.burst(p.x - p.face * 0.4, p.y + 0.5, 2, ['#ffcf5a', '#ff8a3c', '#fff'], 5, {
           dir: p.face > 0 ? Math.PI : 0,
           arc: 0.9,

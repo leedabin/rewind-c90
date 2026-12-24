@@ -2,32 +2,26 @@
  * 게임 규칙 전체. 화면이나 소리를 전혀 모르며, 일어난 일은 events로 내보낸다.
  * 적과 보스의 행동은 zones/<구역>에 있고, 여기서는 불러서 돌리기만 한다.
  */
-import { SONGS } from '../items/songs.ts';
+import { songOf } from '../songs/index.ts';
+import type { Drop, SongDef } from '../songs/song.ts';
 import { ENEMIES } from '../zones/index.ts';
 import { type Boss, hitBoss, resetBoss } from '../zones/core/boss.ts';
 import { UPGRADES } from '../items/upgrades.ts';
 import { buildWorld } from '../world/build.ts';
 import { POWER } from '../world/map.ts';
-import { breakCrate } from '../things/crate.ts';
 import { thingOf } from '../things/index.ts';
-import { all, type Blow, is, one } from '../things/thing.ts';
-import { FLOW, K, MASTERY, PH, T } from './constants.ts';
-import { bodyBox, clamp, hazardTile, hit, movePlayer, newBody, overlapEnts, overlapTiles } from './physics.ts';
-import { blastMini, hitMini, type Mini } from './mini.ts';
+import { all, one } from '../engine/find.ts';
+import type { Blow } from '../things/thing.ts';
+import { FLOW, K, MASTERY, PH, T } from '../engine/constants.ts';
+import { bodyBox, clamp, hazardTile, hit, movePlayer, newBody, overlapEnts, overlapTiles } from '../engine/physics.ts';
+import { blastMini, hitMini, type Mini } from '../zones/minis/rules.ts';
 import { newSave } from './save.ts';
-import type { GameEvent, Send } from './events.ts';
-import type { Box, EnemyName, Ent, Input, MoveHooks, Need, Player, Room, Save, Shot, SongId, World } from './types.ts';
+import type { GameEvent, Send } from '../engine/events.ts';
+import type { Box, EnemyName, Ent, Frame, Input, MoveHooks, Need, Player, Room, Save, Shot, SongId, World } from '../engine/types.ts';
 
 type Foe = Ent & { type: EnemyName };
-/** [x, y, vx, vy, face, hp, ground, flow] */
-type Frame = [number, number, number, number, number, number, boolean, number];
-export interface ActiveDrop {
+export interface ActiveDrop extends Drop {
   k: SongId;
-  t: number;
-  dur: number;
-  n: number;
-  path?: Frame[];
-  hit?: Set<Ent>;
 }
 
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
@@ -150,11 +144,20 @@ export class Sim {
   get title(): SongId | null {
     return this.save.mods.mixer ? (this.save.mix.order[0] ?? null) : null;
   }
-  dropping(k: SongId) {
-    return this.drop?.k === k;
+  /** 끼운 곡이 늘 주는 효과. 없으면 undefined */
+  give<K extends keyof NonNullable<SongDef['give']>>(what: K) {
+    if (this.save.mods.mixer)
+      for (const k of this.save.mix.order) {
+        const v = songOf(k).give?.[what];
+        if (v !== undefined) return v;
+      }
+  }
+  /** 지금 터뜨린 곡의 효과 */
+  burst<K extends keyof NonNullable<SongDef['burst']>>(what: K) {
+    return this.drop ? songOf(this.drop.k).burst?.[what] : undefined;
   }
   mixLen() {
-    return this.save.mix.order.reduce((n, k) => n + SONGS[k].len, 0);
+    return this.save.mix.order.reduce((n, k) => n + songOf(k).len, 0);
   }
   mixToggle(k: SongId): 'in' | 'out' | 'full' {
     const m = this.save.mix,
@@ -163,7 +166,7 @@ export class Sim {
       m.order.splice(i, 1);
       return 'out';
     }
-    if (this.mixLen() + SONGS[k].len > m.cap) return 'full';
+    if (this.mixLen() + songOf(k).len > m.cap) return 'full';
     m.order.push(k);
     return 'in';
   }
@@ -176,7 +179,7 @@ export class Sim {
     }
   }
   spinR() {
-    return this.has('bass') ? 1.25 : 1;
+    return this.give('spin') ?? 1;
   }
 
   addFlow(n: number, why: string) {
@@ -202,63 +205,21 @@ export class Sim {
     if (!k || !this.dropReady) return;
     const p = this.p;
     this.save.used.drop = 1;
-    this.drop = { k, t: 0, dur: SONGS[k].dur, n: 0 };
-    if (k === 'echo') this.drop = { ...this.drop, path: this.hist.slice(-K.hist), hit: new Set(), dur: 2.2 };
+    const song = songOf(k);
+    this.drop = { k, t: 0, dur: song.dur, n: 0 };
     this.flow = 0;
     for (const h of this.hist) h[7] = 0; // 되감아서 다시 채우지는 못한다
-    if (k === 'blank') {
-      p.tape = 100;
-      if (p.hp < this.maxHp) {
-        p.hp++;
-        this.ev('heal', { why: 'blank' });
-      }
-      p.inv = Math.max(p.inv, 1.5);
-    }
+    song.start?.(this, this.drop);
     this.ev('drop', { k, x: p.x, y: p.y + 0.6 });
   }
   private stepDrop(dt: number) {
-    const d = this.drop,
-      p = this.p;
+    const d = this.drop;
     if (!d) return;
     d.t += dt;
-    if (d.k === 'up') {
-      p.inv = Math.max(p.inv, 0.1);
-      const b = { x: p.x - 0.8, y: p.y, w: 1.6, h: PH };
-      for (const e of all(this.room, 'crate')) if (!this.got(e.id) && hit(b, e)) breakCrate(this, e);
-    }
-    if (d.k === 'bass' && d.n < 3 && d.t >= d.n * 0.32) {
-      d.n++;
-      const r = 4.5 + d.n * 1.6;
-      this.ev('wave', { x: p.x, y: p.y + 0.6, r });
-      this.blast(p.x, p.y + 0.6, r, 2);
-    }
-    if (d.k === 'magnet') {
-      for (const e of this.foes()) if (dist(e.x + e.w / 2, e.y + e.h / 2, p.x, p.y + 0.6) < 11) e.held = true;
-      for (const s of this.shots) if (!s.ref && dist(s.x, s.y, p.x, p.y) < 11) s.life = 0;
-      if (d.t >= d.dur)
-        for (const e of this.foes())
-          if (e.held) {
-            e.held = false;
-            this.kill(e);
-            this.gain(3, e.x, e.y);
-          }
-    }
-    if (d.k === 'echo' && d.path?.length) {
-      const h = d.path[Math.min(d.path.length - 1, Math.floor((d.t / d.dur) * d.path.length))];
-      const b = { x: h[0] - 1.6, y: h[1] - 0.4, w: 3.2, h: 2.1 };
-      for (const e of [...this.foes(), ...all(this.room, 'crate').filter(q => !this.got(q.id))])
-        if (!d.hit!.has(e) && this.touches(e, b)) {
-          d.hit!.add(e);
-          if (is(e, 'crate')) breakCrate(this, e);
-          else this.kill(e);
-        }
-      if (this.inBossFight && hit(b, this.bossBox())) hitBoss(this, 1);
-      if (this.mini && this.mini.flash <= 0) blastMini(this, h[0], h[1] + 0.6, 1.4, 1);
-    }
-    if (d.t >= d.dur) {
-      this.drop = null;
-      this.ev('dropEnd', { k: d.k });
-    }
+    songOf(d.k).step?.(this, d, dt);
+    if (d.t < d.dur) return;
+    this.drop = null;
+    this.ev('dropEnd', { k: d.k });
   }
   /** 살아 있는 적 전부 */
   foes() {
@@ -268,14 +229,14 @@ export class Sim {
   strike(e: Ent, by: Blow) {
     thingOf(e.type)?.struck?.(this, e, by);
   }
-  private touches(e: Ent, b: Box) {
+  touches(e: Ent, b: Box) {
     const at = e.sat ?? (e.real ? [e.real] : null);
     return at ? at.some(q => hit(b, { x: q.x - 0.45, y: q.y - 0.45, w: 0.9, h: 0.9 })) : hit(b, e);
   }
   bossBox(): Box {
     return { x: this.boss.x - 1.7, y: this.boss.y - 1.5, w: 3.4, h: 3 };
   }
-  private blast(x: number, y: number, r: number, bossDmg: number) {
+  blast(x: number, y: number, r: number, bossDmg: number) {
     for (const e of this.foes()) if (dist(e.x + e.w / 2, e.y + e.h / 2, x, y) < r + 0.5) this.kill(e);
     for (const e of this.room.ents) {
       if (this.got(e.id) || e.dead || dist(e.x + 0.5, e.y + 0.5, x, y) > r) continue;
@@ -285,8 +246,9 @@ export class Sim {
     blastMini(this, x, y, r, bossDmg);
   }
   private stepPassives(dt: number) {
-    if (this.has('cancel')) {
-      if (!this.shield && (this.shieldT += dt) >= 14) {
+    const every = this.give('guard');
+    if (every) {
+      if (!this.shield && (this.shieldT += dt) >= every) {
         this.shield = true;
         this.ev('shield');
       }
@@ -388,7 +350,7 @@ export class Sim {
     this.shots = [];
     this.flow = 0;
     this.drop = null;
-    this.shield = this.has('cancel');
+    this.shield = !!this.give('guard');
     this.room = this.W.roomAt(x, y + 0.5)!;
     this.resetRoom(this.room);
     resetBoss(this);
@@ -483,7 +445,7 @@ export class Sim {
     if (p.state === 'rew') return this.stepRew(dt, inp);
 
     // 느린 밤: 데키만 빼고 세상이 느려진다
-    const wdt = this.dropping('lull') ? dt * 0.3 : dt;
+    const wdt = dt * (this.burst('slow') ?? 1);
     this.t += wdt;
     if (inp.rew && this.canRew() && this.hist.length > 12) return this.startRew();
     if (inp.dropP) this.startDrop();
@@ -496,7 +458,7 @@ export class Sim {
     this.stepPassives(dt);
     this.stepDrop(dt);
 
-    const run = (this.has('up') ? 1.12 : 1) * (this.dropping('up') ? 1.45 : 1);
+    const run = (this.give('run') ?? 1) * (this.burst('run') ?? 1);
     movePlayer(
       { W: this.W, abil: this.abil, mod: { run }, sol: this.solids(near), plats: this.plats(near), hooks: this.hooksIn(near) },
       p,
@@ -537,7 +499,8 @@ export class Sim {
       }
       if (t === 'spin') {
         u.spin = 1;
-        if (this.has('echo')) this.echoes.push({ t: 0.35, x: this.p.x, y: this.p.y });
+        const later = this.give('echo');
+        if (later) this.echoes.push({ t: later, x: this.p.x, y: this.p.y });
       }
     },
     stomp: (s, i) => thingOf(s.type)?.stomp?.(this, s, i) ?? 0,
@@ -631,7 +594,7 @@ export class Sim {
     return !!this.abil.rew && this.rewReady && this.hist.length > 4 && this.p.tape >= 14;
   }
   private get rewDiscount() {
-    return (this.has('blank') ? 0.65 : 1) * (1 - 0.18 * (this.save.up.oil ?? 0));
+    return (this.give('rewind') ?? 1) * (1 - 0.18 * (this.save.up.oil ?? 0));
   }
   private startRew() {
     const p = this.p;
@@ -691,7 +654,7 @@ export class Sim {
 
   // ---------------------------------------------------------------- 피해
   get untouchable() {
-    return this.dropping('cancel') || this.dropping('up');
+    return !!this.burst('safe');
   }
   hurt(fromX: number, n = 1, by?: string) {
     const p = this.p;
@@ -750,7 +713,7 @@ export class Sim {
     }
   }
   get reelsPerCell() {
-    return this.has('lull') ? 28 : K.reelsPerCell;
+    return this.give('reels') ?? K.reelsPerCell;
   }
   kill(e: Ent) {
     const kind = e.type as EnemyName;
@@ -792,7 +755,7 @@ export class Sim {
       body = bodyBox(p),
       spin = ghost ? null : this.spinBox();
     if (!ghost) {
-      const mg = this.dropping('magnet') ? 11 : this.has('magnet') ? 2.8 : 1;
+      const mg = this.burst('pull') ?? this.give('pull') ?? 1;
       for (const q of r.reels)
         if (!this.got(q.id) && Math.abs(q.x - p.x) < 0.8 * mg && Math.abs(q.y - p.y - 0.6) < mg) {
           this.save.got[q.id] = 1;
@@ -836,7 +799,7 @@ export class Sim {
         this.addFlow(FLOW.deflect, 'deflect');
         this.ev('deflect', { x: s.x, y: s.y });
       } else if (!s.ref && !ghost && hit({ x: s.x - 0.25, y: s.y - 0.25, w: 0.5, h: 0.5 }, body)) {
-        if (this.dropping('cancel') || this.hurt(s.x)) s.life = 0;
+        if (this.burst('mute') || this.hurt(s.x)) s.life = 0;
       }
       if (s.ref && s.life > 0 && blastMini(this, s.x, s.y, 0.7, 1)) s.life = 0;
       if (s.ref) {
@@ -917,7 +880,7 @@ export class Sim {
       }
     }
     if (!hit({ x: e.x + 0.1, y: e.y + 0.05, w: e.w - 0.2, h: e.h - 0.1 }, body)) return;
-    if (this.dropping('up') || (p.hook && Math.hypot(p.vx, p.vy) > 5)) return this.kill(e); // 매달려 흔들리는 몸은 그대로 무기다
+    if (this.burst('ram') || (p.hook && Math.hypot(p.vx, p.vy) > 5)) return this.kill(e); // 매달려 흔들리는 몸은 그대로 무기다
     if (p.vy < -1 && p.y > e.y + e.h * 0.35 && !def.spiky) {
       this.stompBounce();
       this.kill(e);

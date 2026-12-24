@@ -2,7 +2,7 @@
 import { ABILITIES } from '../abilities/index.ts';
 import type { AbilityId, ModId, SongId } from '../engine/types.ts';
 import { MODS } from '../items/mods.ts';
-import { SONGS, SONG_IDS } from '../items/songs.ts';
+import { SONGS, SONG_IDS } from '../songs/index.ts';
 import { SCENES, sceneOpen } from '../story/board.ts';
 import { LOGS } from '../story/logs.ts';
 import { play, setMusic, setMuted, setTheme } from '../view/audio.ts';

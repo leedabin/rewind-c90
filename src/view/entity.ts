@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { EnemyName, Ent, Loose, Palette } from '../engine/types.ts';
 import type { Of, ThingType } from '../things/index.ts';
 import { bossView } from '../zones/core/boss.view.ts';
-import type { Sim } from '../engine/sim.ts';
+import type { Sim } from '../game/sim.ts';
 import { ZONES } from '../zones/index.ts';
 import { ENEMY_VIEWS } from '../zones/views.ts';
 import { glowSprite } from './parts.ts';

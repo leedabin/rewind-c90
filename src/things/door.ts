@@ -1,5 +1,6 @@
 import { hit } from '../engine/physics.ts';
-import { one, type ThingDef } from './thing.ts';
+import { one } from '../engine/find.ts';
+import type { ThingDef } from './thing.ts';
 
 /** key: 이 문을 다루는 스위치, 전투방, 중간보스의 이름. open: 평소에 열려 있다. after: 쓰러뜨린 뒤에 나오는 발판 */
 interface Opts {

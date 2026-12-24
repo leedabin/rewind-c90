@@ -1,6 +1,6 @@
 /** 데키의 몸과 움직임 */
 import * as THREE from 'three';
-import { SONGS } from '../items/songs.ts';
+import { SONGS } from '../songs/index.ts';
 import { G } from './glyph.ts';
 import { PARCELS } from '../story/parcels.ts';
 import { SongLooks } from './looks.ts';

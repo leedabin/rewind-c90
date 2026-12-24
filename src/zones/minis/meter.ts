@@ -1,4 +1,4 @@
-import type { MiniDef } from '../../engine/mini.ts';
+import type { MiniDef } from './rules.ts';
 import { clamp } from '../../engine/physics.ts';
 
 /** 한 박의 길이와, 똑 소리에 발소리가 묻히는 시간 */

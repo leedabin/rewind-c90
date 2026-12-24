@@ -1,5 +1,6 @@
 import { hit } from '../engine/physics.ts';
-import { one, type ThingDef } from './thing.ts';
+import { one } from '../engine/find.ts';
+import type { ThingDef } from './thing.ts';
 
 /** 치면 정해진 시간만 문이 열린다. door: 문의 key, time: 열려 있는 초 */
 export const switcher: ThingDef<{ door: string; time: number }> = {

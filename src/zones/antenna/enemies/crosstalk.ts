@@ -30,7 +30,7 @@ export const crosstalk: EnemyDef = {
     if (ghost) return true;
     for (const s of sat) {
       const b = { x: s.x - 0.45, y: s.y - 0.45, w: 0.9, h: 0.9 };
-      const rammed = sim.dropping('up') && hit(b, body);
+      const rammed = sim.burst('ram') && hit(b, body);
       if (rammed || (spin && hit(spin, b))) {
         e.x = s.x - 0.4;
         e.y = s.y - 0.4;

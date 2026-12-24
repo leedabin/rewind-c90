@@ -3,11 +3,14 @@
  * 직접 부르지 않고 same.ts가 두 판을 견줄 때 쓴다: node trace.ts <소스가 있는 폴더>
  */
 import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const root = pathToFileURL(process.argv[2] + '/').href;
-const { Sim } = (await import(root + 'src/engine/sim.ts')) as typeof import('../src/engine/sim.ts'),
-  { startMini, hitMini } = (await import(root + 'src/engine/mini.ts')) as typeof import('../src/engine/mini.ts');
+/** 파일이 옮겨 다녀도 옛 판을 읽을 수 있게, 있었던 자리를 차례로 찾는다 */
+const load = async <T>(...at: string[]): Promise<T> => import(root + at.find(f => existsSync(new URL(root + f)))!);
+const { Sim } = await load<typeof import('../src/game/sim.ts')>('src/game/sim.ts', 'src/engine/sim.ts'),
+  { startMini, hitMini } = await load<typeof import('../src/zones/minis/rules.ts')>('src/zones/minis/rules.ts', 'src/engine/mini.ts');
 /** 중간보스와 보스가 함께 갖는 것 */
 type Fighter = { x: number; y: number; x1: number; x2: number; f?: number; type: string; mode: string; hp: number; dead: boolean };
 let fought = 0;
@@ -18,17 +21,23 @@ const dice = (seed: number) => () => {
   return seed / 2 ** 32;
 };
 const plain = (d: object) =>
-  JSON.stringify(d, (k, v) => (k === 'room' && v?.id ? v.id : typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v));
+  JSON.stringify(Object.fromEntries(Object.entries(d).sort(([a], [b]) => (a < b ? -1 : 1))), (k, v) =>
+    k === 'room' && v?.id ? v.id : typeof v === 'number' ? Math.round(v * 1e6) / 1e6 : v,
+  );
 const KIT = [
   { abil: {}, songs: [] },
   { abil: { rew: 1, dash: 1 }, songs: ['up', 'echo'] },
   { abil: { rew: 1, dash: 1, dbl: 1, wire: 1 }, songs: ['bass', 'magnet', 'cancel'] },
+  // 곡마다 한 번씩 타이틀곡이 되어 자주 터진다
+  ...(['up', 'bass', 'magnet', 'cancel', 'echo', 'lull', 'blank'] as const).map(k => ({ abil: { rew: 1, dash: 1 }, songs: [k] })),
 ];
 const out: Record<string, string> = {},
   seenEvents = new Set<string>();
 for (const id of Object.keys(new Sim().W.rooms)) {
   const h = createHash('sha1');
+  // 뒤쪽 묶음은 방을 번갈아 맡는다
   for (let kit = 0; kit < KIT.length; kit++) {
+    if (kit > 2 && (kit + Object.keys(out).length) % 3) continue;
     const sim = new Sim(),
       r = sim.W.rooms[id],
       rnd = dice(id.length * 7919 + id.charCodeAt(0) * 31 + kit);
@@ -65,11 +74,11 @@ for (const id of Object.keys(new Sim().W.rooms)) {
             jumpP: +(b < 0.35),
             spinP: +(rnd() < 0.5),
             dashP: +(rnd() < 0.15),
-            dropP: +(rnd() < 0.05),
+            dropP: +(rnd() < (kit > 2 ? 0.4 : 0.05)),
             useP: +(rnd() < 0.1),
           });
         } else inp = { ...inp, jumpP: 0, spinP: 0, dashP: 0, dropP: 0, useP: 0 };
-        if (rnd() < 0.004) sim.flow = 100;
+        if (rnd() < (kit > 2 ? 0.05 : 0.004)) sim.flow = 100;
         sim.jumpHeld = inp.jump;
         sim.step(inp);
         const p = sim.p;
