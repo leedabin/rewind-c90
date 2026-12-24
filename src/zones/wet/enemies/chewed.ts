@@ -6,8 +6,8 @@ interface State {
   a: number;
 }
 export const chewed: EnemyDef<State> = {
-  type: 'chewed',
   zone: 'wet',
+  onHook: true,
   size: [1.2, 1.2],
   text: {
     name: '씹힌 릴',

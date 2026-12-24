@@ -1,6 +1,5 @@
 import type { ZoneDef } from '../../engine/types.ts';
-import { hum } from './enemies/hum.ts';
-import { click } from './enemies/click.ts';
+import { enemies } from './enemies/index.ts';
 import { rooms } from './rooms.ts';
 import { song } from './song.ts';
 
@@ -9,7 +8,7 @@ export const core: ZoneDef = {
   name: '메탈 코어',
   tag: 'TYPE IV · METAL',
   mapColor: '#c43a30',
-  enemies: [hum, click],
+  enemies,
   rooms,
   palette: {
     wall: '#4b4346',

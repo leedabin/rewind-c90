@@ -175,7 +175,7 @@ export class RoomSolver {
     for (const s of sol)
       if (!is(s, 'door')) {
         s.w = s.h = 1;
-        s.stomp = true;
+        s.stomp = s.bouncy = true;
       }
     /** 오가는 것: 제자리(b)를 따로 적어 두고 시각마다 자리를 다시 잡는다 */
     const riding = <E extends Ent & Partial<Route>>(e: E, h = e.h) => ({

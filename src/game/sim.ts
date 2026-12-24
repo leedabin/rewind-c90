@@ -6,7 +6,7 @@ import { songOf } from '../songs/index.ts';
 import type { Drop, SongDef } from '../songs/song.ts';
 import { ENEMIES } from '../zones/index.ts';
 import { type Boss, hitBoss, resetBoss } from '../zones/core/boss.ts';
-import { UPGRADES } from '../items/upgrades.ts';
+import { type UpgradeId, upgradeOf } from '../items/upgrades.ts';
 import { buildWorld } from '../world/build.ts';
 import { POWER } from '../world/map.ts';
 import { thingOf } from '../things/index.ts';
@@ -17,7 +17,22 @@ import { bodyBox, clamp, hazardTile, hit, movePlayer, newBody, overlapEnts, over
 import { blastMini, hitMini, type Mini } from '../zones/minis/rules.ts';
 import { newSave } from './save.ts';
 import type { GameEvent, Send } from '../engine/events.ts';
-import type { Box, EnemyName, Ent, Frame, Input, MoveHooks, Need, Player, Room, Save, Shot, SongId, World } from '../engine/types.ts';
+import type {
+  Box,
+  EnemyName,
+  Ent,
+  Frame,
+  Input,
+  MoveHooks,
+  Need,
+  Player,
+  Room,
+  RoomHint,
+  Save,
+  Shot,
+  SongId,
+  World,
+} from '../engine/types.ts';
 
 type Foe = Ent & { type: EnemyName };
 export interface ActiveDrop extends Drop {
@@ -311,6 +326,7 @@ export class Sim {
     });
     e.hard = !!ENEMIES[e.type] && (this.save.skill[e.type] ?? 0) >= MASTERY;
     e.stomp = !!def?.stomp;
+    e.bouncy = !!def?.bouncy;
     def?.init?.(this, e);
   }
   resetRoom(r: Room) {
@@ -389,24 +405,25 @@ export class Sim {
     return this.record();
   }
   /** 정비: 모은 릴을 쓴다 */
-  canBuy(k: keyof typeof UPGRADES): 'ok' | 'max' | 'reels' | 'stamps' {
+  canBuy(k: UpgradeId): 'ok' | 'max' | 'reels' | 'stamps' {
     const n = this.save.up[k] ?? 0,
-      u = UPGRADES[k].steps[n];
+      u = upgradeOf(k).steps[n];
     if (u && this.gift(k)) return 'ok';
     return !u ? 'max' : this.stamps < u.stamps ? 'stamps' : this.purse < u.cost ? 'reels' : 'ok';
   }
   /** 정비사가 내주는 첫 부품. 가벼운 것 둘 가운데 하나를 고른다 */
-  gift(k: keyof typeof UPGRADES) {
-    return !!this.save.seen.gift && !this.save.seen.gifted && (k === 'lens' || k === 'oil') && !this.save.up[k];
+  gift(k: UpgradeId) {
+    return !!this.save.seen.gift && !this.save.seen.gifted && upgradeOf(k).gift && !this.save.up[k];
   }
-  buy(k: keyof typeof UPGRADES) {
+  buy(k: UpgradeId) {
     const s = this.save;
     if (this.canBuy(k) !== 'ok') return false;
     if (this.gift(k)) s.seen.gifted = 1;
-    else s.spent += UPGRADES[k].steps[s.up[k] ?? 0].cost;
+    else s.spent += upgradeOf(k).steps[s.up[k] ?? 0].cost;
     s.up[k] = (s.up[k] ?? 0) + 1;
-    if (k === 'cell') {
-      s.cells++;
+    const more = upgradeOf(k).cells;
+    if (more) {
+      s.cells += more;
       this.p.hp = this.maxHp;
     }
     this.ev('upgrade', { k, x: this.p.x, y: this.p.y + 0.6 });
@@ -422,7 +439,7 @@ export class Sim {
   }
   /** 감을 수 있는 캡스턴. 씹힌 테이프가 매달려 있으면 먼저 떼어 내야 한다 */
   hooksIn(r: Room) {
-    return all(r, 'hook').filter(e => !r.ents.some(q => q.type === 'chewed' && !q.dead && q.x0 === e.x0 && q.y0 === e.y0));
+    return all(r, 'hook').filter(e => !r.ents.some(q => ENEMIES[q.type]?.onHook && !q.dead && q.x0 === e.x0 && q.y0 === e.y0));
   }
 
   // ---------------------------------------------------------------- 한 프레임
@@ -570,20 +587,22 @@ export class Sim {
     let k: string | null = null,
       wait = 4;
     if (!u.move) [k, wait] = ['move', 3];
-    else if (!u.jump && r.id === 'dock' && p.x - r.x > 8) [k, wait] = ['jump', 2.5];
+    else if (r.hint && !r.hint.abil && this.stuck(r.hint)) [k, wait] = [r.hint.show, r.hint.wait];
     else if (!u.spin && near('crate')) [k, wait] = ['spin', 3];
     else if (!u.drop && this.dropReady && this.foes().length) [k, wait] = ['drop', 0.6];
-    else if (this.abil.rew && !u.rew && r.id === 'archive' && u.switch) k = 'rew';
-    else if (this.abil.dash && !u.dash && r.id === 'arena') [k, wait] = ['dash', 3];
-    else if (this.abil.dbl && !u.dbl && r.id === 'twin') k = 'jump';
-    else if (this.abil.wire && !u.wire && r.id === 'tangle') [k, wait] = ['spin', 6];
-    else if (!u.crank && r.id === 'flooded' && one(r, 'strap', e => Math.abs(e.x - 1 - p.x) < 2.6 && Math.abs(e.y0 - p.y) < 1))
-      [k, wait] = ['spin', 7];
+    else if (r.hint && this.stuck(r.hint)) [k, wait] = [r.hint.show, r.hint.wait];
     if (k !== this.hintK) {
       this.hintK = k;
       this.hintT = 0;
     } else if (k) this.hintT += dt;
     this.hint = k && this.hintT > wait ? k : null;
+  }
+  private stuck(h: RoomHint) {
+    const u = this.save.used,
+      x = this.p.x - this.room.x,
+      y = this.p.y - this.room.y;
+    if (u[h.until] || (h.abil && !this.abil[h.abil]) || (h.after && !u[h.after]) || x <= (h.from ?? -1)) return false;
+    return !h.at || h.at.some(q => Math.abs(q[0] - x) < 2.6 && Math.abs(q[1] - y) < 1);
   }
   private updateMovers(r: Room, dt: number) {
     for (const e of r.ents) thingOf(e.type)?.carry?.(this, e, dt);

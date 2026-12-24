@@ -10,7 +10,6 @@ interface State {
   ph: number;
 }
 export const click: EnemyDef<State> = {
-  type: 'click',
   zone: 'core',
   size: [1, 1],
   text: {

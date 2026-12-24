@@ -11,8 +11,8 @@ interface State {
   snd?: number;
 }
 export const preecho: EnemyDef<State> = {
-  type: 'preecho',
   zone: 'antenna',
+  split: true,
   size: [0.9, 0.9],
   text: {
     name: '프리에코',

@@ -313,7 +313,7 @@ function moveY(env: MoveEnv, p: Body, inp: Input, dt: number, hk?: MoveHooks | n
     if (top >= 0) {
       ny = top;
       let b = 0;
-      const bouncy = src?.type === 'bounce' || src?.type === 'bouncepad';
+      const bouncy = !!src?.bouncy;
       if (src?.stomp && (pv < -3 || bouncy)) b = hk?.stomp ? hk.stomp(src, inp) : bouncy ? K.bounce : inp.jump ? K.stompHi : K.stomp;
       if (b) {
         p.vy = b;

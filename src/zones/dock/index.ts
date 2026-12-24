@@ -1,6 +1,5 @@
 import type { ZoneDef } from '../../engine/types.ts';
-import { walker } from './enemies/walker.ts';
-import { dropout } from './enemies/dropout.ts';
+import { enemies } from './enemies/index.ts';
 import { rooms } from './rooms.ts';
 import { song } from './song.ts';
 
@@ -9,7 +8,7 @@ export const dock: ZoneDef = {
   name: '하역 갑판',
   tag: 'TYPE I · NORMAL',
   mapColor: '#e2622b',
-  enemies: [walker, dropout],
+  enemies,
   rooms,
   palette: {
     wall: '#cdb48a',

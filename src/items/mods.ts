@@ -1,14 +1,14 @@
 /** 메뉴 기능도 아이템이다. 줍기 전에는 일시정지 메뉴에 빈 슬롯으로만 보인다. */
-import type { ModId } from '../engine/types.ts';
-
-export const MODS: Record<ModId, { name: string; gives: string; desc: string; act: string }> = {
+export interface Mod {
+  name: string;
+  /** 열리는 메뉴의 이름 */
+  gives: string;
+  desc: string;
+  act: string;
+}
+/** 순서는 일시정지 메뉴의 순서다. 그림은 view/props/modicons.ts, 여는 화면은 app/screens.ts의 OPEN에 있다 */
+export const MODS = {
   map: { name: '위치 추적기', gives: '지도', desc: '하역 화물에 붙이던 추적기. 지나온 방이 도면에 찍히기 시작한다.', act: 'map' },
-  travel: {
-    name: '덱 연결 케이블',
-    gives: '덱 이동',
-    desc: '재생 덱끼리 잇는 케이블. 한 번 가 본 덱이라면 어디로든 옮겨 갈 수 있다. 옮겨 간 자리에 바로 녹음된다.',
-    act: 'up',
-  },
   mixer: {
     name: '휴대용 믹서',
     gives: '믹스테이프',
@@ -34,4 +34,11 @@ export const MODS: Record<ModId, { name: string; gives: string; desc: string; ac
     desc: '데키가 쓰던 공책. 비뚤비뚤한 글씨로 첫 줄이 적혀 있다. 겪은 일이 생기면 한 줄씩 늘어난다.',
     act: 'pause',
   },
-};
+  travel: {
+    name: '덱 연결 케이블',
+    gives: '덱 이동',
+    desc: '재생 덱끼리 잇는 케이블. 한 번 가 본 덱이라면 어디로든 옮겨 갈 수 있다. 옮겨 간 자리에 바로 녹음된다.',
+    act: 'up',
+  },
+} satisfies Record<string, Mod>;
+export type ModId = keyof typeof MODS;

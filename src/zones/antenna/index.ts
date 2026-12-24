@@ -1,6 +1,5 @@
 import type { ZoneDef } from '../../engine/types.ts';
-import { crosstalk } from './enemies/crosstalk.ts';
-import { preecho } from './enemies/preecho.ts';
+import { enemies } from './enemies/index.ts';
 import { rooms } from './rooms.ts';
 import { song } from './song.ts';
 
@@ -9,7 +8,7 @@ export const antenna: ZoneDef = {
   name: '안테나 외벽',
   tag: 'OPEN REEL',
   mapColor: '#6a55c8',
-  enemies: [crosstalk, preecho],
+  enemies,
   rooms,
   palette: {
     wall: '#e9e6df',

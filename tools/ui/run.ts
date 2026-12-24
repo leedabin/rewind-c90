@@ -247,6 +247,33 @@ test('물건을 주우면', { q: '?room=dock&at=20,3', play: true }, async t => 
   }
 });
 
+// ---------------------------------------------------------------- 도감과 곡: 하나도 빠짐없이
+test('도감과 곡', { q: '?room=dock&at=28,3&mods=all', play: true, size: [480, 270] }, async t => {
+  const bad = await t.see(() => {
+    const { sim, ren, tick } = window.game,
+      out: string[] = [];
+    window.requestAnimationFrame = () => 0;
+    for (const k of window.game.names.foes)
+      try {
+        if (ren.portrait(k).length < 9000) out.push(`${k}(빈 사진)`);
+      } catch (e) {
+        out.push(`${k}(${(e as Error).message})`);
+      }
+    for (const k of window.game.names.songs)
+      try {
+        Object.assign(sim, { flow: 100, drop: null });
+        sim.save.mix.order = [k];
+        sim.startDrop();
+        for (let i = 0; i < 20; i++) tick();
+        ren.frame(1, 0.016, 5, { noAdapt: true });
+      } catch (e) {
+        out.push(`${k}(${(e as Error).message})`);
+      }
+    return out;
+  });
+  t.ok('모든 적의 사진과 모든 곡의 연출이 뜬다', !bad.length, bad.join(' '));
+});
+
 // ---------------------------------------------------------------- 방
 test('방 전부', { q: '?room=dock&abil=rew,dash,dbl,wire', play: true, size: [480, 270] }, async t => {
   await t.see(() => void (window.requestAnimationFrame = () => 0)); // 스스로 그리는 것을 멈추고 하나씩 그린다

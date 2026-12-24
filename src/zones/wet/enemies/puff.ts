@@ -6,7 +6,6 @@ interface State {
   cl?: { x: number; y: number; vx: number; vy: number; t: number; r?: number } | null;
 }
 export const puff: EnemyDef<State> = {
-  type: 'puff',
   zone: 'wet',
   size: [1.3, 1.1],
   text: {

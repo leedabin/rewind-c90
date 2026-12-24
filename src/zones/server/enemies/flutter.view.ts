@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const flutterView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   const m = B();
   m.box(0, 0, 0, 0.74, 0.46, 0.2, '#26363a', 0.05)
     .box(0, 0.02, 0.1, 0.62, 0.26, 0.03, '#fff4da', 0.02)

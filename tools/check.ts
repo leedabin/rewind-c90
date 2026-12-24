@@ -24,15 +24,16 @@ const plan: [string, string[]][] = [
   ['규칙', ['test']],
 ];
 // 지형이 그대로인 방은 건너뛰고, 고친 방도 영향이 닿는 발판만 다시 푼다
-if (has(/^src\/(engine|things|world|zones\/\w+\/(rooms|index)\.ts)|^tools\/(world|solve)/)) plan.push(['세계', ['run', '-s', 'world']]);
-if (has(/^src\/(engine|things|zones\/minis\/(?!.*view))|^tools\/minis/)) plan.push(['중간보스', ['run', '-s', 'minis']]);
+if (has(/^src\/(engine|game|things|world|zones\/\w+\/(rooms|index)\.ts)|^tools\/(world|solve)/))
+  plan.push(['세계', ['run', '-s', 'world']]);
+if (has(/^src\/(engine|game|things|zones\/minis\/(?!.*view))|^tools\/minis/)) plan.push(['중간보스', ['run', '-s', 'minis']]);
 const ui: string[] = [];
-if (has(/^src\/(app|story|items|abilities|main|engine)|^index\.html|^tools\/ui/))
-  ui.push('첫 게임,옛 저장,프로필,메뉴,재생 덱,정비,패드,차단기,중간보스,주우면');
-if (has(/^src\/(view|things|world|zones)/)) ui.push('방 전부');
+if (has(/^src\/(app|story|items|abilities|main|engine|game)|^index\.html|^tools\/ui/))
+  ui.push('첫 게임,옛 저장,프로필,메뉴,재생 덱,정비,패드,차단기,중간보스,주우면,도감');
+if (has(/^src\/(view|things|world|zones|songs)/)) ui.push('방 전부,도감');
 if (ui.length)
   plan.push([
-    `화면(${ui.length > 1 ? '메뉴와 방' : ui[0] === '방 전부' ? `방 ${few.slice(8) || '전부'}` : '메뉴'})`,
+    `화면(${ui.length > 1 ? '메뉴와 방' : ui[0].startsWith('방 전부') ? `방 ${few.slice(8) || '전부'}` : '메뉴'})`,
     ['run', '-s', 'ui', '--', ui.join(), few].filter(Boolean),
   ]);
 

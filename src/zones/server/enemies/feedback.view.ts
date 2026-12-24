@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const feedbackView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   const m = B(),
     s = B();
   m.box(0, 0.32, 0, 0.94, 0.46, 0.66, '#b8322a', 0.09).box(0, 0.3, 0.33, 0.7, 0.22, 0.04, '#1c1210', 0.03);

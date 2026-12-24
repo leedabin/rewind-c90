@@ -5,7 +5,6 @@ interface State {
   pull: number;
 }
 export const hum: EnemyDef<State> = {
-  type: 'hum',
   zone: 'core',
   size: [1.2, 1.2],
   text: {

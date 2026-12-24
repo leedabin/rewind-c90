@@ -19,7 +19,7 @@ export const rooms: RoomDef[] = [
   },
   {
     // 첫 테이프 다리. 늘어진 채로는 물에 잠긴다. 릴에 꽂힌 연필을 돌려야 건넌다
-    id: 'flooded', name: '침수 서가', size: [2, 2],
+    id: 'flooded', name: '침수 서가', size: [2, 2], hint: { show: 'spin', until: 'crank', wait: 7, at: [[23, 3], [43, 3], [27, 21]] },
     solids: [...shell(60, 34), [8, 26, 12, 1], [1, 14, 9, 1], [22, 20, 6, 1], [47, 20, 12, 1], [19, 11, 7, 1], [38, 27, 5, 1]],
     carve: [[24, 1, 32, 2]], spikesU: [[24, 1, 32, 1]], solids2: [[39, 1, 5, 2], [55, 1, 2, 2]],
     oneway: [[13, 28, 6, 1], [21, 23, 5, 1], [14, 17, 5, 1], [11, 14, 4, 1], [12, 8, 5, 1], [18, 5, 4, 1]],
@@ -50,7 +50,7 @@ export const rooms: RoomDef[] = [
   },
   {
     // 벽을 넘어 들어오면 되돌아 오를 수 없다. 와이어를 얻고, 먼저 매달려 있던 것을 떼어 낸 자리로 나간다
-    id: 'tangle', name: '얽힌 릴', size: [2, 1],
+    id: 'tangle', name: '얽힌 릴', size: [2, 1], hint: { show: 'spin', until: 'wire', wait: 6, abil: 'wire' },
     solids: [...shell(60, 17), [33, 3, 3, 7]], carve: [[14, 1, 8, 2]], spikesU: [[14, 1, 8, 1]],
     oneway: [[45, 5, 4, 1], [40, 8, 4, 1], [40, 11, 4, 1]], windows: [[3, 6, 10, 6], [48, 6, 8, 6]],
     ents: [['ability', 7, 3, { a: 'wire' }], ['hook', 17, 8], ['hook', 28, 9], ['chewed', 28, 9],

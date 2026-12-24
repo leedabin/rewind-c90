@@ -10,7 +10,6 @@ export const HALF = 0.17; // 빛의 반각(라디안)
  * 한 바퀴를 다 비추면 전구가 달아올라 바닥으로 내려와 식힌다.
  */
 export const projector: MiniDef = {
-  k: 'projector',
   zone: 'antenna',
   hp: 20,
   cry: '“기억은 비추면 바랩니다.”',

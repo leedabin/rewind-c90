@@ -10,7 +10,6 @@ export const LANES = 6;
  * 둘이 가운데서 겹치면 서로를 지워 힘을 잃는다.
  */
 export const stereo: MiniDef = {
-  k: 'stereo',
   zone: 'antenna',
   hp: 24,
   cry: '“왼쪽을 들어.” “아니, 오른쪽을.”',
@@ -22,6 +21,7 @@ export const stereo: MiniDef = {
     more: '왼쪽에는 엄마가, 오른쪽에는 아이가 녹음되어 있었다. 둘을 함께 틀어야 대화가 됐다.',
     need: 1,
   },
+  pose: () => ({ l: { x: -1.1, y: 0 }, r: { x: 1.1, y: 0.4 } }),
   init(e, L, R, F) {
     Object.assign(e, { l: { x: L + 5, y: F + 7 }, r: { x: R - 5, y: F + 7 }, x: (L + R) / 2, y: F + 6, order: [], lamp: -1, blast: -1 });
   },

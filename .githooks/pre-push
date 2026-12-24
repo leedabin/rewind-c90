@@ -1,0 +1,4 @@
+#!/bin/sh
+# 푸시 전에 타입과 규칙을 검사한다 (15초쯤). 급할 때는 git push --no-verify
+npm run -s typecheck || exit 1
+out=$(node tests/rules.ts) || { echo "$out" | grep FAIL; exit 1; }

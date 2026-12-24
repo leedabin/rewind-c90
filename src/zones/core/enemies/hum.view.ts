@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const humView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   // 말굽 전자석. 고리가 안으로 빨려 든다
   const m = B(),
     c = B();

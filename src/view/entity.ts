@@ -4,14 +4,13 @@ import type { EnemyName, Ent, Loose, Palette } from '../engine/types.ts';
 import type { Of, ThingType } from '../things/index.ts';
 import { bossView } from '../zones/core/boss.view.ts';
 import type { Sim } from '../game/sim.ts';
-import { ZONES } from '../zones/index.ts';
-import { ENEMY_VIEWS } from '../zones/views.ts';
+import { ENEMIES, ZONES } from '../zones/index.ts';
+import { ENEMY_VIEWS, MINI_VIEWS } from '../zones/views.ts';
 import { glowSprite } from './parts.ts';
 import { bounceView, crateView, tntView } from './props/crates.ts';
 import { breakerView, gateView } from './props/gate.ts';
 import { abilityView, cellView, logView, modView, scarfView, spoolView, trackView } from './props/items.ts';
 import { deckView, doorView, fallView, laserView, moverView, pressView, switchView } from './props/machines.ts';
-import { miniView } from '../zones/minis/minis.view.ts';
 import { parcelView, rubbleView } from './props/cargo.ts';
 import { dripView, hookView, shutterView, strapView } from './props/tapeworks.ts';
 
@@ -52,7 +51,7 @@ const PICTURES: { [K in ThingType]: View<Of<K>> | null } = {
   fall: fallView,
   gate: c => (c.e.need === 'wire' ? shutterView(c) : gateView(c)),
   breaker: breakerView,
-  mini: miniView,
+  mini: c => MINI_VIEWS[c.e.k](c),
   parcel: parcelView,
   rubble: rubbleView,
   hook: hookView,
@@ -72,7 +71,7 @@ export function makeEnt(e: Ent, sim: Sim): THREE.Group | null {
     at: (cx = 0.5, cy = 0) => g.position.set(e.x + cx, e.y + cy, 0),
     got: () => sim.got(e.id),
   });
-  if (e.hard && !['crosstalk', 'preecho'].includes(e.type)) {
+  if (e.hard && !ENEMIES[e.type].split) {
     const s = glowSprite('#c86aff', 2.4, 0.8);
     s.position.set(0, 0.6, 0.5);
     g.add(s);

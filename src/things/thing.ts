@@ -48,10 +48,14 @@ export interface ThingDef<O extends object = None, S extends object = None> {
   danger?(e: Ent & O & S): Box;
   /** 위에서 밟았을 때. 튀어 오르는 빠르기를 돌려준다 */
   stomp?(sim: Sim, e: Ent & O & S, inp: Input): number;
+  /** 밟으면 언제나 튀어 오른다 */
+  bouncy?: true;
   /** 발판에 내려섰을 때 */
   land?(sim: Sim, e: Ent & O & S): void;
   struck?(sim: Sim, e: Ent & O & S, by: Blow): void;
 
+  /** 이야기 사진에 찍히지 않는다. 줍는 물건은 적지 않아도 찍히지 않는다 */
+  unseen?: true;
   /** 주워서 간직하는 물건. 닿으면 부른다 */
   take?(sim: Sim, e: Ent & O & S): void;
   /** 세계 검사(npm run world)가 다루는 법. goal: 닿을 수 있어야 한다, soft: 길을 바꾸지 않으므로 지형으로 치지 않는다 */

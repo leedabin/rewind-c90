@@ -7,7 +7,7 @@ export const anechoic: ZoneDef = {
   name: '무향 녹음실',
   tag: 'DEAD ROOM',
   mapColor: '#54658f',
-  enemies: [],
+  enemies: {},
   rooms,
   palette: {
     wall: '#7d86a0',

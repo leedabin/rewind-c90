@@ -9,7 +9,6 @@ const S = 1.25; // 릴의 반지름
  * 한 줄의 테이프로 묶인 두 릴. 구르고, 당기고, 부딪친다. 벽이나 서로에게 부딪쳐 어지러운 동안만 때릴 수 있다.
  */
 export const tension: MiniDef = {
-  k: 'tension',
   zone: 'hub',
   hp: 24,
   cry: '“느슨해지지 마. 끊어지지 마.”',
@@ -21,6 +20,7 @@ export const tension: MiniDef = {
     more: '풀리면 헤어지는 줄 알고 서로를 꽉 감고 있었다. 끊지 않고 풀어 주자 한 줄이 끝까지 이어져 있었다.',
     need: 1,
   },
+  pose: e => ({ a: { ...e.a, x: -1.7, y: 1.25 }, b: { ...e.b, x: 1.7, y: 1.6 } }),
   init(e, L, R, F) {
     e.a = { x: L + 8, y: F + 6, vx: 0, vy: 0, dz: 0, rot: 0 };
     e.b = { x: R - 8, y: F + 6, vx: 0, vy: 0, dz: 0, rot: 0 };

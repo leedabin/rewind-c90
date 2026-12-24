@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const hissView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   const b = B();
   b.box(0, 0.1, 0, 0.9, 0.2, 0.8, '#2a1a17', 0.05).cyl(0, 0.3, 0, 0.1, 0.3, 'y', '#8d8073', 10);
   g.add(mesh(b));

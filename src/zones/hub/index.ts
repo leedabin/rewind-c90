@@ -7,7 +7,7 @@ export const hub: ZoneDef = {
   name: '릴 샤프트',
   tag: 'REEL HUB',
   mapColor: '#a08a1e',
-  enemies: [],
+  enemies: {},
   rooms,
   palette: {
     wall: '#9d9a62',

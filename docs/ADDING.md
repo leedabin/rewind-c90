@@ -22,17 +22,28 @@
 
 ## 적
 
-1. `src/engine/types.ts`의 `EnemyName`에 이름.
-2. `src/zones/<구역>/enemies/<이름>.ts`(규칙과 도감 글), 옆에 `<이름>.view.ts`(모델).
-3. 그 구역의 `index.ts`와 `src/zones/views.ts`에 한 줄씩.
+1. `src/zones/<구역>/enemies/<이름>.ts`(규칙과 도감 글), 옆에 `<이름>.view.ts`(모델, `view`로 내보낸다).
+2. 그 구역의 `enemies/index.ts`에 한 줄. 여기 적은 이름이 방과 도감과 저장에서 쓰는 이름이다.
+3. 방 정의에 놓는다. 모델은 파일을 보고 저절로 실린다.
+
+## 믹스테이프 곡
+
+1. `src/songs/<이름>.ts`: 글, 늘 주는 효과(`give`), 터뜨린 동안의 효과(`burst`), 특별한 행동(`start`, `step`), 소리.
+2. 옆에 `<이름>.view.ts`: 몸에 붙는 부품(`look`)과 배경 음악에 얹는 한 겹(`riff`).
+3. `src/songs/index.ts`에 한 줄, 방에 `['track', x, y, { k: '이름' }]`.
+
+## 메뉴 장치
+
+`src/items/mods.ts`에 글, `src/view/props/modicons.ts`에 그림, 방에 `['mod', …]`. 새 화면을 여는 장치면 `src/app/screens.ts`의 `OPEN`에도 한 줄.
 
 ## 중간보스
 
-`src/zones/minis/<이름>.ts`, `minis/index.ts`에 한 줄, 모델은 `minis.view.ts`. `tools/minis.ts`에 상대할 봇을 더해 모르면 지고 알면 이기는지 본다.
+1. `src/zones/minis/<이름>.ts`와 `<이름>.view.ts`, `minis/index.ts`에 한 줄. 카메라(`zoom`)와 도감 자세(`pose`)도 여기에 적는다.
+2. `tests/rules.ts`에 서는 자리를, `tools/minis.ts`에 상대할 봇을 더해 모르면 지고 알면 이기는지 본다.
 
 ## 방과 구역
 
-방은 구역의 `rooms.ts`에, 자리와 문은 `src/world/map.ts`에. 바꾼 뒤 `npm run world`를 돌리고 `tools/world-matrix.json`도 커밋한다.
+방은 구역의 `rooms.ts`에, 자리와 문은 `src/world/map.ts`에. 카메라(`zoom`)와 막혔을 때의 버튼 힌트(`hint`)도 방에 적는다. 바꾼 뒤 `npm run world`를 돌리고 `tools/world-matrix.json`도 커밋한다.
 
 ## 저장에 새 칸
 

@@ -438,7 +438,7 @@ for (const [name, pass, why] of report) ok(name, pass, why);
     }
   ok('문 앞에 12초 서 있어도 공격받지 않는다', !pest, pest);
   for (const z of ['dock', 'server', 'wet', 'antenna', 'core'] as const)
-    ok(`${ZONES[z].name} 전용 적 두 종류 이상`, ZONES[z].enemies.length >= 2);
+    ok(`${ZONES[z].name} 전용 적 두 종류 이상`, Object.keys(ZONES[z].enemies).length >= 2);
   const ids = W.list.flatMap(r => r.ents.map(e => e.id));
   ok('이름이 겹치는 물체가 없다', new Set(ids).size === ids.length, ids.filter((q, i) => ids.indexOf(q) !== i).join(' '));
   const small = W.list.filter(r => r.W * r.H < 60 * 17);

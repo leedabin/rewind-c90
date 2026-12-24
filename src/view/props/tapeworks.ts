@@ -7,7 +7,7 @@ import { K } from '../../engine/constants.ts';
 import type { View } from '../entity.ts';
 import { MAT, mesh } from '../kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../parts.ts';
-import { mats } from '../room.ts';
+import { mats } from '../mats.ts';
 
 /** 캡스턴: 쇠기둥과 고무 롤러가 테이프를 물고 돌린다 */
 export const hookView: View<Of<'hook'>> = ({ e, g, sim }) => {

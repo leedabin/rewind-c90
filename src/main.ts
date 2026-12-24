@@ -16,7 +16,7 @@ import type { EventName, GameEvent } from './engine/events.ts';
 import type { AbilityId, ModId, SongId } from './engine/types.ts';
 import { one } from './engine/find.ts';
 import { MODS } from './items/mods.ts';
-import { SONGS } from './songs/index.ts';
+import { SONGS, SONG_IDS } from './songs/index.ts';
 import { LOGS } from './story/logs.ts';
 import { holdMusic, initAudio, pauseAudio, play, setTheme } from './view/audio.ts';
 import { refresh } from './view/glyph.ts';
@@ -432,7 +432,23 @@ async function boot() {
   requestAnimationFrame(loop);
   if (go1) begin(); // 프로필을 바꿔 들어왔다
   // 화면 검사 도구가 쓴다
-  Object.assign(window, { game: { app, sim, ren, tick, onEvent, openMap, openMix, openPause, openArchive, close, setMode, drawHud } });
+  Object.assign(window, {
+    game: {
+      app,
+      sim,
+      ren,
+      tick,
+      onEvent,
+      openMap,
+      openMix,
+      openPause,
+      openArchive,
+      close,
+      setMode,
+      drawHud,
+      names: { foes: [...Object.keys(ENEMIES), ...Object.keys(MINIS), 'boss'], songs: SONG_IDS },
+    },
+  });
 }
 boot().catch(e => {
   console.error(e);

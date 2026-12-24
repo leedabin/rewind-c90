@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const dropoutView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   const m = B(),
     pl = B();
   m.box(-0.05, 0.68, 0, 1.0, 0.8, 0.7, '#5d6d70', 0.1)

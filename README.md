@@ -35,14 +35,16 @@ http://localhost:5173/?room=hull&at=5,3&abil=rew,dash,dbl&songs=echo,up&mods=all
 
 ```
 src/
-  engine/     물리, 규칙, 사건 목록, 저장. 화면을 모른다
+  engine/     물리, 타입, 사건 목록. 게임 내용을 모른다
+  game/       규칙을 돌리는 sim.ts와 저장. 화면을 모른다
+  songs/      믹스테이프 곡. 곡마다 규칙과 모델
   things/     발판, 함정, 장치, 줍는 것. 물건마다 파일 하나
   world/      map.ts 한 파일에 방 45개의 자리와 문. build.ts가 타일로 만든다
   zones/      구역마다 폴더 하나
     dock/     index.ts(이름, 색) song.ts(악보) rooms.ts(방) stage.ts(무대) enemies/(적의 규칙과 모델)
     minis/    중간보스의 규칙과 모델
   abilities/  능력
-  items/      믹스테이프 곡, 메뉴 장치, 정비
+  items/      메뉴 장치, 정비
   story/      녹음, 스토리보드, 소포, 일지, 가슴속 목소리, 테마곡
   view/       렌더링, 모델, 소리
   app/        입력, HUD, 메뉴, 지도
@@ -50,11 +52,12 @@ tools/        자동 풀이, 세계 검사, 화면 검사(ui/)
 tests/        규칙 검사, 버전마다의 저장 예시
 ```
 
-의존 방향은 `app → view → things, zones → engine`이다. `engine`, `world`, `things`와 구역의 규칙 파일은 three를 가져오지 않는다.
+의존 방향은 `app → view → game → 콘텐츠 → engine` 한쪽이고, `npm test`가 확인한다.
 `engine`, `world`, `things`, `zones`의 규칙은 엄격한 타입 검사(`tsconfig.json`)를, 화면 코드는 느슨한 검사(`tsconfig.view.json`)를 받는다.
 
 - 물건, 적, 방, 사건, 저장 칸을 새로 더하는 법: [docs/ADDING.md](docs/ADDING.md)
-- 설계 원칙: [docs/DESIGN.md](docs/DESIGN.md)
+- 구조 원칙과, 하나를 더할 때 건드리는 파일 수: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- 게임 설계 원칙: [docs/DESIGN.md](docs/DESIGN.md)
 - 작업 순서와 완료 기준: [docs/ROADMAP.md](docs/ROADMAP.md)
 
 ## 배포

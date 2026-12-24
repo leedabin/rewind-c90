@@ -11,7 +11,6 @@ const SEQ = [
  * 스스로 떨어뜨린 배터리에 내리꽂히면 크게 다친다.
  */
 export const grip: MiniDef = {
-  k: 'grip',
   zone: 'dock',
   hp: 28,
   cry: '“미분류 화물. 분쇄합니다.”',
@@ -23,6 +22,8 @@ export const grip: MiniDef = {
     more: '조종석 안쪽에 쪽지가 붙어 있었다. “데키가 지나갈 땐 살살. 겁이 많으니까.”',
     need: 1,
   },
+  zoom: 1.16,
+  pose: () => ({ y: 8.3 }),
   init(e, L, R, F) {
     Object.assign(e, { x: (L + R) / 2, y: F + 8.6, light: 0 });
   },

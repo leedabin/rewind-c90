@@ -4,6 +4,7 @@ import type { ThingDef } from './thing.ts';
 /** 밟으면 높이 튀어 오르는 스피커. sq: 눌린 정도 */
 export const bounce: ThingDef = {
   size: [1, 1],
+  bouncy: true,
   solid: () => true,
   stomp(sim, e) {
     e.sq = 1;

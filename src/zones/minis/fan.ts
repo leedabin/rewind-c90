@@ -10,7 +10,6 @@ const SEQ = [
  * 바람이 끝나면 날개가 멎는다. 끝까지 버틴 만큼 때릴 거리가 남는다.
  */
 export const fan: MiniDef = {
-  k: 'fan',
   zone: 'server',
   hp: 16,
   cry: '“온도 이상. 이물질을 배출합니다.”',

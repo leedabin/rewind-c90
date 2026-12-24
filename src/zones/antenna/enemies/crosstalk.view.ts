@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const crosstalkView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   // 신호 한 줄로 이어진 위성 둘
   const mk = c => {
     const m = B();

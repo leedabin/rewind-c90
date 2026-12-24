@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const clickView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   // 편집용 자르는 틀. 다음에 나타날 자리에 점선 윤곽이 먼저 뜬다
   const m = B();
   m.box(0, 0.1, 0, 1, 0.22, 0.8, '#8b8f94', 0.05)

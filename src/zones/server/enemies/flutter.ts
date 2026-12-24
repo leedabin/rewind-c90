@@ -8,7 +8,6 @@ const LEASH = 9;
  * 덤빌 때마다 칠 틈이 한 번씩 생긴다.
  */
 export const flutter: EnemyDef = {
-  type: 'flutter',
   zone: 'server',
   size: [1.1, 0.7],
   text: {

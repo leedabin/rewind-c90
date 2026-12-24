@@ -96,19 +96,21 @@ const RUMBLE_SAYS: Record<string, string> = {
   nopad: '먼저 패드를 연결하고 아무 버튼이나 누르세요.',
 };
 const RUMBLE = ['끔', '약하게', '보통', '강하게'];
+/** 장치마다 여는 화면. 메뉴에 칸이 없는 장치는 적지 않는다 */
+const OPEN: Partial<Record<ModId, () => void>> = {
+  map: () => openMap(),
+  mixer: () => openMix(),
+  scope: () => openArchive('scope'),
+  manual: () => openArchive('manual'),
+  slides: () => openArchive('slides'),
+  diary: () => openArchive('diary'),
+};
 export function openPause() {
   const { sim } = app,
     mods = sim.save.mods;
   play('ui');
   $('#rewp').hidden = true;
-  const menu: [ModId, () => void][] = [
-    ['map', openMap],
-    ['mixer', () => openMix()],
-    ['scope', () => openArchive('scope')],
-    ['manual', () => openArchive('manual')],
-    ['slides', () => openArchive('slides')],
-    ['diary', () => openArchive('diary')],
-  ];
+  const menu = (Object.keys(MODS) as ModId[]).filter(k => k in OPEN).map(k => [k, OPEN[k]!] as const);
   const known = CONTROLS.filter(
     ([k]) => !(k === 'map' && !mods.map) && !(k === 'drop' && !mods.mixer) && !(['rew', 'dash'].includes(k) && !sim.abil[k as AbilityId]),
   );
@@ -395,8 +397,8 @@ export function openArchive(tab?: Tab, sel = 0) {
   const items: { name: string; open: boolean; body(): string }[] =
     cur === 'scope'
       ? [
-          ...Object.values(ENEMIES).map(e => [e.type, e.text] as const),
-          ...Object.values(MINIS).map(m => [m.k, m.text] as const),
+          ...Object.entries(ENEMIES).map(([k, e]) => [k, e.text] as const),
+          ...Object.entries(MINIS).map(([k, m]) => [k, m.text] as const),
           ['boss', BOSS_TEXT] as const,
         ].map(([k, t]) => {
           const n = s.codex[k] ?? 0,

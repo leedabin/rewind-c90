@@ -4,7 +4,7 @@ import { MAT, mesh } from '../../../view/kit.ts';
 import { B, deckReel, grp } from '../../../view/parts.ts';
 
 /** 엉킨 테이프에 매달린 큰 릴. 가장자리의 이 빠진 톱니가 눈에 띈다 */
-export const chewedView: View = ({ e, g }) => {
+export const view: View = ({ e, g }) => {
   const reel = deckReel(0.62, '#d9e6c4', '#5a3a1c'),
     t1 = B();
   for (let i = 0; i < 10; i++) {

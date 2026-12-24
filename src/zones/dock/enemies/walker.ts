@@ -1,7 +1,6 @@
 import type { EnemyDef } from '../../../engine/types.ts';
 
 export const walker: EnemyDef = {
-  type: 'walker',
   zone: 'dock',
   size: [1, 0.85],
   text: {

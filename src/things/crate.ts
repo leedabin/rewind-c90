@@ -53,6 +53,7 @@ export function settle(sim: Sim, c: Ent, r: Room, dt: number) {
 
 /** 배송 상자. 무엇에 맞아도 부서진다 */
 export const crate: ThingDef = {
+  unseen: true,
   size: [1, 1],
   check: 'soft',
   solid: (sim, e) => !sim.got(e.id),

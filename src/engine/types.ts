@@ -1,18 +1,21 @@
 import type { SongId } from '../songs/index.ts';
 import type { Opts, ThingType } from '../things/index.ts';
+import type { ModId } from '../items/mods.ts';
+import type { UpgradeId } from '../items/upgrades.ts';
+import type { EnemyName } from '../zones/index.ts';
 import type { MiniName } from '../zones/minis/index.ts';
 import type { Send } from './events.ts';
 import type { Sim } from '../game/sim.ts';
 
-export type ZoneId = 'dock' | 'server' | 'hub' | 'wet' | 'anechoic' | 'antenna' | 'core';
 export type AbilityId = 'rew' | 'dash' | 'dbl' | 'wire' | 'pause' | 'mag';
 /** 문을 막는 조건. 'null'은 보스를 쓰러뜨려야 열린다. */
 export type PowerId = 'power1' | 'power2';
 export type Need = AbilityId | PowerId | 'null';
-export type { SongId };
+/** 콘텐츠의 이름은 저마다의 목록에서 나온다. 목록에 한 줄을 더하면 여기까지 저절로 온다 */
+export type { EnemyName, MiniName, ModId, SongId, ThingType };
+export type ZoneId = 'dock' | 'server' | 'hub' | 'wet' | 'anechoic' | 'antenna' | 'core';
 /** 되감기용 한 프레임 [x, y, vx, vy, face, hp, ground, flow] */
 export type Frame = [number, number, number, number, number, number, boolean, number];
-export type ModId = 'map' | 'mixer' | 'scope' | 'manual' | 'slides' | 'diary' | 'travel';
 
 export type Rect = [x: number, y: number, w: number, h: number];
 export interface Box {
@@ -26,9 +29,6 @@ export interface Pt {
   y: number;
 }
 
-/** 적의 종류. 규칙과 모델은 zones/<구역>/enemies에 있다 */
-export type EnemyName =
-  'walker' | 'dropout' | 'feedback' | 'flutter' | 'hiss' | 'shed' | 'puff' | 'chewed' | 'crosstalk' | 'preecho' | 'hum' | 'click';
 /** still: 제자리에 선다. x2, y2: 클릭이 오가는 다른 자리(방 기준) */
 export interface EnemyOpts {
   still?: 1;
@@ -42,6 +42,19 @@ export type EntDef =
 /** [x, y, 개수, dx, dy] */
 export type ReelRow = [x: number, y: number, n: number, dx: number, dy: number];
 
+/** 막힌 사람에게만 띄우는 버튼. 그 동작을 한 번이라도 쓰면(until) 다시 나오지 않는다 */
+export interface RoomHint {
+  show: 'jump' | 'spin' | 'dash' | 'rew';
+  until: string;
+  /** 이 자리에서 이만큼 머물렀을 때(초) */
+  wait: number;
+  /** 이 능력을 얻은 뒤에, 이 동작을 써 본 뒤에 */
+  abil?: AbilityId;
+  after?: string;
+  /** 왼쪽에서 이만큼 들어왔을 때, 또는 이 자리들 곁에 있을 때 */
+  from?: number;
+  at?: [x: number, y: number][];
+}
 export interface RoomDef {
   id: string;
   name: string;
@@ -49,6 +62,9 @@ export interface RoomDef {
   size: [w: number, h: number];
   /** 아직 지형만 있는 회색 방 */
   gray?: boolean;
+  /** 카메라를 물리는 정도. to를 적으면 왼쪽에서 그만큼까지만. 비우면 방 크기에 맞춘다 */
+  zoom?: { k: number; to?: number };
+  hint?: RoomHint;
   /** 중력 배율. 바깥은 약하다. */
   gravity?: number;
   solids?: Rect[];
@@ -86,6 +102,8 @@ export interface Ent extends Box {
   fuse: number;
   /** 이 중간보스가 쥐고 있다 */
   by?: MiniName;
+  /** 밟으면 언제나 튀어 오른다 */
+  bouncy?: boolean;
   /** 밟혀서 눌린 정도 */
   sq?: number;
   // ---- 적이 함께 쓰는 것
@@ -120,6 +138,8 @@ export interface Room {
   zone: ZoneId;
   gray: boolean;
   gravity: number;
+  zoom?: { k: number; to?: number };
+  hint?: RoomHint;
   x: number;
   y: number;
   W: number;
@@ -219,13 +239,16 @@ export interface MoveHooks {
 
 /** 적 하나의 정의. 규칙과 도감 글을 한곳에 두고, 모델은 같은 이름의 .view.ts에 둔다. */
 export interface EnemyDef<S extends object = object> {
-  type: EnemyName;
   zone: ZoneId;
   size: [number, number];
   /** 밟으면 다치는 적 */
   spiky?: boolean;
   /** 스핀을 튕겨 내는 적 */
   armored?: boolean;
+  /** 몸이 제자리와 떨어져 있다 (위성, 유령) */
+  split?: true;
+  /** 같은 자리의 캡스턴을 막고 있다. 떼어 내야 감을 수 있다 */
+  onHook?: true;
   /** 출입구에서 떨어져야 하는 최소 거리. 멀리서 쏘는 적은 더 멀리 둔다. */
   clear?: number;
   text: { name: string; def: string; weak: string[]; desc: string; more: string; need?: number };
@@ -323,7 +346,7 @@ export interface ZoneDef {
   mapColor: string;
   palette: Palette;
   song: SongScore;
-  enemies: EnemyDef[];
+  enemies: Record<string, EnemyDef>;
   rooms: RoomDef[];
 }
 
@@ -353,7 +376,7 @@ export interface Save {
   /** 정비에 쓴 릴. 남은 릴은 reels - spent */
   spent: number;
   /** 정비 단계 */
-  up: Partial<Record<'cell' | 'head' | 'oil' | 'lens', number>>;
+  up: Partial<Record<UpgradeId, number>>;
   /** 부친 소포 */
   sent: Record<string, 1>;
   /** 앉아서 끝까지 들은 가슴속 녹음 */

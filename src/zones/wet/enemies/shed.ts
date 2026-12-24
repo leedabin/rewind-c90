@@ -3,7 +3,6 @@ import { T } from '../../../engine/constants.ts';
 
 /** 천장에 늘어붙어 있다가 밑을 지나면 떨어진다. st: 0 매달림, 1 떨림, 2 낙하, 3 바닥에 퍼짐, 4 되감겨 오름 */
 export const shed: EnemyDef = {
-  type: 'shed',
   zone: 'wet',
   size: [1.1, 0.9],
   text: {

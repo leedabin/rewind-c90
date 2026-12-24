@@ -1,7 +1,5 @@
 import type { ZoneDef } from '../../engine/types.ts';
-import { chewed } from './enemies/chewed.ts';
-import { puff } from './enemies/puff.ts';
-import { shed } from './enemies/shed.ts';
+import { enemies } from './enemies/index.ts';
 import { rooms } from './rooms.ts';
 import { song } from './song.ts';
 
@@ -10,7 +8,7 @@ export const wet: ZoneDef = {
   name: '습식 보관고',
   tag: 'STICKY SHED',
   mapColor: '#4d7f4a',
-  enemies: [shed, puff, chewed],
+  enemies,
   rooms,
   palette: {
     wall: '#8f9c86',

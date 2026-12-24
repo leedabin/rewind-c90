@@ -9,7 +9,6 @@ const SEQ = [
  * 눌어붙은 사서. 바닥으로 스며들어 거품으로 쫓아온다. 거품이 멈춘 자리에서 솟고, 그 직후 가슴의 테이프가 드러난다.
  */
 export const keeper: MiniDef = {
-  k: 'keeper',
   zone: 'wet',
   hp: 20,
   cry: '“정숙. 책은, 붙어, 있어야…”',
@@ -21,6 +20,7 @@ export const keeper: MiniDef = {
     more: '대출 카드가 남아 있었다. 마지막 칸, “데키 앞으로 맡긴 테이프. 꼭 직접 건넬 것.”',
     need: 1,
   },
+  pose: () => ({ x: 0, heart: 1 }),
   init(e, _L, R, F) {
     Object.assign(e, { x: R - 6, y: F, vy: 0, vx: 0, h2: 1, open2: 0 });
   },

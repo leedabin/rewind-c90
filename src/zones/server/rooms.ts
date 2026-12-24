@@ -20,7 +20,7 @@ export const rooms: RoomDef[] = [
     reels: [[64.5, 5.6, 5, 1, 0], [52, 7.4, 6, 1, 0], [34, 7.4, 4, 3, 0.2], [57.5, 20, 8, 1, 0], [28, 19, 10, 1.2, 0]],
   },
   {
-    id: 'arena', name: '빨리감기 챔버', size: [2, 2],
+    id: 'arena', name: '빨리감기 챔버', size: [2, 2], zoom: { k: 1.24 }, hint: { show: 'dash', until: 'dash', wait: 3, abil: 'dash' },
     solids: [...shell(60, 34), [14, 7, 2, 24], [9, 8, 5, 1], [1, 14, 5, 1], [8, 16, 6, 1], [1, 17, 6, 3]],
     noise: [[14, 3, 2, 4]], oneway: [[24, 5, 5, 1], [43, 5, 5, 1], [33, 8, 6, 1]], windows: [[20, 12, 34, 9]],
     ents: [['arena', 0, 0, { x1: 18, x2: 54, key: 'ff', waves: [[['feedback', 24, 3], ['feedback', 45, 3]], [['flutter', 24, 9], ['flutter', 45, 9]], [['feedback', 22, 3], ['feedback', 46, 3], ['flutter', 35.5, 11]]] }],

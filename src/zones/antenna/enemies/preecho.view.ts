@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const preechoView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   // 유령이 먼저, 실체가 나중에. 지나간 길은 잠시 남는다
   const mk = (c, o) => {
     const m = new THREE.Group(),

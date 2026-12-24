@@ -1,39 +1,25 @@
-/** 구역의 화면 쪽 목록: 적 모델과 무대. 규칙 쪽 목록은 index.ts */
+/**
+ * 적, 중간보스의 모델과 구역의 무대. 정해진 자리에 파일을 만들면 저절로 실리므로 이 파일은 고칠 일이 없다.
+ * 모델을 빠뜨리면 tests/deps.ts가 알려 준다.
+ */
 import type { EnemyName, ZoneId } from '../engine/types.ts';
 import type { View } from '../view/entity.ts';
 import type { Stage } from '../view/stagekit.ts';
-import { stage as anechoic } from './anechoic/stage.ts';
-import { crosstalkView } from './antenna/enemies/crosstalk.view.ts';
-import { preechoView } from './antenna/enemies/preecho.view.ts';
-import { stage as antenna } from './antenna/stage.ts';
-import { clickView } from './core/enemies/click.view.ts';
-import { humView } from './core/enemies/hum.view.ts';
-import { stage as core } from './core/stage.ts';
-import { dropoutView } from './dock/enemies/dropout.view.ts';
-import { walkerView } from './dock/enemies/walker.view.ts';
-import { stage as dock } from './dock/stage.ts';
-import { stage as hub } from './hub/stage.ts';
-import { feedbackView } from './server/enemies/feedback.view.ts';
-import { flutterView } from './server/enemies/flutter.view.ts';
-import { hissView } from './server/enemies/hiss.view.ts';
-import { stage as server } from './server/stage.ts';
-import { chewedView } from './wet/enemies/chewed.view.ts';
-import { puffView } from './wet/enemies/puff.view.ts';
-import { shedView } from './wet/enemies/shed.view.ts';
-import { stage as wet } from './wet/stage.ts';
+import type { MiniName } from './minis/index.ts';
 
-export const STAGES: Record<ZoneId, Stage> = { dock, server, hub, wet, anechoic, antenna, core };
-export const ENEMY_VIEWS: Record<EnemyName, View> = {
-  walker: walkerView,
-  dropout: dropoutView,
-  feedback: feedbackView,
-  flutter: flutterView,
-  hiss: hissView,
-  hum: humView,
-  click: clickView,
-  crosstalk: crosstalkView,
-  preecho: preechoView,
-  shed: shedView,
-  puff: puffView,
-  chewed: chewedView,
-};
+/** 파일 이름(또는 폴더 이름) → 내보낸 것 */
+const named = <T>(files: Record<string, T>, at: RegExp) => Object.fromEntries(Object.entries(files).map(([f, v]) => [at.exec(f)![1], v]));
+const FILE = /([^/]+)\.view\.ts$/;
+
+export const STAGES = named(import.meta.glob<Stage>('./*/stage.ts', { eager: true, import: 'stage' }), /([^/]+)\/stage\.ts$/) as Record<
+  ZoneId,
+  Stage
+>;
+export const ENEMY_VIEWS = named(import.meta.glob<View>('./*/enemies/*.view.ts', { eager: true, import: 'view' }), FILE) as Record<
+  EnemyName,
+  View
+>;
+export const MINI_VIEWS = named(import.meta.glob<View>('./minis/*.view.ts', { eager: true, import: 'view' }), FILE) as Record<
+  MiniName,
+  View
+>;

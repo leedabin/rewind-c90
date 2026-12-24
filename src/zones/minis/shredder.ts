@@ -9,7 +9,6 @@ const SEQ = [
  * 세단기. 약한 곳은 등에 있고 늘 높이 떠 있다. 날려 보낸 종이비행기를 밟고 뛰어올라야 닿는다.
  */
 export const shredder: MiniDef = {
-  k: 'shredder',
   zone: 'server',
   hp: 20,
   cry: '“보존 가치 없음. 보존 가치 없음.”',

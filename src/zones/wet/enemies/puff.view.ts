@@ -4,7 +4,7 @@ import { MAT, mesh } from '../../../view/kit.ts';
 import { B, glowSprite, grp } from '../../../view/parts.ts';
 
 /** 스피커 상자 위로 핀 버섯 갓. 부풀면 무늬가 밝아진다 */
-export const puffView: View = ({ e, g }) => {
+export const view: View = ({ e, g }) => {
   const b = B();
   b.box(0, 0.26, 0, 1.24, 0.52, 1, '#4b5a49', 0.08)
     .cyl(0, 0.26, 0.5, 0.2, 0.06, 'z', '#1b241a', 18)

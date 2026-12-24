@@ -1,7 +1,6 @@
 import type { EnemyDef } from '../../../engine/types.ts';
 
 export const hiss: EnemyDef = {
-  type: 'hiss',
   zone: 'server',
   size: [0.9, 1],
   clear: 15,

@@ -16,7 +16,6 @@ const SEQ = [
  * 다른 무늬는 뛰어넘는다. 잘못 돌려보내면 그 자리에서 터진다.
  */
 export const sorter: MiniDef = {
-  k: 'sorter',
   zone: 'dock',
   hp: 20,
   cry: '“주소 불명. 반송합니다.”',

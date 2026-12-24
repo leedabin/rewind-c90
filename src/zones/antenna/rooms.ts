@@ -9,7 +9,7 @@ export const rooms: RoomDef[] = [
   { id: 'deck6', name: '중계 덱 F', size: [2, 1], gray: true, ents: [['deck', 24, 3]] },
   {
     // 내려오면 두 번 뛰지 않고는 나갈 수 없다
-    id: 'twin', name: '더블 덱 제단', size: [2, 2],
+    id: 'twin', name: '더블 덱 제단', size: [2, 2], hint: { show: 'jump', until: 'dbl', wait: 4, abil: 'dbl' },
     solids: [...shell(60, 34), [0, 0, 8, 9], [44, 3, 8, 6], [40, 16, 8, 1], [28, 19, 8, 1], [16, 19, 8, 1], [1, 17, 9, 3], [53, 17, 6, 3], [2, 27, 6, 1]],
     oneway: [[52, 14, 6, 1]], windows: [[12, 8, 28, 8], [20, 23, 26, 6]],
     ents: [['ability', 26, 3, { a: 'dbl', arena: 'twin' }], ['mini', 26, 9, { k: 'stereo', x1: 8, x2: 44, top: 5, arena: 'twin' }], ['hook', 9, 25], ['parcel', 3, 28, { n: 7 }], ['crosstalk', 26, 25], ['crate', 46, 9], ['crate', 47, 9], ['crate', 32, 20], ['crate', 33, 20], ['crate', 10, 3], ['crate', 11, 3]],

@@ -11,8 +11,8 @@ const toLine = (x: number, y: number, a: Pt, b: Pt) => {
 };
 
 export const crosstalk: EnemyDef = {
-  type: 'crosstalk',
   zone: 'antenna',
+  split: true,
   size: [0.8, 0.8],
   text: {
     name: '크로스토크',

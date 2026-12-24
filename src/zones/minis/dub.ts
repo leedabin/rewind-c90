@@ -7,7 +7,6 @@ const REC = 2.3;
  * 본체는 녹음의 한가운데 자리로 옮겨 와 문을 연다. 녹음 때 어디를 지나는지가 곧 공략이다.
  */
 export const dub: MiniDef = {
-  k: 'dub',
   zone: 'server',
   hp: 20,
   cry: '“원본은 하나면 충분하다.”',
@@ -19,6 +18,7 @@ export const dub: MiniDef = {
     more: '안에 든 테이프는 첫 줄만 수천 번 겹쳐 있었다. “데키야, 들려?” 답이 녹음될 때까지 다시 시작한 모양이다.',
     need: 1,
   },
+  pose: () => ({ y: 0 }),
   init(e, L, R, F) {
     Object.assign(e, { x: (L + R) / 2, y: F + 7, rec: [], tapes: [], open: 0, tx: null });
   },

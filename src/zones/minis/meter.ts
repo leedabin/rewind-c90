@@ -9,7 +9,6 @@ export const MASK = 0.42;
  * 박자에 맞춰 몇 걸음씩 다가가 때린다. 바늘이 끝까지 가면 소리 난 자리를 두들긴다.
  */
 export const meter: MiniDef = {
-  k: 'meter',
   zone: 'anechoic',
   hp: 24,
   cry: '“…조용히.”',

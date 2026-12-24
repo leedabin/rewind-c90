@@ -1,7 +1,6 @@
 import type { EnemyDef } from '../../../engine/types.ts';
 
 export const dropout: EnemyDef = {
-  type: 'dropout',
   zone: 'dock',
   size: [1.25, 1.15],
   armored: true,

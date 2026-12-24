@@ -3,6 +3,7 @@ import type { ThingDef } from './thing.ts';
 
 /** 능력을 주는 테이프. arena: 이 전투방을 이겨야 집을 수 있다 */
 export const ability: ThingDef<{ a: AbilityId; arena?: string }> = {
+  unseen: true,
   check: 'goal',
   id: o => `ability:${o.a}`,
   step({ sim, e, ghost }) {

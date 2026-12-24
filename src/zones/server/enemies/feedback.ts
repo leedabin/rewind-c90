@@ -1,7 +1,6 @@
 import type { EnemyDef } from '../../../engine/types.ts';
 
 export const feedback: EnemyDef = {
-  type: 'feedback',
   zone: 'server',
   size: [1, 0.8],
   spiky: true,

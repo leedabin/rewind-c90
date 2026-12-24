@@ -52,7 +52,6 @@ export interface MiniCtx {
   push(v: number): void;
 }
 export interface MiniDef {
-  k: string;
   zone: string;
   hp: number;
   text: { name: string; def: string; weak: string[]; desc: string; more: string; need: number };
@@ -60,6 +59,10 @@ export interface MiniDef {
   cry: string;
   init(e: Loose & Mini, L: number, R: number, F: number): void;
   step(c: MiniCtx): Part[];
+  /** 도감 사진에서 취할 자세 */
+  pose?(e: Loose & Mini): object;
+  /** 싸우는 동안 카메라를 물리는 정도. 비우면 싸움터 너비에 맞춘다 */
+  zoom?: number;
   /** 한 번의 빈틈에서 받을 만큼 받았을 때 몸을 추스른다 */
   shut?(e: Loose & Mini): void;
 }

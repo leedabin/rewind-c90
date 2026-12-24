@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Sim } from '../game/sim.ts';
 import type { Ent, Pt, Room } from '../engine/types.ts';
+import { thingOf } from '../things/index.ts';
 import { SONGS, songOf } from '../songs/index.ts';
 import { ENEMIES, ZONES } from '../zones/index.ts';
 import { Dekki } from './dekki.ts';
@@ -626,11 +627,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       waves: [],
     };
     MINIS[k].init(e, -6, 6, 0);
-    if (k === 'grip') e.y = 8.3;
-    if (k === 'dub') e.y = 0;
-    if (k === 'tension') Object.assign(e, { a: { ...e.a, x: -1.7, y: 1.25 }, b: { ...e.b, x: 1.7, y: 1.6 } });
-    if (k === 'stereo') Object.assign(e, { l: { x: -1.1, y: 0 }, r: { x: 1.1, y: 0.4 } });
-    if (k === 'keeper') Object.assign(e, { x: 0, heart: 1 });
+    Object.assign(e, MINIS[k].pose?.(e));
     return e;
   }
   portrait(type) {
@@ -641,7 +638,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       zn = mini?.zone ?? ENEMIES[type]?.zone ?? 'core',
       PZ = ZONES[zn].palette,
       boss = type === 'boss' || !!mini,
-      room = S.W.list.find(q => q.zone === zn && !q.gray),
+      room = S.W.list.find(q => q.zone === zn && !q.gray) ?? S.W.list.find(q => q.zone === zn),
       e: any = mini
         ? this.miniDoll(type, room)
         : boss
@@ -758,11 +755,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     };
     for (const id in this.rooms) hide(this.rooms[id], id === room);
     for (const [e, g] of this.ents)
-      hide(
-        g,
-        (g.visible && e.room.id === room) ||
-          (e.room.id === room && !['laser', 'crate', 'log', 'track', 'mod', 'spool', 'cell', 'ability'].includes(e.type) && !e.dead),
-      );
+      hide(g, (g.visible && e.room.id === room) || (e.room.id === room && !thingOf(e.type)?.unseen && !thingOf(e.type)?.take && !e.dead));
     hide(this.dekki.g, false);
     hide(this.dekki.tail, false);
     hide(this.pm, false);
@@ -830,18 +823,16 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       zt = o.title
         ? 0.62
         : S.fighting
-          ? S.mini?.k === 'grip'
-            ? 1.16
+          ? S.mini && MINIS[S.mini.k].zoom
+            ? MINIS[S.mini.k].zoom
             : 1.34 + Math.max(0, (m0 ? m0.x2 - m0.x1 : 0) - 29) * 0.03
           : r.gravity < 1
             ? 1.3
-            : r.id === 'arena'
-              ? 1.24
-              : r.id === 'archive' && p.x < r.x + 40
-                ? 1.32
-                : r.W > 60 || r.H > 34
-                  ? 1.14
-                  : 1.06,
+            : r.zoom && p.x < r.x + (r.zoom.to ?? r.W)
+              ? r.zoom.k
+              : r.W > 60 || r.H > 34
+                ? 1.14
+                : 1.06,
       rz = p.state === 'rew' ? 1.16 : 1;
     this.punch = Math.max(0, (this.punch || 0) - dt * 2.5);
     this.zoom += (zt * rz * (1 - this.punch * 0.14) - this.zoom) * Math.min(1, dt * (rz > 1 ? 6 : 2.4));

@@ -41,6 +41,8 @@ export function buildWorld(): World {
       zone,
       gray: !!d.gray,
       gravity: d.gravity ?? 1,
+      zoom: d.zoom,
+      hint: d.hint,
       x: cx * CW,
       y: cy * CH,
       W: d.size[0] * CW,

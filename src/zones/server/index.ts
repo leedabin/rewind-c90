@@ -1,7 +1,5 @@
 import type { ZoneDef } from '../../engine/types.ts';
-import { feedback } from './enemies/feedback.ts';
-import { flutter } from './enemies/flutter.ts';
-import { hiss } from './enemies/hiss.ts';
+import { enemies } from './enemies/index.ts';
 import { rooms } from './rooms.ts';
 import { song } from './song.ts';
 
@@ -10,7 +8,7 @@ export const server: ZoneDef = {
   name: '크롬 서버실',
   tag: 'TYPE II · CHROME',
   mapColor: '#1f9f97',
-  enemies: [feedback, flutter, hiss],
+  enemies,
   rooms,
   palette: {
     wall: '#cfdde0',

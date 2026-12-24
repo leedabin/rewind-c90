@@ -13,7 +13,6 @@ export const GONE = 6.4;
  * 어디에 붓게 하느냐가 곧 다음에 찰 자리를 정한다.
  */
 export const ladle: MiniDef = {
-  k: 'ladle',
   zone: 'core',
   hp: 26,
   cry: '“녹이면 전부 같아진다.”',
@@ -25,6 +24,8 @@ export const ladle: MiniDef = {
     more: '바닥에 눌어붙은 것을 긁어 내자 글자가 나왔다. TYPE IV. 가장 좋은 테이프를 만들던 국자였다.',
     need: 1,
   },
+  // 천장 가까이 올려 쇠사슬을 짧게 한다
+  pose: e => ({ y: e.room.y + 28.5 }),
   init(e, L, R, F) {
     Object.assign(e, { x: (L + R) / 2, y: F + 7.5, tilt: 0, pools: [], shot: null, stream: null, open: 0 });
   },

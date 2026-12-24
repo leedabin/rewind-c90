@@ -4,7 +4,7 @@ import { MAT, mesh } from '../../../view/kit.ts';
 import { B, grp } from '../../../view/parts.ts';
 
 /** 녹아내린 갈색 덩어리. 등에 카세트 껍데기 조각이 박혀 있다 */
-export const shedView: View = ({ e, g }) => {
+export const view: View = ({ e, g }) => {
   const goo = new THREE.MeshStandardMaterial({
       color: '#6b3414',
       roughness: 0.12,

@@ -3,7 +3,7 @@ import { Builder, MAT, mesh } from '../../../view/kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../../../view/parts.ts';
 import * as THREE from 'three';
 
-export const walkerView: View = ({ e, g, sim }) => {
+export const view: View = ({ e, g, sim }) => {
   const m = B();
   m.box(0, 0.47, 0, 0.82, 0.56, 0.5, '#e9ac38', 0.08)
     .box(0, 0.47, 0.25, 0.6, 0.36, 0.04, '#2a1a17', 0.03)
