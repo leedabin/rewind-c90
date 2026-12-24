@@ -154,6 +154,86 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   run({ l: 1 }, 25);
   ok('돌진은 노이즈를 지난다', sim.p.x < r.x + 14);
 }
+// ---------------------------------------------------------------- 목도리 와이어와 테이프 다리
+{
+  const leap = (abil: AbilityId[], wet = 0) => {
+    const g = game(abil),
+      r = g.go('tangle', 12.5, 3);
+    g.run({}, 5);
+    g.sim.p.inv = 99;
+    g.sim.p.wet = wet;
+    g.run({ r: 1, jump: 1, jumpP: 1 });
+    g.run({ r: 1, jump: 1 }, 10);
+    g.run({ r: 1, spinP: 1 });
+    g.run({ r: 1 }, 3);
+    return { ...g, r };
+  };
+  const before = leap(['rew', 'dash']);
+  ok('와이어가 없으면 캡스턴에서 미끄러진다', !before.sim.p.hook && before.log.slip === 1);
+  const g = leap(['rew', 'dash', 'wire']);
+  ok('공중에서 휘두르면 감긴다', !!g.sim.p.hook && g.log.hook === 1);
+  let top = 0;
+  g.run(() => ({ r: g.sim.p.vx >= 0, l: g.sim.p.vx < 0 }), 90);
+  g.run(() => ({ r: 1 }), 1);
+  for (let i = 0; i < 200 && !(g.sim.p.vx > 9 && g.sim.p.vy > 3); i++) g.run({ r: g.sim.p.vx >= 0, l: g.sim.p.vx < 0 });
+  g.run({ r: 1, jump: 1, jumpP: 1 });
+  const x0 = g.sim.p.x;
+  for (let i = 0; i < 90 && !g.sim.p.ground; i++) {
+    g.run({ r: 1, jump: 1 });
+    top = Math.max(top, g.sim.p.y - g.r.y);
+  }
+  ok(
+    '흔들리다 놓으면 그 속도로 날아간다',
+    !g.sim.p.hook && g.sim.p.x - x0 > 7 && top > 9,
+    `가로 ${(g.sim.p.x - x0).toFixed(1)}칸, 높이 ${top.toFixed(1)}`,
+  );
+  const w = leap(['rew', 'dash', 'wire'], 2.6);
+  ok('젖은 목도리는 미끄러진다', !w.sim.p.hook && w.log.slip === 1 && w.log.shake === 1);
+
+  const d = game(['rew', 'dash', 'wire']);
+  d.go('dehum', 13, 6);
+  d.sim.p.ground = false;
+  d.run({ spinP: 1 });
+  const hung = !!d.sim.p.hook,
+    drip = d.sim.room.ents.find(e => e.type === 'drip')!;
+  Object.assign(drip, { x: d.sim.p.x - 0.5, on: 0 });
+  d.run({}, 2);
+  ok('물줄기에 맞으면 풀린다. 다치지는 않는다', hung && !d.sim.p.hook && d.sim.p.wet > 0 && d.sim.p.hp === 4);
+
+  const f = game(['rew', 'dash']);
+  const fr = f.go('flooded', 23.4, 3),
+    strap = fr.ents.find(e => e.type === 'strap')!,
+    cross = () => {
+      for (let i = 0; i < 240 && f.sim.p.state === 'play' && f.sim.p.x < fr.x + 40; i++) f.run({ r: 1 });
+      return f.sim.p.x > fr.x + 39.9 && f.sim.p.state === 'play';
+    };
+  f.sim.p.inv = 99;
+  ok('늘어진 테이프 다리로는 못 건넌다', !cross());
+  f.go('flooded', 23, 3);
+  f.run({}, 5);
+  for (let i = 0; i < 3; i++) {
+    f.run({ spinP: 1 });
+    f.run({}, 35);
+  }
+  ok('연필을 세 번 돌리면 팽팽해진다', strap.k >= 1 && f.log.crank === 3);
+  ok('팽팽한 다리는 걸어서 건넌다', cross());
+  f.run({}, 60 * 15);
+  ok('시간이 지나면 다시 늘어진다', strap.k === 0);
+
+  const s = game(['rew', 'dash']);
+  const at = () => {
+    s.go('wetlock', 56, 3);
+    s.run({}, 3);
+    s.run({ spinP: 1 });
+    s.run({}, 30);
+    return s.sim.room.ents.find(e => e.type === 'gate' && e.need === 'wire')!;
+  };
+  ok('셔터는 와이어가 없으면 꿈쩍하지 않는다', !s.sim.gateOpen(at()));
+  s.sim.save.abil.wire = 1;
+  const gate = at(),
+    other = s.sim.W.rooms.dehum.ents.find(e => e.type === 'gate' && e.pair === gate.pair)!;
+  ok('손잡이에 걸면 양쪽이 함께 열린다', s.sim.gateOpen(gate) && s.sim.gateOpen(other) && s.log.winch === 1);
+}
 // ---------------------------------------------------------------- 믹스테이프
 {
   const speed = (songs: SongId[], drop = false) => {
@@ -341,7 +421,8 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
       if (g.log.hurt) pest += `${R.id}→${d.to} `;
     }
   ok('문 앞에 12초 서 있어도 공격받지 않는다', !pest, pest);
-  for (const z of ['dock', 'server', 'antenna', 'core'] as const) ok(`${ZONES[z].name} 전용 적 두 종류 이상`, ZONES[z].enemies.length >= 2);
+  for (const z of ['dock', 'server', 'wet', 'antenna', 'core'] as const)
+    ok(`${ZONES[z].name} 전용 적 두 종류 이상`, ZONES[z].enemies.length >= 2);
   const ids = W.list.flatMap(r => r.ents.map(e => e.id));
   ok('이름이 겹치는 물체가 없다', new Set(ids).size === ids.length, ids.filter((q, i) => ids.indexOf(q) !== i).join(' '));
   const small = W.list.filter(r => r.W * r.H < 60 * 17);

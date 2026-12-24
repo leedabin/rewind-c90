@@ -18,6 +18,9 @@ import { feedbackView } from './server/enemies/feedback.view.ts';
 import { flutterView } from './server/enemies/flutter.view.ts';
 import { hissView } from './server/enemies/hiss.view.ts';
 import { stage as server } from './server/stage.ts';
+import { chewedView } from './wet/enemies/chewed.view.ts';
+import { puffView } from './wet/enemies/puff.view.ts';
+import { shedView } from './wet/enemies/shed.view.ts';
 import { stage as wet } from './wet/stage.ts';
 
 export const STAGES: Record<ZoneId, Stage> = { dock, server, hub, wet, anechoic, antenna, core };
@@ -31,5 +34,8 @@ export const ENEMY_VIEWS: Record<string, View> = {
   click: clickView,
   crosstalk: crosstalkView,
   preecho: preechoView,
+  shed: shedView,
+  puff: puffView,
+  chewed: chewedView,
   boss: bossView,
 };
