@@ -1,6 +1,6 @@
 // 효과음과 음악을 전부 WebAudio로 합성한다. 음원 파일은 없다.
-import type { SongId, SongScore } from '../engine/types.ts';
-import { ZONES } from '../zones/index.ts';
+import type { SongId } from '../engine/types.ts';
+import { createMusic } from './music.ts';
 
 let ctx,
   master,
@@ -154,6 +154,71 @@ export const SFX: Record<string, (d?: any) => void> = {
     tone({ f: 640, f2: 1500, t: 0.15, g: 0.06, type: 'sawtooth', at: 0.035, wet: 1 });
     noise({ f: 3000, f2: 7000, t: 0.12, g: 0.1 });
   },
+  kick() {
+    noise({ f: 500, t: 0.08, g: 0.3 });
+    tone({ f: 170, f2: 90, t: 0.14, type: 'triangle', g: 0.26 });
+    tone({ f: 990, t: 0.05, type: 'square', g: 0.07, at: 0.03 });
+  },
+  rubble() {
+    noise({ f: 420, f2: 90, t: 0.7, g: 0.6, ft: 'lowpass' });
+    for (let i = 0; i < 9; i++) noise({ f: 700 + Math.random() * 1500, t: 0.05, g: 0.22, at: 0.05 + i * 0.06, q: 3 });
+    [60, 67, 72].forEach((m, i) => tone({ f: mf(m + 12), t: 0.35, type: 'triangle', g: 0.1, at: 0.5 + i * 0.08, wet: 1 }));
+  },
+  parcel() {
+    noise({ f: 1500, t: 0.12, g: 0.18 });
+    [67, 72, 74, 76].forEach((m, i) => tone({ f: mf(m), t: 0.7, type: 'triangle', g: 0.15, at: 0.08 + i * 0.13, wet: 1 }));
+  },
+  stamp() {
+    noise({ f: 260, t: 0.1, g: 0.5, ft: 'lowpass' });
+    clunk(0, 0.4);
+    [72, 76, 79, 84].forEach((m, i) => tone({ f: mf(m), t: 0.3, type: 'square', lp: 3600, g: 0.09, at: 0.12 + i * 0.06, wet: 1 }));
+  },
+  upgrade() {
+    for (let i = 0; i < 5; i++) noise({ f: 2200 + i * 200, t: 0.025, g: 0.2, at: i * 0.06, q: 5 });
+    [64, 71, 76].forEach((m, i) => tone({ f: mf(m), t: 0.5, type: 'triangle', g: 0.14, at: 0.32 + i * 0.09, wet: 1 }));
+  },
+  travel() {
+    clunk(0, 0.4);
+    noise({ f: 400, f2: 5200, t: 0.45, g: 0.2, a: 0.1 });
+    tone({ f: 180, f2: 1400, t: 0.45, type: 'sawtooth', g: 0.08, lp: 2600, wet: 1 });
+  },
+  sit() {
+    clunk(0, 0.12);
+    noise({ f: 5200, ft: 'highpass', t: 0.9, g: 0.03, a: 0.2 });
+  },
+  heard() {
+    [67, 72, 74, 76].forEach((m, i) => tone({ f: mf(m + 12), t: 1.1, type: 'sine', g: 0.08, at: i * 0.22, wet: 1 }));
+  },
+  miniStart() {
+    SFX.lock();
+    tone({ f: 73, f2: 294, t: 1.1, type: 'sawtooth', g: 0.2, lp: 1500, wet: 1 });
+  },
+  shut() {
+    clunk(0, 0.3);
+    tone({ f: 420, f2: 150, t: 0.14, type: 'square', g: 0.1, lp: 1600 });
+  },
+  miniDead() {
+    for (let i = 0; i < 4; i++) noise({ f: 1100, f2: 80, t: 0.45, g: 0.45, at: i * 0.22, ft: 'lowpass' });
+    tone({ f: 620, f2: 30, t: 1.3, type: 'sawtooth', g: 0.15, lp: 2600, lp2: 120 });
+    [60, 67, 72, 76, 79, 84].forEach((m, i) => tone({ f: mf(m), t: 0.6, type: 'triangle', g: 0.13, at: 1 + i * 0.08, wet: 1 }));
+  },
+  rec() {
+    tone({ f: 1000, t: 0.08, g: 0.1, type: 'sine' });
+    tone({ f: 1000, t: 0.08, g: 0.1, type: 'sine', at: 0.16 });
+  },
+  note(d) {
+    // 스테레오 L/R이 불러 주는 순서. 높이로도 외울 수 있다
+    const n = d?.n ?? d?.lane ?? 0;
+    tone({ f: mf(60 + [0, 2, 4, 7, 9, 12][n % 6]), t: 0.3, type: 'triangle', g: 0.2, wet: 1 });
+  },
+  blast() {
+    noise({ f: 1600, f2: 200, t: 0.3, g: 0.4 });
+    tone({ f: 240, f2: 50, t: 0.3, type: 'sawtooth', g: 0.18, lp: 1600 });
+  },
+  cancelOut() {
+    tone({ f: 880, f2: 880, t: 0.12, type: 'sine', g: 0.14 });
+    tone({ f: 880, f2: 110, t: 0.4, type: 'sine', g: 0.16, at: 0.1 });
+  },
   land(d) {
     const g = Math.min(0.26, 0.04 + (d.v || 0) * 0.011);
     noise({ f: 420, t: 0.07, g });
@@ -211,7 +276,10 @@ export const SFX: Record<string, (d?: any) => void> = {
     noise({ f: 700, f2: 6000, t: 0.2, g: 0.32, q: 1.4 });
     tone({ f: 300, f2: 2600, t: 0.17, type: 'sawtooth', g: 0.1, lp: 5000, wet: 1 });
   },
-  crate() {
+  crate(d) {
+    const n = Math.min(d?.n ?? 1, 13);
+    if (n > 1)
+      tone({ f: mf(64 + [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28][n - 1]), t: 0.16, type: 'triangle', g: 0.13, at: 0.02, wet: 1 });
     noise({ f: 1700, t: 0.09, g: 0.42 });
     noise({ f: 3600, t: 0.16, g: 0.2, at: 0.02 });
     tone({ f: 330, f2: 90, t: 0.1, g: 0.16, type: 'square', lp: 1800 });
@@ -529,160 +597,34 @@ export const play = (n: string, d?: any) => {
     }
 };
 
-// ---------- 음악: 16분음표 시퀀서
-let theme = 'menu',
-  next = 0,
-  si = 0,
-  mix = null;
-let flow = 0;
-export const setFlow = v => {
-  flow = v;
+// ---------- 음악: 악보는 구역마다, 연주는 music.ts가 맡는다
+let band: ReturnType<typeof createMusic> | null = null,
+  theme = 'menu',
+  quiet = false;
+export const setFlow = (v: number) => band?.flow(v);
+/** 덱이 있는 방에서는 박자를 거두고 잔잔한 층만 남긴다 */
+export const setCalm = (v: boolean) => {
+  quiet = v;
+  band?.calm(v);
 };
 /** 타이틀곡의 악기가 배경 음악에 얹힌다. 드롭 중에는 커진다. */
 export const setMix = (k: SongId | null, dropping: boolean) => {
-  mix = k;
+  band?.mix(k);
   if (hot === dropping) return;
   hot = dropping;
   if (!ctx) return;
   musicGain();
   lp.frequency.setTargetAtTime(dropping && k === 'lull' ? 700 : dropping && k === 'cancel' ? 350 : 9000, ctx.currentTime, 0.12);
 };
-const SONG: Record<string, SongScore> = {
-  ...Object.fromEntries(Object.values(ZONES).map(z => [z.id, z.song])),
-  menu: {
-    bpm: 84,
-    ch: [
-      [45, 60, 64, 71],
-      [41, 57, 60, 67],
-      [48, 60, 64, 67],
-      [43, 59, 62, 69],
-    ],
-    drums: 0,
-    arp: 1,
-    mel: [76, , , , 72, , , , 71, , , , , , , , 72, , , , 69, , , , 67, , , , , , , ,],
-  },
-  boss: {
-    bpm: 146,
-    ch: [
-      [40, 52, 55, 59],
-      [41, 53, 57, 60],
-      [40, 52, 55, 59],
-      [46, 53, 58, 62],
-    ],
-    drums: 3,
-    arp: 2,
-    mel: [76, , , 76, , , 77, , , 76, , , 71, , 74, , 76, , , 79, , , 77, , 76, , 74, , 71, , 70, ,],
-  },
-  end: {
-    bpm: 78,
-    ch: [
-      [48, 60, 64, 67],
-      [43, 59, 62, 67],
-      [45, 60, 64, 69],
-      [41, 57, 60, 65],
-    ],
-    drums: 0,
-    arp: 1,
-    mel: [79, , , , 76, , , , 72, , , , 74, , 76, , 79, , , , 81, , , , 79, , , , , , , ,],
-  },
-};
-export function setTheme(t) {
-  if (theme !== t && SONG[t]) {
-    theme = t;
-    si = 0;
-    if (ctx) next = Math.max(next, ctx.currentTime + 0.1);
-  }
+export function setTheme(t: string) {
+  theme = t;
+  band?.theme(t);
 }
 function startMusic() {
-  next = ctx.currentTime + 0.15;
+  band = createMusic(ctx, mus, noiseBuf);
+  band.calm(quiet);
+  band.theme(theme);
   setInterval(() => {
-    if (ctx.state !== 'running' || held) return;
-    if (next < ctx.currentTime - 0.5) next = ctx.currentTime + 0.05;
-    while (next < ctx.currentTime + 0.18) {
-      tick(next - ctx.currentTime);
-      next += 15 / SONG[theme].bpm;
-      si++;
-    }
+    if (ctx.state === 'running' && !held && musicOn) band!.run(0.2);
   }, 45);
-}
-function tick(at) {
-  if (!musicOn) return;
-  const s = SONG[theme],
-    st = si % 16,
-    bar = Math.floor(si / 16),
-    c = s.ch[bar % s.ch.length],
-    w = Math.sin(si * 0.13) * 5,
-    o = mus,
-    A = Math.max(0, at),
-    sec = 15 / s.bpm;
-  const T = q => tone({ out: o, at: A, det: w, ...q });
-  if (s.drums ? [0, 3, 6, 8, 11, 14].includes(st) || (s.drums > 1 && st % 2 === 0) : st % 8 === 0)
-    T({
-      f: mf(c[0] - (st === 14 ? 0 : 12) + (s.drums > 1 && st % 4 === 2 ? 12 : 0)),
-      t: sec * (s.drums ? 1.8 : 7),
-      type: 'sawtooth',
-      g: 0.24,
-      lp: 900,
-      lp2: 180,
-      q: 6,
-    });
-  if (st === 0)
-    for (const m of c.slice(1))
-      for (const d of [-8, 8]) T({ f: mf(m), t: sec * 16.5, a: 0.25, type: 'sawtooth', g: 0.036, lp: 1300, lp2: 600, det: d + w });
-  if (s.arp === 1 ? st % 2 === 0 : true) {
-    const k = c[1 + ((si * (s.arp === 2 ? 1 : 1)) % 3)] + (st % 8 > 3 ? 24 : 12);
-    T({
-      f: mf(k),
-      t: sec * 1.5,
-      g: s.arp === 2 ? 0.045 : 0.06,
-      type: 'square',
-      lp: 2100 + Math.sin(si * 0.05) * 1100,
-      lp2: 500,
-      q: 3,
-      wet: s.arp === 1,
-    });
-  }
-  if (Math.floor(bar / 4) % 2 === 1 || theme === 'boss' || !s.drums) {
-    const m = s.mel[si % 32];
-    if (m) {
-      T({ f: mf(m), t: sec * 4, a: 0.015, g: 0.085, type: 'triangle', wet: 1 });
-      T({ f: mf(m), t: sec * 3, a: 0.02, g: 0.035, type: 'sawtooth', lp: 1800, det: 9 });
-    }
-  }
-  // 녹음 레벨이 오를수록 곡이 두꺼워진다
-  if (flow >= 1 && st % 4 === 2) noise({ out: o, at: A, f: 7600, ft: 'highpass', t: 0.05, g: 0.1 });
-  if (flow >= 2) T({ f: mf(c[1 + (si % 3)] + 24), t: sec * 0.9, g: 0.05, type: 'square', lp: 3600 });
-  if (flow >= 3) {
-    if (st % 4 === 0) T({ f: 160, f2: 44, t: 0.14, type: 'sine', g: 0.4 });
-    if (st % 8 === 4) noise({ out: o, at: A, f: 1700, t: 0.14, g: 0.24 });
-    if (st % 2 === 0) T({ f: mf(c[1 + ((si >> 1) % 3)] + 12), t: sec * 2, g: 0.06, type: 'sawtooth', lp: 3000, wet: 1 });
-  }
-  // 재생 중인 곡마다 악기 한 겹이 더해진다. 귀로도 지금 무슨 곡인지 알 수 있다
-  const N = q => noise({ out: o, at: A, ...q }),
-    cn = i => c[1 + (i % 3)];
-  if (mix === 'up') {
-    N({ f: 9500, ft: 'highpass', t: 0.025, g: 0.1 });
-    if (st % 4 === 2) T({ f: mf(cn(si) + 24), t: sec, g: 0.05, type: 'square', lp: 5000 });
-  }
-  if (mix === 'bass' && st % 4 !== 3) T({ f: mf(c[0] - 12), f2: mf(c[0] - 13), t: sec * 1.6, g: 0.34, type: 'square', lp: 420 });
-  if (mix === 'magnet' && st % 3 === 0) T({ f: mf(cn((si / 3) | 0) + 24), t: 0.5, g: 0.07, type: 'sine', wet: 1 });
-  if (mix === 'cancel' && st % 8 === 0)
-    for (const m of c.slice(1)) T({ f: mf(m + 12), t: sec * 8, a: 0.2, g: 0.05, type: 'triangle', wet: 1 });
-  if (mix === 'echo' && st % 8 === 0)
-    for (let i = 0; i < 4; i++)
-      tone({ out: o, at: A + i * sec * 1.5, f: mf(cn((si / 8) | 0) + 24), t: 0.2, g: 0.1 / (i + 1), type: 'square', lp: 3200 });
-  if (mix === 'lull' && st % 4 === 0) {
-    const L = [76, 79, 84, 79, 77, 76, 72, 74][((si / 4) | 0) % 8];
-    T({ f: mf(L + 12), t: 0.7, g: 0.1, type: 'sine', wet: 1 });
-    T({ f: mf(L + 24), t: 0.3, g: 0.03, type: 'sine' });
-  }
-  if (s.drums) {
-    const n = q => noise({ out: o, at: A, ...q });
-    if (st % 8 === 0 || (s.drums > 1 && st % 4 === 0) || st === 10) T({ f: 150, f2: 42, t: 0.16, type: 'sine', g: 0.55 });
-    if (st === 4 || st === 12) {
-      n({ f: 1900, t: 0.16, g: 0.3 });
-      T({ f: 210, f2: 120, t: 0.09, type: 'triangle', g: 0.2 });
-    }
-    if (st % 2 === 0 || s.drums === 3) n({ f: 8500, ft: 'highpass', t: st % 4 === 2 ? 0.07 : 0.03, g: 0.09 });
-  }
 }
