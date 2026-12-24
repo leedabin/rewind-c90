@@ -988,7 +988,7 @@ h1 b {
 .slots {
   grid-column: 1/-1;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 .panel .slots button {
@@ -1289,4 +1289,231 @@ h1 b {
 }
 .trk span .kg {
   display: inline-flex;
+}
+.panel h2 em {
+  font-style: normal;
+  font-size: 15px;
+  color: var(--mu);
+  margin-left: 6px;
+}
+.panel [aria-disabled='true'] {
+  opacity: 0.55;
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.two button,
+.slots button {
+  justify-content: center;
+  text-align: center;
+}
+.slots .slot {
+  background: transparent;
+  color: var(--cream);
+  box-shadow: inset 0 0 0 2px #cbb48a55;
+  opacity: 0.6;
+}
+.deckm {
+  width: min(520px, 100%);
+}
+.deckm button {
+  gap: 12px;
+  justify-content: flex-start;
+}
+.deckm button > span {
+  display: grid;
+  flex: 1;
+}
+.deckm small {
+  font-size: 13px;
+  line-height: 1.45;
+  opacity: 0.82;
+}
+.deckm s {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  flex: none;
+}
+.deckm .cost,
+.deckm .cnt {
+  font-style: normal;
+  color: #a8400f;
+  white-space: nowrap;
+}
+.keyset {
+  width: min(560px, 100%);
+}
+.kgrid {
+  display: grid;
+  grid-template-columns: 1.1fr 1.3fr 1.1fr;
+  gap: 9px 10px;
+  align-items: center;
+}
+.kgrid em {
+  font-style: normal;
+  color: var(--mu);
+  font-size: 14px;
+}
+.kgrid button {
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 6px 12px;
+}
+.kgrid button.wait {
+  background: var(--mu);
+}
+.kgrid kbd {
+  background: var(--ink);
+  color: var(--cream);
+  box-shadow: none;
+}
+.kgrid .pb {
+  width: 24px;
+  height: 24px;
+}
+.profs {
+  width: min(860px, 100%);
+}
+.pcols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+.pcols > div {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+.panel .prof {
+  display: grid;
+  justify-content: start;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  min-height: 210px;
+  border-top: 10px solid var(--z, #8d8073);
+}
+.prof i {
+  font:
+    30px Michroma,
+    sans-serif;
+  color: var(--z, #8d8073);
+}
+.prof b {
+  font-size: 18px;
+  line-height: 1.25;
+}
+.prof em {
+  font-style: normal;
+  font-size: 13px;
+  color: #a8400f;
+}
+.prof.empty {
+  background: #cbb48a;
+  opacity: 0.85;
+}
+.pabil {
+  display: flex;
+  gap: 5px;
+  margin: 6px 0;
+}
+.pabil u {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.panel .del {
+  min-height: 34px;
+  padding: 3px 12px;
+  font-size: 13px;
+  background: #6b4a3c;
+  color: var(--cream);
+  box-shadow: none;
+  justify-content: center;
+}
+.memo {
+  background: #fff4da;
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 20px 22px;
+  display: grid;
+  gap: 12px;
+  font-size: 18px;
+  line-height: 1.8;
+  background-image: repeating-linear-gradient(transparent 0 31px, #cbb48a66 31px 32px);
+}
+#combo {
+  position: fixed;
+  right: max(20px, 4vw);
+  top: 30%;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--mu);
+  text-shadow: 0 3px 0 var(--ink);
+  opacity: 0;
+  pointer-events: none;
+}
+#combo.on {
+  opacity: 1;
+  animation: pop 0.2s;
+}
+#say {
+  position: fixed;
+  left: 50%;
+  bottom: 11%;
+  translate: -50% 0;
+  max-width: min(680px, 90vw);
+  padding: 12px 20px;
+  border-radius: 10px;
+  background: #0b0608c4;
+  color: #ffe9c4;
+  font-size: 19px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.6s;
+  pointer-events: none;
+}
+#say.on {
+  opacity: 1;
+}
+@media (max-width: 640px) {
+  .pcols {
+    grid-template-columns: 1fr;
+  }
+  .panel .prof {
+    min-height: 0;
+  }
+}
+.panel.profs,
+.panel.keyset {
+  grid-template-columns: minmax(0, 1fr);
+}
+.panel > .two {
+  grid-column: 1/-1;
+}
+@media (max-height: 680px) {
+  .panel .prof {
+    min-height: 170px;
+  }
+  .kgrid {
+    gap: 5px 10px;
+  }
+}
+.panel .slots .slot {
+  background: transparent;
+  color: var(--cream);
+  opacity: 0.65;
+}
+#boss {
+  padding: 8px 14px 12px;
+  border-radius: 12px;
+  background: #0f080acc;
+}
+
+.deckhud {
+  width: max-content;
 }

@@ -1,6 +1,7 @@
 /** 플레이 중 화면 위에 겹치는 정보 */
 import { SONGS } from '../items/songs.ts';
-import { setFlow, setMix } from '../view/audio.ts';
+import { MINIS } from '../zones/minis/index.ts';
+import { setCalm, setFlow, setMix } from '../view/audio.ts';
 import { $, app } from './state.ts';
 
 let toastTimer = 0;
@@ -32,7 +33,7 @@ export function drawHud() {
   $('#rr').setAttribute('r', String(7 + 11 * Math.sqrt(1 - tape)));
   width('#tapef', tape);
   $('#tape').classList.toggle('low', p.tape < 14);
-  $('#reels').textContent = String(s.reels);
+  $('#reels').textContent = String(sim.purse);
   width('#hdrop', s.bank / sim.reelsPerCell);
   for (const a of ['rew', 'dash', 'dbl', 'wire'] as const) $('#ab-' + a).hidden = !sim.abil[a];
 
@@ -49,8 +50,13 @@ export function drawHud() {
   [...$('#flowb').children].forEach((q, i) => q.classList.toggle('v', i < n));
   setFlow(sim.drop ? 3 : sim.flowLv());
   setMix(k, !!sim.drop);
+  setCalm(app.mode === 'play' && !sim.fighting && sim.room.ents.some(e => e.type === 'deck'));
 
-  const b = sim.boss;
-  $('#boss').hidden = !sim.inBossFight || !s.mods.scope;
-  if (sim.inBossFight) width('#bossf', b.hp / b.max);
+  const m = sim.mini,
+    b = m ?? sim.boss;
+  $('#boss').hidden = !sim.fighting || !s.mods.scope;
+  if (sim.fighting) {
+    $('#bossn').textContent = m ? MINIS[m.k].text.name : '소거 헤드 NULL';
+    width('#bossf', b.hp / b.max);
+  }
 }

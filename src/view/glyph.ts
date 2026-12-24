@@ -1,6 +1,31 @@
 // 조작 안내 아이콘. 게임패드가 연결되면 키보드 키 대신 패드 버튼을 그린다. (화면 UI와 게임 속 표지판이 함께 쓴다)
 export const G = { pad: false };
-const KEY = {
+/** 키와 버튼의 이름. 설정을 바꾸면 setBinds가 다시 채운다 */
+const CODE: Record<string, string> = {
+  ArrowLeft: '←',
+  ArrowRight: '→',
+  ArrowUp: '↑',
+  ArrowDown: '↓',
+  ShiftLeft: 'Shift',
+  ShiftRight: 'Shift',
+  ControlLeft: 'Ctrl',
+  AltLeft: 'Alt',
+  Escape: 'Esc',
+  Comma: ',',
+  Period: '.',
+  Slash: '/',
+  Semicolon: ';',
+  Quote: "'",
+  BracketLeft: '[',
+  BracketRight: ']',
+};
+export const codeName = (c: string) => CODE[c] ?? c.replace(/^(Key|Digit)/, '').replace(/^Numpad/, 'Num ');
+export const PADNAME = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'view', 'menu', 'L3', 'R3', 'dup', 'ddown', 'dleft', 'dright'];
+export function setBinds(keys: Record<string, string[]>, pads: Record<string, number[]>) {
+  for (const k in keys) KEY[k] = [codeName(keys[k][0])];
+  for (const k in pads) PAD[k] = PADNAME[pads[k][0]] ?? 'menu';
+}
+const KEY: Record<string, string[]> = {
   move: ['←', '→'],
   jump: ['Space'],
   spin: ['X'],
@@ -13,7 +38,7 @@ const KEY = {
   pause: ['Esc'],
   arc: ['I'],
 };
-const PAD = {
+const PAD: Record<string, string> = {
   move: 'stick',
   jump: 'A',
   spin: 'X',
@@ -29,21 +54,29 @@ const PAD = {
 const COL: Record<string, string[]> = { A: ['#4fae5a', '#fff'], B: ['#d8473a', '#fff'], X: ['#3d7fd0', '#fff'], Y: ['#efb733', '#2a1a17'] };
 export const NAME: Record<string, string> = {
   LB: 'LB 버튼',
+  RB: 'RB 버튼',
+  LT: 'LT 버튼',
+  RT: 'RT 버튼',
+  L3: '왼쪽 스틱 누르기',
+  R3: '오른쪽 스틱 누르기',
   stick: '왼쪽 스틱',
   dup: '십자키 위',
   ddown: '십자키 아래',
   view: 'View 버튼',
   menu: 'Menu 버튼',
 };
+const SHOULDER = ['LB', 'RB', 'LT', 'RT', 'L3', 'R3'];
 const cross = 'M9 2h6v7h7v6h-7v7H9v-7H2V9h7z';
 const svg = k => {
   const c = COL[k];
   let i;
   if (c)
     i = `<circle cx="12" cy="12" r="11" fill="${c[0]}"/><circle cx="12" cy="12" r="10" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4"/><text x="12" y="16.8" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="14" fill="${c[1]}">${k}</text>`;
-  else if (k === 'LB')
+  else if (SHOULDER.includes(k))
     i =
-      '<rect x="1" y="5" width="22" height="14" rx="6" fill="#2a1a17" stroke="#efe3c6" stroke-width="1.4"/><text x="12" y="16" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="10.5" fill="#ffb23c">LB</text>';
+      '<rect x="1" y="5" width="22" height="14" rx="6" fill="#2a1a17" stroke="#efe3c6" stroke-width="1.4"/><text x="12" y="16" text-anchor="middle" font-family="Arial,sans-serif" font-weight="700" font-size="10.5" fill="#ffb23c">' +
+      k +
+      '</text>';
   else if (k === 'stick')
     i =
       '<circle cx="12" cy="12" r="10.6" fill="#2a1a17" stroke="#efe3c6" stroke-width="1.2"/><circle cx="12" cy="12" r="6" fill="#efe3c6"/><path d="M5 9l-3 3 3 3zM19 9l3 3-3 3z" fill="#e7ab3c"/>';
@@ -58,6 +91,8 @@ const svg = k => {
   return `<svg class="pb" viewBox="0 0 24 24" role="img" aria-label="${NAME[k] || k + ' 버튼'}">${i}</svg>`;
 };
 const inner = a => (G.pad ? svg(PAD[a]) : KEY[a].map(k => `<kbd>${k}</kbd>`).join(''));
+/** 특정 버튼 하나의 아이콘. 키 설정 화면이 쓴다 */
+export const padIcon = (n: number) => svg(PADNAME[n] ?? 'menu');
 export const kg = (a, x = '') => `<span class="kg" data-k="${a}">${inner(a)}</span>${x}`;
 export const refresh = () =>
   document.querySelectorAll<HTMLElement>('[data-k]').forEach(e => {
@@ -91,14 +126,14 @@ function drawOne(g, a, pad, x, y, s, col, bg) {
     c = COL[k],
     cx = x + R;
   if (x !== null) {
-    if (k === 'LB') {
+    if (SHOULDER.includes(k)) {
       g.fillStyle = col;
       g.beginPath();
       g.roundRect(x, y - R * 0.7, R * 2, R * 1.4, R * 0.5);
       g.fill();
       g.fillStyle = bg;
       g.font = `700 ${(s * 0.56) | 0}px Arial, sans-serif`;
-      g.fillText('LB', cx, y + s * 0.04);
+      g.fillText(k, cx, y + s * 0.04);
     } else if (k === 'dup' || k === 'ddown') {
       const t = R * 0.36;
       g.fillStyle = col;

@@ -4,8 +4,13 @@ import { ABILITIES } from './abilities/index.ts';
 import { rumble, HAPTICS } from './app/haptics.ts';
 import { drawHud, toast } from './app/hud.ts';
 import { actions, bindInput, clearPressed, padText, readPad, take } from './app/input.ts';
-import { applyOptions, card, close, ending, intro, openArchive, openMap, openMix, openPause } from './app/screens.ts';
-import { $, app, loadSave, persist, setMode, wipeSave } from './app/state.ts';
+import { openDeck } from './app/decks.ts';
+import { applyOptions, card, close, ending, intro, openArchive, openMap, openMix, openPause, openProfiles } from './app/screens.ts';
+import { $, app, lastSlot, loadSave, persist, profiles, setMode, switchProfile, takeGo, useSlot } from './app/state.ts';
+import { DIARY } from './story/diary.ts';
+import { HEART, heartOpen } from './story/heart.ts';
+import { PARCELS } from './story/parcels.ts';
+import { MINIS } from './zones/minis/index.ts';
 import { Sim } from './engine/sim.ts';
 import type { AbilityId, GameEvent, ModId, SongId } from './engine/types.ts';
 import { MODS } from './items/mods.ts';
@@ -28,7 +33,17 @@ let acc = 0,
 const prev = { x: 0, y: 0 };
 
 /** 타격감을 위해 잠깐 멈추는 시간 */
-const FREEZE: Record<string, number> = { kill: 0.055, bossHit: 0.06, hurt: 0.09, boom: 0.05, clang: 0.04, deflect: 0.04, drop: 0.13 };
+const FREEZE: Record<string, number> = {
+  miniDead: 0.3,
+  rubble: 0.05,
+  kill: 0.055,
+  bossHit: 0.06,
+  hurt: 0.09,
+  boom: 0.05,
+  clang: 0.04,
+  deflect: 0.04,
+  drop: 0.13,
+};
 
 function onEvent(ev: GameEvent) {
   const { sim, ren } = app,
@@ -42,7 +57,8 @@ function onEvent(ev: GameEvent) {
       calm = 0.45;
       break;
     case 'room':
-      setTheme(sim.boss.on ? 'boss' : ev.room.zone);
+      setTheme(sim.boss.on ? 'boss' : sim.mini ? 'mini' : ev.room.zone);
+      say('');
       if (ev.fresh !== false) toast(ev.room.name, ZONES[ev.room.zone as 'dock'].tag + (ev.room.gray ? ' · 회색 맵' : ''));
       break;
     case 'dying':
@@ -62,7 +78,60 @@ function onEvent(ev: GameEvent) {
       break;
     case 'deck':
       persist();
-      toast('녹음 완료', '이 지점에 저장했다');
+      toast('녹음 완료', '결함들이 다시 깨어났다');
+      break;
+    case 'deckMenu':
+      openDeck();
+      break;
+    case 'travel':
+      persist();
+      break;
+    case 'stamp':
+      persist();
+      toast(`배송 완료 도장 ${ev.n}`, '이 방의 상자를 전부 열었다. 릴 +15', 'good');
+      break;
+    case 'crate':
+      if (ev.n > 2) combo(ev.n);
+      break;
+    case 'rubble':
+      persist();
+      break;
+    case 'parcel':
+      persist();
+      setTimeout(
+        () =>
+          card({
+            kind: 'mod',
+            title: '부치지 못한 소포',
+            sub: `받는 사람: ${PARCELS[ev.n].to}`,
+            body: `${PARCELS[ev.n].item} 재생 덱에서 부칠 수 있다.`,
+          }),
+        420,
+      );
+      break;
+    case 'miniStart':
+      setTheme('mini');
+      toast(MINIS[ev.k].text.name, MINIS[ev.k].cry, 'bad');
+      break;
+    case 'miniDead':
+      persist();
+      setTheme(sim.room.zone);
+      toast(`${MINIS[ev.k].text.name} 정지`, '체력이 가득 찼다. 릴 +40', 'good');
+      break;
+    case 'sit': {
+      const n = heartOpen(s),
+        k = s.heard < n ? s.heard : Math.floor(sim.t / 9) % n;
+      say(HEART[k]);
+      break;
+    }
+    case 'stand':
+      say('');
+      break;
+    case 'heard':
+      if (s.heard < heartOpen(s)) {
+        s.heard++;
+        persist();
+      }
       break;
     case 'ability': {
       persist();
@@ -152,17 +221,41 @@ function onEvent(ev: GameEvent) {
   }
 }
 
+/** 앉아서 듣는 동안 화면 아래에 뜨는 가슴속 목소리 */
+function say(text: string) {
+  const e = $('#say');
+  e.textContent = text;
+  e.className = text ? 'on' : '';
+}
+let comboTimer = 0;
+function combo(n: number) {
+  const e = $('#combo');
+  e.textContent = `상자 ×${n}`;
+  e.className = '';
+  void e.offsetWidth;
+  e.className = 'on';
+  clearTimeout(comboTimer);
+  comboTimer = window.setTimeout(() => (e.className = ''), 1300);
+}
+/** 새로 겪은 일이 있으면 일지에 한 줄이 늘었다고 알린다 */
+function checkDiary() {
+  const s = app.sim.save;
+  DIARY.forEach((e, i) => {
+    if (s.seen['diary:' + i] || !e.on(s)) return;
+    s.seen['diary:' + i] = 1;
+    if (i && s.mods.diary) toast('일지에 한 줄이 늘었다', `“${e.t}”`);
+  });
+}
+
 function tick() {
   const { sim } = app,
     i = take(),
     p = sim.p;
   sim.jumpHeld = i.jump;
-  if (i.mixP && sim.save.mods.mixer && p.state === 'play' && p.ground && sim.room.ents.some(e => e.type === 'deck' && e.near))
-    return openMix();
   prev.x = p.x;
   prev.y = p.y;
   sim.step(i, STEP);
-  for (const e of [...sim.events]) onEvent(e);
+  for (const e of sim.events.splice(0)) onEvent(e);
   const q = sim.p;
   if (q.ground && Math.abs(q.vx) > 2 && q.state === 'play' && (stepD += Math.abs(q.vx) * STEP) > 1.5) {
     stepD = 0;
@@ -206,6 +299,7 @@ function loop(now: number) {
       persist();
     }
     if (++frames % 3 === 0) drawHud();
+    if (frames % 90 === 0) checkDiary();
   }
   app.ren.frame(app.mode === 'play' ? Math.min(1, acc / STEP) : 1, idle ? 0.0001 : dt, clock, {
     prev,
@@ -250,8 +344,13 @@ async function boot() {
     Promise.all([document.fonts.load('20px Galmuri11', '점프'), document.fonts.load('20px Michroma', 'C')]),
     new Promise(r => setTimeout(r, 4000)),
   ]);
-  const saved = dev ? null : loadSave(),
+  const any = !dev && profiles().some(Boolean),
+    go1 = takeGo(),
+    slot = dev ? null : lastSlot(go1),
+    saved = slot === null ? null : loadSave(slot),
     sim = (app.sim = new Sim(saved));
+  if (slot !== null) useSlot(slot);
+  else app.slot = null;
   if (dev) devStart(sim, q);
   Object.assign(prev, { x: sim.p.x, y: sim.p.y });
   bar.style.width = '15%';
@@ -264,6 +363,10 @@ async function boot() {
   }
   ren.r.compile(ren.scene, ren.cam);
   bindInput();
+  app.after = () => {
+    for (const e of sim.events.splice(0)) onEvent(e);
+    drawHud();
+  };
   Object.assign(actions, { pause: openPause, map: openMap, archive: () => openArchive(), toast });
   addEventListener('resize', () => ren.resize());
   document.addEventListener('visibilitychange', () => {
@@ -276,37 +379,44 @@ async function boot() {
   const go = $('#start'),
     fresh = $('#fresh'),
     hasSave = !!saved && (!!saved.deck || Object.keys(saved.got).length > 0);
-  if (hasSave) {
-    go.textContent = '이어서 하기';
-    fresh.hidden = false;
-  }
+  // 프로필이 하나라도 있으면 고를 수 있다. 전부 비어 있으면 묻지 않고 1번으로 시작한다
+  if (hasSave) go.textContent = `이어서 하기 (프로필 ${slot! + 1})`;
+  fresh.hidden = !any;
   const enter = () => {
     setMode('play');
     clearPressed();
     toast(app.sim.room.name, ZONES[app.sim.room.zone].tag);
   };
-  const begin = (anew: boolean) => {
+  const begin = () => {
     initAudio();
     applyOptions();
     play('deck');
-    if (anew && hasSave) {
-      wipeSave();
-      location.reload();
-      return;
-    }
     setTheme(sim.room.zone);
+    persist();
     if (hasSave || dev) enter();
     else intro(enter);
     drawHud();
   };
-  go.onclick = () => begin(false);
-  fresh.onclick = () => begin(true);
+  go.onclick = begin;
+  fresh.onclick = () =>
+    openProfiles(
+      () => {
+        close();
+        fresh.focus({ preventScroll: true });
+      },
+      i => {
+        if (i !== slot) return switchProfile(i);
+        close();
+        begin();
+      },
+    );
   go.focus({ preventScroll: true });
   document.querySelectorAll('.padnote').forEach(e => {
     e.textContent = padText();
   });
   last = performance.now();
   requestAnimationFrame(loop);
+  if (go1) begin(); // 프로필을 바꿔 들어왔다
   // 화면 검사 도구가 쓴다
   Object.assign(window, { game: { app, sim, ren, tick, onEvent, openMap, openMix, openPause, openArchive, close, setMode, drawHud } });
 }

@@ -8,12 +8,30 @@ import { LOGS } from '../story/logs.ts';
 import { play, setMusic, setMuted, setTheme } from '../view/audio.ts';
 import { kg } from '../view/glyph.ts';
 import { BOSS_TEXT } from '../zones/core/boss.ts';
-import { ENEMIES } from '../zones/index.ts';
-import { rumble } from './haptics.ts';
+import { ENEMIES, ZONES } from '../zones/index.ts';
+import { HAPTICS, rumble } from './haptics.ts';
 import { toast } from './hud.ts';
-import { clearPressed, input, padText, releaseAll } from './input.ts';
+import { applyBinds, bind, capture, clearPressed, input, padText, releaseAll } from './input.ts';
 import { drawMap } from './map.ts';
-import { $, app, esc, persist, saveOptions, setMode, wipeSave } from './state.ts';
+import { DIARY } from '../story/diary.ts';
+import { PARCELS } from '../story/parcels.ts';
+import { MINIS } from '../zones/minis/index.ts';
+import { codeName, padIcon } from '../view/glyph.ts';
+import {
+  $,
+  type Action,
+  app,
+  esc,
+  KEYS0,
+  PADS0,
+  persist,
+  PROFILES,
+  profiles,
+  saveOptions,
+  setMode,
+  switchProfile,
+  wipeProfile,
+} from './state.ts';
 
 const pressFocused = () => (document.activeElement as HTMLElement | null)?.click?.();
 export function show(html: string, key: (code: string) => void, cls = '') {
@@ -26,17 +44,18 @@ export function show(html: string, key: (code: string) => void, cls = '') {
   return o;
 }
 export function close() {
+  capture.on = null;
   $('#over').className = '';
   $('#over').innerHTML = '';
   app.overlay = null;
   clearPressed();
 }
-const quit = () => {
+export const quit = () => {
   play('ui');
   close();
 };
 /** Esc는 닫고, 나머지 키는 고른 버튼을 누른다 */
-const panelKeys = (c: string) => (c === 'Escape' ? quit() : pressFocused());
+export const panelKeys = (c: string) => (c === 'Escape' ? quit() : pressFocused());
 
 export function card(d: { kind: string; title: string; sub: string; body: string; act?: string; twice?: boolean }) {
   const t0 = performance.now(),
@@ -65,7 +84,8 @@ const CONTROLS: [string, string][] = [
   ['dash', '빨리감기'],
   ['rew', '되감기'],
   ['drop', '드롭'],
-  ['up', '저장'],
+  ['up', '재생 덱'],
+  ['down', '앉아서 듣기'],
   ['map', '지도'],
   ['pause', '일시정지'],
 ];
@@ -75,29 +95,29 @@ const RUMBLE_SAYS: Record<string, string> = {
   fail: '브라우저가 진동 요청을 거절했습니다. USB 연결이나 Chrome을 써 보세요.',
   nopad: '먼저 패드를 연결하고 아무 버튼이나 누르세요.',
 };
+const RUMBLE = ['끔', '약하게', '보통', '강하게'];
 export function openPause() {
-  const { sim, opt } = app,
+  const { sim } = app,
     mods = sim.save.mods;
   play('ui');
   $('#rewp').hidden = true;
-  const row = (id: string, name: string, on: boolean) =>
-    `<button data-o="${id}" aria-pressed="${on}">${name}<b>${on ? '켬' : '끔'}</b></button>`;
   const menu: [ModId, () => void][] = [
     ['map', openMap],
     ['mixer', () => openMix()],
     ['scope', () => openArchive('scope')],
     ['manual', () => openArchive('manual')],
     ['slides', () => openArchive('slides')],
+    ['diary', () => openArchive('diary')],
   ];
   const known = CONTROLS.filter(
     ([k]) => !(k === 'map' && !mods.map) && !(k === 'drop' && !mods.mixer) && !(['rew', 'dash'].includes(k) && !sim.abil[k as AbilityId]),
   );
   const o = show(
-    `<div class="panel pause"><h2>일시정지</h2><button id="go">계속하기</button>
-    <div class="slots">${menu.map(([k]) => (mods[k] ? `<button data-m="${k}">${MODS[k].gives}</button>` : '<span class="slot">빈 슬롯</span>')).join('')}</div>
-    ${row('music', '음악', opt.music)}${row('sound', '소리', opt.sound)}${row('shake', '화면 흔들림', opt.shake)}${row('rumble', '패드 진동', opt.rumble)}
-    <button id="ot">진동 시험하기</button><p class="note hapnote" aria-live="polite" hidden></p>
-    <button id="wd">마지막 저장 지점으로</button><button id="ng">처음부터 새로 시작</button>
+    `<div class="panel pause"><h2>일시정지 ${app.slot === null ? '' : `<em>프로필 ${app.slot + 1}</em>`}</h2><button id="go">계속하기</button>
+    <div class="slots">${menu.map(([k]) => (mods[k] ? `<button data-m="${k}">${MODS[k].gives}</button>` : `<button class="slot" data-e="${k}" aria-disabled="true">빈 슬롯</button>`)).join('')}</div>
+    <p class="note slotnote" aria-live="polite" hidden></p>
+    <div class="two"><button id="op">옵션</button><button id="ky">조작 설정</button></div>
+    <button id="wd">마지막 녹음 지점으로</button><button id="pf">프로필과 새 게임</button>
     <div class="keys">${known.map(([k, n]) => `<span>${kg(k)}${n}</span>`).join('')}</div><p class="note padnote">${esc(padText())}</p></div>`,
     panelKeys,
   );
@@ -107,38 +127,163 @@ export function openPause() {
     const b = q(`[data-m=${k}]`);
     if (b) b.onclick = open;
   }
-  o.querySelectorAll<HTMLElement>('[data-o]').forEach(b => {
+  o.querySelectorAll<HTMLElement>('[data-e]').forEach(b => {
     b.onclick = () => {
-      const k = b.dataset.o as keyof typeof opt;
-      opt[k] = !opt[k];
-      saveOptions();
-      applyOptions();
-      play('ui');
-      b.setAttribute('aria-pressed', String(opt[k]));
-      b.querySelector('b')!.textContent = opt[k] ? '켬' : '끔';
-      if (k === 'rumble' && opt.rumble) rumble([[180, 0.7, 0.7]], 5);
+      play('clang');
+      q('.slotnote').hidden = false;
+      q('.slotnote').textContent = '맞는 장치를 아직 찾지 못했다. 방송국 어딘가에 있다.';
     };
   });
-  q('#ot').onclick = async () => {
-    const n = q('.hapnote');
-    n.hidden = false;
-    n.textContent = '진동 신호를 보내는 중…';
-    n.textContent = RUMBLE_SAYS[input.state === 'on' ? await rumble([[500, 1, 1, 0.8]], 9, true) : 'nopad'] ?? '다시 눌러 주세요.';
-  };
+  q('#op').onclick = () => openOptions();
+  q('#ky').onclick = () => openKeys();
   q('#wd').onclick = () => {
     close();
     sim.respawn();
+    app.after();
   };
-  let sure = false;
-  q('#ng').onclick = () => {
-    if (!sure) {
-      sure = true;
-      q('#ng').textContent = '한 번 더 누르면 모든 진행이 지워집니다';
-      return;
-    }
-    wipeSave();
-    location.reload();
+  q('#pf').onclick = () => openProfiles(openPause);
+}
+const backTo = (f: () => void) => (c: string) => (c === 'Escape' ? f() : pressFocused());
+
+function openOptions(focus = '') {
+  const { opt } = app;
+  play('ui');
+  const row = (id: string, name: string, v: string) => `<button data-o="${id}">${name}<b>${v}</b></button>`,
+    on = (v: boolean) => (v ? '켬' : '끔');
+  const o = show(
+    `<div class="panel"><h2>옵션</h2>${row('music', '음악', on(opt.music))}${row('sound', '소리', on(opt.sound))}${row('shake', '화면 흔들림', on(opt.shake))}${row('rumble', '패드 진동', RUMBLE[opt.rumble])}
+    <button id="ot">진동 시험하기</button><p class="note hapnote" aria-live="polite" hidden></p><button id="x">돌아가기</button></div>`,
+    backTo(openPause),
+  );
+  o.querySelectorAll<HTMLElement>('[data-o]').forEach(b => {
+    b.onclick = () => {
+      const k = b.dataset.o as 'music' | 'sound' | 'shake' | 'rumble';
+      if (k === 'rumble') opt.rumble = (opt.rumble + 1) % 4;
+      else opt[k] = !opt[k];
+      saveOptions();
+      applyOptions();
+      openOptions(k);
+      if (k === 'rumble' && opt.rumble) rumble(HAPTICS.hurt[0], 5);
+    };
+  });
+  o.querySelector<HTMLElement>('#ot')!.onclick = async () => {
+    const n = o.querySelector<HTMLElement>('.hapnote')!;
+    n.hidden = false;
+    n.textContent = '맞았을 때의 진동을 보내는 중…';
+    n.textContent = RUMBLE_SAYS[input.state === 'on' ? await rumble(HAPTICS.hurt[0], 9, true) : 'nopad'] ?? '다시 눌러 주세요.';
   };
+  o.querySelector<HTMLElement>('#x')!.onclick = openPause;
+  if (focus) o.querySelector<HTMLElement>(`[data-o=${focus}]`)?.focus({ preventScroll: true });
+}
+
+const ACTIONS: [Action, string][] = [
+  ['jump', '점프'],
+  ['spin', '스핀'],
+  ['dash', '빨리감기 (대시)'],
+  ['rew', '되감기'],
+  ['drop', '드롭'],
+  ['map', '지도'],
+];
+function openKeys(focus = '') {
+  const { opt } = app;
+  play('ui');
+  const o = show(
+    `<div class="panel keyset"><h2>조작 설정</h2><p class="note keynote" aria-live="polite">바꿀 칸을 고르고 새 버튼을 누르세요. 다른 동작이 쓰던 버튼이면 서로 맞바뀝니다.</p>
+    <div class="kgrid"><span></span><em>키보드</em><em>게임패드</em>${ACTIONS.map(
+      ([a, n]) =>
+        `<span>${n}</span><button data-b="keys:${a}">${opt.keys[a].map(c => `<kbd>${esc(codeName(c))}</kbd>`).join('')}</button><button data-b="pads:${a}">${opt.pads[a].map(padIcon).join('')}</button>`,
+    ).join('')}</div>
+    <p class="note">이동은 방향키(WASD)와 왼쪽 스틱, 일시정지는 Esc와 Menu 버튼으로 고정입니다.</p>
+    <div class="two"><button id="df">처음 설정으로</button><button id="x">돌아가기</button></div></div>`,
+    backTo(openPause),
+  );
+  const note = o.querySelector<HTMLElement>('.keynote')!;
+  o.querySelectorAll<HTMLElement>('[data-b]').forEach(b => {
+    b.onclick = () => {
+      if (capture.on) return;
+      const [dev, a] = b.dataset.b!.split(':') as ['keys' | 'pads', Action],
+        name = ACTIONS.find(q => q[0] === a)![1];
+      if (dev === 'pads' && input.state !== 'on') {
+        play('clang');
+        note.textContent = '게임패드를 연결하고 아무 버튼이나 한 번 누른 뒤 다시 고르세요.';
+        return;
+      }
+      b.classList.add('wait');
+      b.textContent = '누르세요…';
+      note.textContent = `${name}: 새 ${dev === 'keys' ? '키를' : '버튼을'} 누르세요. ${dev === 'keys' ? 'Esc' : 'Menu 버튼'}로 취소합니다.`;
+      // 이 칸을 고른 바로 그 입력이 새 버튼으로 잡히지 않게 한 박자 뒤에 듣는다
+      setTimeout(() => {
+        if (!b.isConnected) return;
+        capture.on = {
+          dev: dev === 'keys' ? 'key' : 'pad',
+          done(v) {
+            if (v !== null) bind(dev, a, v);
+            releaseAll();
+            openKeys(b.dataset.b);
+          },
+        };
+      }, 120);
+    };
+  });
+  o.querySelector<HTMLElement>('#df')!.onclick = () => {
+    opt.keys = { ...KEYS0 };
+    opt.pads = { ...PADS0 };
+    saveOptions();
+    applyBinds();
+    openKeys();
+  };
+  o.querySelector<HTMLElement>('#x')!.onclick = openPause;
+  if (focus) o.querySelector<HTMLElement>(`[data-b="${focus}"]`)?.focus({ preventScroll: true });
+}
+
+/** 진행 프로필: 따로 키우는 게임 세 개. 빈 칸을 고르면 새 게임이 시작된다 */
+export function openProfiles(from: () => void, start?: (i: number) => void) {
+  persist();
+  play('ui');
+  const all = profiles(),
+    clock = (t: number) => `${Math.floor(t / 3600)}시간 ${Math.floor((t % 3600) / 60)}분`;
+  const o = show(
+    `<div class="panel profs"><h2>진행 프로필</h2><div class="pcols">${all
+      .map((s, i) => {
+        if (!s)
+          return `<div><button class="prof empty" data-pf="${i}"><i>${i + 1}</i><b>빈 프로필</b><small>새 게임을 시작한다</small></button></div>`;
+        const r = app.sim.W.rooms[s.deck ?? 'dock'],
+          pct = Math.round((Object.keys(s.visited).length / app.sim.totals.rooms) * 100);
+        return `<div><button class="prof" data-pf="${i}" style="--z:${ZONES[r.zone].mapColor}"><i>${i + 1}</i><b>${ZONES[r.zone].name}</b><small>${esc(r.name)}</small>
+        <span class="pabil">${Object.entries(ABILITIES)
+          .map(([k, a]) => `<u style="background:${s.abil[k as AbilityId] ? a.col : 'transparent'}"></u>`)
+          .join('')}</span>
+        <small>방 ${pct}% · 소포 ${Object.keys(s.sent).length}/${PARCELS.length}</small><small>${clock(s.time)}</small>${i === app.slot ? '<em>지금 진행 중</em>' : ''}</button><button class="del" data-del="${i}">지우기</button></div>`;
+      })
+      .join('')}</div><button id="x">돌아가기</button></div>`,
+    backTo(from),
+  );
+  o.querySelectorAll<HTMLElement>('[data-pf]').forEach(b => {
+    b.onclick = () => {
+      const i = Number(b.dataset.pf);
+      if (i === app.slot && app.mode === 'play') return quit();
+      if (start) start(i);
+      else switchProfile(i);
+    };
+  });
+  o.querySelectorAll<HTMLElement>('[data-del]').forEach(b => {
+    b.onclick = () => {
+      const i = Number(b.dataset.del);
+      if (!b.dataset.sure) {
+        b.dataset.sure = '1';
+        b.textContent = '정말 지울까요?';
+        return;
+      }
+      wipeProfile(i);
+      if (i !== app.slot) return openProfiles(from, start);
+      // 지금 하던 것을 지웠다. 같은 자리에서 새로 시작한다
+      app.slot = null;
+      switchProfile(i);
+    };
+  });
+  o.querySelector<HTMLElement>('#x')!.onclick = from;
+  const cur = app.slot ?? 0;
+  o.querySelector<HTMLElement>(`[data-pf="${cur < PROFILES ? cur : 0}"]`)?.focus({ preventScroll: true });
 }
 function need(k: ModId) {
   if (app.sim.save.mods[k]) return true;
@@ -157,7 +302,7 @@ export function openMap() {
     outside = sim.got('log:5');
   const o = show(
     `<div class="panel map"><h2>${outside ? 'C-90 · SIDE A' : 'C-90 중계국'}</h2><canvas width="1120" height="560"></canvas>
-    <div class="stat"><span>방 <b>${Object.keys(s.visited).length}/${tot.rooms}</b></span><span>상자 <b>${sim.count('crate')}/${tot.crates}</b></span><span>녹음 <b>${sim.count('log')}/${tot.logs}</b></span><span>배터리 칸 <b>${sim.count('cell')}/${tot.cells}</b></span><span>쓰러짐 <b>${s.deaths}</b></span></div><button>닫기</button></div>`,
+    <div class="stat"><span>방 <b>${Object.keys(s.visited).length}/${tot.rooms}</b></span><span>상자 <b>${sim.count('crate')}/${tot.crates}</b></span><span>녹음 <b>${sim.count('log')}/${tot.logs}</b></span><span>배터리 칸 <b>${sim.count('cell')}/${tot.cells}</b></span><span>소포 <b>${sim.count('parcel')}/${tot.parcels}</b></span><span>배송 도장 <b>${sim.stamps}</b></span><span>쓰러짐 <b>${s.deaths}</b></span></div><button>닫기</button></div>`,
     quit,
   );
   o.querySelector('button')!.onclick = quit;
@@ -230,7 +375,7 @@ export function openMix(focus?: SongId, note = '') {
 }
 
 // ---------------------------------------------------------------- 아카이브
-type Tab = 'scope' | 'manual' | 'slides';
+type Tab = 'scope' | 'manual' | 'slides' | 'diary';
 const photos: Record<string, string> = {};
 export function openArchive(tab?: Tab, sel = 0) {
   const { sim, ren } = app,
@@ -240,6 +385,7 @@ export function openArchive(tab?: Tab, sel = 0) {
       ['scope', '적'],
       ['manual', '능력'],
       ['slides', '이야기'],
+      ['diary', '일지'],
     ] as [Tab, string][]
   ).filter(([k]) => s.mods[k]);
   if (!tabs.length) return void need('scope');
@@ -248,7 +394,11 @@ export function openArchive(tab?: Tab, sel = 0) {
   const pic = (src: string, cls = '') => `<div class="pic ${cls}"><img src="${src}" alt=""></div>`;
   const items: { name: string; open: boolean; body(): string }[] =
     cur === 'scope'
-      ? [...Object.values(ENEMIES).map(e => [e.type, e.text] as const), ['boss', BOSS_TEXT] as const].map(([k, t]) => {
+      ? [
+          ...Object.values(ENEMIES).map(e => [e.type, e.text] as const),
+          ...Object.values(MINIS).map(m => [m.k, m.text] as const),
+          ['boss', BOSS_TEXT] as const,
+        ].map(([k, t]) => {
           const n = s.codex[k] ?? 0,
             goal = 'need' in t ? (t.need ?? 5) : 5;
           return {
@@ -274,17 +424,31 @@ export function openArchive(tab?: Tab, sel = 0) {
             body: () =>
               `<div class="big">${kg(a.act)}</div><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p>${a.tips.length ? `<p class="def">여백의 메모</p><ul>${a.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`,
           }))
-        : SCENES.map((q, i) => ({
-            name: q.t,
-            open: sceneOpen(q, s),
-            body: () =>
-              `${pic((photos[i] ??= ren.scenePic(q.at, q.nul)), 'wide')}<h3>${i + 1}. ${esc(q.t)}</h3><p>${esc(q.d)}</p>${q.log !== undefined ? `<p class="more">${esc(LOGS[q.log][0])}<br>${esc(LOGS[q.log][1])}</p>` : ''}`,
-          }));
+        : cur === 'diary'
+          ? [
+              ...DIARY.map(e => ({
+                name: e.t,
+                open: !!e.on(s),
+                body: () => `<div class="memo"><h3>${esc(e.t)}</h3><p>${esc(e.d)}</p></div>`,
+              })),
+              ...PARCELS.map((p, i) => ({
+                name: `답장: ${p.to}`,
+                open: !!s.sent[i],
+                body: () => `<div class="memo"><h3>${esc(p.to)}</h3><p class="def">${esc(p.item)}</p><p>${esc(p.reply)}</p></div>`,
+              })),
+            ]
+          : SCENES.map((q, i) => ({
+              name: q.t,
+              open: sceneOpen(q, s),
+              body: () =>
+                `${pic((photos[i] ??= ren.scenePic(q.at, q.nul)), 'wide')}<h3>${i + 1}. ${esc(q.t)}</h3><p>${esc(q.d)}</p>${q.log !== undefined ? `<p class="more">${esc(LOGS[q.log][0])}<br>${esc(LOGS[q.log][1])}</p>` : ''}`,
+            }));
   const q = items[sel] ?? items[0],
     locked = {
       scope: '아직 처치하지 않은 결함입니다.',
       manual: '찢겨 나간 쪽입니다. 능력을 얻으면 채워집니다.',
       slides: '이 칸에 끼울 슬라이드가 없습니다.',
+      diary: '아직 쓰지 않은 쪽입니다.',
     }[cur];
   const o = show(
     `<div class="panel arc"><div class="tabs">${tabs.map(([k, n]) => `<button data-tab="${k}" aria-pressed="${k === cur}">${n}</button>`).join('')}<span>${items.filter(i => i.open).length}/${items.length}</span></div>

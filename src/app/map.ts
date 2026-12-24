@@ -70,7 +70,7 @@ export function drawMap(c: HTMLCanvasElement, sim: Sim, outside: boolean) {
     g.strokeRect(x, y, rw, rh);
     text(r.name, mx, y + 15, 12, '#fff4da', rw - 4);
     const crates = r.ents.filter(e => e.type === 'crate' && !sim.got(e.id)).length,
-      items = r.ents.some(e => ['log', 'cell', 'spool', 'scarf', 'track'].includes(e.type) && !sim.got(e.id));
+      items = r.ents.some(e => ['log', 'cell', 'spool', 'scarf', 'track', 'parcel'].includes(e.type) && !sim.got(e.id));
     if (rh > 32 && (crates || items))
       text(
         [crates ? `상자 ${crates}` : '', items ? '?' : ''].filter(Boolean).join(' · '),
@@ -100,6 +100,32 @@ export function drawMap(c: HTMLCanvasElement, sim: Sim, outside: boolean) {
     if (l.kind === 'side') g.fillRect(X(b.x) - 4, Y(a.y + l.at + 4) - 1, 8, 4 * k + 2);
     else g.fillRect(X(a.x + l.at) - 1, Y(b.y) - 4, 4 * k + 2, 8);
   }
+  // 화물 수신기: 남은 상자는 점, 소포는 네모, 금 간 벽은 가위표
+  if (s.up.lens)
+    for (const r of W.list) {
+      if (!s.visited[r.id]) continue;
+      for (const e of r.ents) {
+        if (sim.got(e.id)) continue;
+        const x = X(e.x + 0.5),
+          y = Y(e.y + 0.5);
+        if (e.type === 'crate') {
+          g.fillStyle = 'rgba(255,244,218,.75)';
+          g.fillRect(x - 1, y - 1, 2.4, 2.4);
+        } else if (e.type === 'parcel') {
+          g.fillStyle = '#ffcf5a';
+          g.fillRect(x - 4, y - 4, 8, 8);
+        } else if (e.type === 'rubble') {
+          g.strokeStyle = '#ff8a6a';
+          g.lineWidth = 2;
+          g.beginPath();
+          for (const d of [-1, 1]) {
+            g.moveTo(x - 4, y - 4 * d);
+            g.lineTo(x + 4, y + 4 * d);
+          }
+          g.stroke();
+        }
+      }
+    }
   g.fillStyle = '#fff';
   g.strokeStyle = '#140c08';
   g.beginPath();
