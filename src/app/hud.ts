@@ -54,7 +54,7 @@ export function drawHud() {
 
   const m = sim.mini,
     b = m ?? sim.boss;
-  $('#boss').hidden = !sim.fighting || !s.mods.scope;
+  $('#boss').hidden = !sim.fighting;
   if (sim.fighting) {
     $('#bossn').textContent = m ? MINIS[m.k].text.name : '소거 헤드 NULL';
     width('#bossf', b.hp / b.max);

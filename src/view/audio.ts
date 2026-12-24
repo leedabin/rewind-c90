@@ -159,6 +159,21 @@ export const SFX: Record<string, (d?: any) => void> = {
     tone({ f: 170, f2: 90, t: 0.14, type: 'triangle', g: 0.26 });
     tone({ f: 990, t: 0.05, type: 'square', g: 0.07, at: 0.03 });
   },
+  breaker() {
+    clunk(0, 0.6);
+    tone({ f: 60, t: 0.9, type: 'sawtooth', g: 0.16, lp: 420, at: 0.08, a: 0.2 });
+    for (let i = 0; i < 7; i++) noise({ f: 700, t: 0.05, g: 0.22, at: 0.5 + i * 0.09, q: 2 });
+    [55, 62, 67].forEach((m, i) => tone({ f: mf(m + 12), t: 0.5, type: 'triangle', g: 0.12, at: 1.15 + i * 0.09, wet: 1 }));
+  },
+  flop() {
+    noise({ f: 900, f2: 300, t: 0.1, g: 0.3 });
+    for (let i = 0; i < 4; i++) noise({ f: 2600, t: 0.03, g: 0.1, at: 0.08 + i * 0.09, q: 3 });
+  },
+  tock() {
+    // 메트로놈: 이 소리가 나는 동안에만 움직여도 된다
+    tone({ f: 1250, f2: 900, t: 0.06, type: 'triangle', g: 0.42 });
+    noise({ f: 2400, t: 0.02, g: 0.3, q: 4 });
+  },
   rubble() {
     noise({ f: 420, f2: 90, t: 0.7, g: 0.6, ft: 'lowpass' });
     for (let i = 0; i < 9; i++) noise({ f: 700 + Math.random() * 1500, t: 0.05, g: 0.22, at: 0.05 + i * 0.06, q: 3 });

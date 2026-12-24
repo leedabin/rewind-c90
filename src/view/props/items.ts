@@ -52,6 +52,19 @@ const modTex = k =>
           g.fillRect(75, 24 + i * 11, 26, 3);
         }
       }
+      if (k === 'travel') {
+        for (const x of [34, 102]) {
+          g.strokeRect(x - 20, 24, 40, 30);
+          g.beginPath();
+          g.arc(x - 8, 39, 5, 0, 7);
+          g.arc(x + 8, 39, 5, 0, 7);
+          g.fill();
+        }
+        g.beginPath();
+        g.moveTo(34, 54);
+        g.bezierCurveTo(34, 86, 102, 86, 102, 54);
+        g.stroke();
+      }
       if (k === 'diary') {
         g.strokeRect(38, 12, 60, 60);
         for (let i = 0; i < 4; i++) g.fillRect(48, 24 + i * 11, 40 - (i % 2) * 12, 3);

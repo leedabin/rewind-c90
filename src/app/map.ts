@@ -2,7 +2,7 @@
 import { ABILITIES } from '../abilities/index.ts';
 import type { Sim } from '../engine/sim.ts';
 import type { AbilityId, Need } from '../engine/types.ts';
-import { LINKS } from '../world/map.ts';
+import { LINKS, POWER } from '../world/map.ts';
 import { ZONES } from '../zones/index.ts';
 
 const FONT = 'Galmuri11, sans-serif';
@@ -70,7 +70,9 @@ export function drawMap(c: HTMLCanvasElement, sim: Sim, outside: boolean) {
     g.strokeRect(x, y, rw, rh);
     text(r.name, mx, y + 15, 12, '#fff4da', rw - 4);
     const crates = r.ents.filter(e => e.type === 'crate' && !sim.got(e.id)).length,
-      items = r.ents.some(e => ['log', 'cell', 'spool', 'scarf', 'track', 'parcel'].includes(e.type) && !sim.got(e.id));
+      items = r.ents.some(
+        e => ['log', 'cell', 'spool', 'scarf', 'track', 'parcel', 'mod'].includes(e.type) && !sim.got(e.id) && !sim.hidden(e),
+      );
     if (rh > 32 && (crates || items))
       text(
         [crates ? `상자 ${crates}` : '', items ? '?' : ''].filter(Boolean).join(' · '),
@@ -90,7 +92,7 @@ export function drawMap(c: HTMLCanvasElement, sim: Sim, outside: boolean) {
     }
   }
   // 문. 아직 못 여는 문은 필요한 능력의 색으로
-  const color = (n: Need) => (n === 'null' ? '#ffffff' : ABILITIES[n as AbilityId].col);
+  const color = (n: Need) => (n === 'null' ? '#ffffff' : n in POWER ? '#ff5a3c' : ABILITIES[n as AbilityId].col);
   for (const l of LINKS) {
     if (!s.visited[l.a] && !s.visited[l.b]) continue;
     const a = W.rooms[l.a],

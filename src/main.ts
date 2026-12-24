@@ -78,13 +78,14 @@ function onEvent(ev: GameEvent) {
       break;
     case 'deck':
       persist();
-      toast('녹음 완료', '결함들이 다시 깨어났다');
+      toast('녹음 완료', sim.room.name);
       break;
     case 'deckMenu':
       openDeck();
       break;
-    case 'travel':
+    case 'breaker':
       persist();
+      toast(ev.on < ev.of ? `차단기 ${ev.on} / ${ev.of}` : '전원이 돌아왔다', ev.on < ev.of ? '아직 전기가 모자란다' : '멀리서 셔터가 말려 올라가는 소리가 난다', 'good');
       break;
     case 'stamp':
       persist();
@@ -116,7 +117,7 @@ function onEvent(ev: GameEvent) {
     case 'miniDead':
       persist();
       setTheme(sim.room.zone);
-      toast(`${MINIS[ev.k].text.name} 정지`, '체력이 가득 찼다. 릴 +40', 'good');
+      toast(`${MINIS[ev.k].text.name} 정지`, '쥐고 있던 것을 떨어뜨렸다', 'good');
       break;
     case 'sit': {
       const n = heartOpen(s),
@@ -160,7 +161,7 @@ function onEvent(ev: GameEvent) {
             kind: 'log',
             title: `새 곡 “${t.name}”`,
             sub: `${t.len}분`,
-            body: `${t.look}: ${t.passive}.` + (sim.has(k) ? '' : ' 테이프가 모자라 보관해 두었다. 재생 덱에서 바꿔 끼울 수 있다.'),
+            body: `${t.look}: ${t.passive}.` + (sim.has(k) ? '' : sim.save.mods.mixer ? ' 테이프가 모자라 보관해 두었다. 재생 덱에서 바꿔 끼울 수 있다.' : ' 아직 틀 장치가 없다. 잘 넣어 둔다.'),
           }),
         300,
       );

@@ -140,7 +140,7 @@ const nameSign = (r: Room, col: string) => {
           g.fillText(r.name, 384, 88);
           g.fillStyle = '#d8d8da';
           g.font = '34px Galmuri11, sans-serif';
-          g.fillText('회색 맵 · 지형만 있음', 384, 150);
+          g.fillText(r.ents.some(e => e.type === 'mini') ? '회색 맵' : '회색 맵 · 지형만 있음', 384, 150);
         }),
       ),
     }),

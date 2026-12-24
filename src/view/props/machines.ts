@@ -150,11 +150,17 @@ export const laserView: View = ({ e, g, sim, P, at, got }) => {
 
 export const pressView: View = ({ e, g, sim, P, at, got }) => {
   const s = B();
-  s.cyl(0, 0.5, 0, 0.28, 1, 'y', '#b9b2a6', 14);
+  // 막히는 폭이 눈에 보이도록 기둥을 머리만큼 넓게 둔다
+  s.box(0, 0.5, 0, e.w - 0.35, 1, 1.5, '#8d9a9c', 0.02);
+  for (const x of [-1, 1]) s.box(x * (e.w / 2 - 0.42), 0.5, 0.78, 0.14, 1, 0.08, '#5d6d70', 0.01);
   const S = mesh(s, MAT.metal),
     h = B();
   h.box(0, 0.4, 0, e.w - 0.1, 0.8, 2, '#5d6d70', 0.08).box(0, 0.06, 0, e.w - 0.3, 0.12, 1.8, '#d8cdb8', 0.03);
-  const H = grp(mesh(h, MAT.metal), dcl('stripes', e.w - 0.3, 0.34, 0, 0.48, 1.02));
+  const H = grp(mesh(h, MAT.metal), dcl('stripes', e.w - 0.3, 0.34, 0, 0.48, 1.02)),
+    // 다치는 곳은 여기뿐이다
+    teeth = B();
+  for (let i = 0; i < 5; i++) teeth.box((i - 2) * ((e.w - 0.4) / 5), 0, 0, 0.2, 0.16, 1.7, '#ff4a36', 0.02);
+  H.add(mesh(teeth));
   g.add(S, H);
   return () => {
     at(e.w / 2, 0);

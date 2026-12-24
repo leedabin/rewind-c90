@@ -390,6 +390,15 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       case 'shut':
         this.ring(x, y, '#ff5a3c', 3.4, 0.35);
         break;
+      case 'breaker':
+        this.shake = 0.5;
+        this.ring(x, y, '#6dffb0', 5, 0.5);
+        this.burst(x, y, 34, ['#6dffb0', '#fff', '#ffcf5a'], 9, { up: 4, life: 0.7, hot: 1.6 });
+        this.dekki.say(ev.on < ev.of ? '…' : '!', 2);
+        break;
+      case 'flop':
+        this.burst(x, y, 10, ['#8c3a1c', '#fff4da'], 5, { up: 3, life: 0.4 });
+        break;
       case 'miniDead':
         this.shake = 1.2;
         this.fxs.flash = 0.4;
@@ -816,12 +825,13 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       }
     }
     // 카메라
-    const zt = o.title
+    const m0 = S.mini,
+      zt = o.title
         ? 0.62
         : S.fighting
           ? S.mini?.k === 'grip'
             ? 1.16
-            : 1.34
+            : 1.34 + Math.max(0, (m0 ? m0.x2 - m0.x1 : 0) - 29) * 0.03
           : r.gravity < 1
             ? 1.3
             : r.id === 'arena'
@@ -843,7 +853,9 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     this.scene.fog.near = D + 9;
     this.scene.fog.far = D + 78;
     this.look = (this.look || 0) + (p.face * 1.7 + p.vx * 0.09 - (this.look || 0)) * Math.min(1, dt * 2.2);
-    let tx = cla(x + this.look, r.x + hw - 0.2, r.x + r.W - hw + 0.2),
+    // 중간보스와 싸울 때는 싸움터 전체가 되도록 한 화면에 들어오게 한다
+    const [cL, cR] = m0 ? [r.x + m0.x1 - 1.4, r.x + m0.x2 + 1.4] : [r.x - 0.2, r.x + r.W + 0.2];
+    let tx = cla(x + (m0 ? 0 : this.look), cL + hw, cR - hw),
       ty = cla(y + 1.7 + (p.vy < -14 ? -1.6 : 0), r.y + hh - 0.4, r.y + r.H - hh + 0.4);
     // 닿지 않는 소포가 화면 밖 가까이에 있으면 시선을 그쪽으로 조금 끌어 준다. 보여야 나중에 돌아온다
     const box = S.fighting

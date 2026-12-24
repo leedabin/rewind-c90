@@ -27,6 +27,7 @@ export const HAPTICS: Record<string, [Step[], number]> = {
   rubble: [hit(260, 0.45, 0.25), 2],
   slam: [hit(140, 0.3, 0.12), 2],
   winch: [hit(160, 0.15, 0.2), 2],
+  breaker: [hit(200, 0.25, 0.2), 2],
   bossHit: [[[55, 0.05, 0.22]], 1],
   dropReady: [[[45, 0, 0.18]], 1],
   deflect: [[[45, 0, 0.2]], 1],

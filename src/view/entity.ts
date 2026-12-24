@@ -6,7 +6,7 @@ import { ZONES } from '../zones/index.ts';
 import { ENEMY_VIEWS } from '../zones/views.ts';
 import { glowSprite } from './parts.ts';
 import { bounceView, crateView, tntView } from './props/crates.ts';
-import { gateView } from './props/gate.ts';
+import { breakerView, gateView } from './props/gate.ts';
 import { abilityView, cellView, logView, modView, scarfView, spoolView, trackView } from './props/items.ts';
 import { deckView, doorView, fallView, laserView, moverView, pressView, switchView } from './props/machines.ts';
 import { miniView } from '../zones/minis/minis.view.ts';
@@ -45,6 +45,7 @@ const THINGS: Record<string, View> = {
   mover: moverView,
   fall: fallView,
   gate: c => (c.e.need === 'wire' ? shutterView(c) : gateView(c)),
+  breaker: breakerView,
   mini: miniView,
   parcel: parcelView,
   rubble: rubbleView,
@@ -70,6 +71,13 @@ export function makeEnt(e: Ent, sim: Sim): THREE.Group | null {
     s.position.set(0, 0.6, 0.5);
     g.add(s);
   }
-  g.userData = { up, e };
+  // 보스가 쥐고 있는 물건은 쓰러뜨릴 때까지 보이지 않는다
+  const show: typeof up = e.by
+    ? (t, dt) => {
+        up(t, dt);
+        if (sim.hidden(e)) g.visible = false;
+      }
+    : up;
+  g.userData = { up: show, e };
   return g;
 }

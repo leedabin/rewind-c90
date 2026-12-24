@@ -501,6 +501,30 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
     ok('덱 이동은 녹음하지 않는다', sim.room === other && sim.save.deck === 'deck1' && sim.slain.size === 1);
   }
 }
+// ---------------------------------------------------------------- 프레스: 깔릴 때만 다치고, 기둥은 막기만 한다
+{
+  const { sim, run, go } = game();
+  const r = go('belt', 34, 3),
+    e = r.ents.find(q => q.type === 'press')!;
+  sim.t = e.per * 0.2 - e.ph;
+  Object.assign(sim.p, { x: e.x - 0.6, y: r.y + 3, inv: 0 });
+  let hurt = false,
+    max = 0;
+  for (let i = 0; i < 20; i++) {
+    run({ r: 1 });
+    hurt ||= sim.p.state !== 'play';
+    max = Math.max(max, sim.p.x);
+  }
+  ok('내려온 기둥은 막기만 한다', !hurt && max < e.x + 0.2);
+  sim.t = e.per - e.ph - 0.02;
+  Object.assign(sim.p, { x: e.x + 0.4, y: r.y + 3, vx: 0, inv: 0, state: 'play' });
+  hurt = false;
+  for (let i = 0; i < 30; i++) {
+    run();
+    hurt ||= sim.p.state !== 'play';
+  }
+  ok('머리에 깔리면 다친다', hurt);
+}
 // ---------------------------------------------------------------- 상자와 폭발
 {
   const { sim, log, run, go } = game();
@@ -526,10 +550,16 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
 {
   const at: Record<string, [string, number, number]> = {
     grip: ['lift', 50, 3],
+    sorter: ['belt', 30, 20],
+    fan: ['coolant', 74, 3],
+    dub: ['arena', 30, 3],
+    shredder: ['tunnel', 55, 3],
     tension: ['winder', 34, 3],
     keeper: ['mold', 26, 3],
+    meter: ['hall', 36, 3],
     stereo: ['twin', 20, 3],
-    dub: ['arena', 30, 3],
+    projector: ['dish', 22, 3],
+    ladle: ['furnace', 20, 3],
   };
   for (const k in MINIS) {
     const { sim, run, go } = game(['rew', 'dash']),
@@ -549,7 +579,8 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
     }
     ok(
       `${MINIS[k].text.name}: 여러 패턴, 빈틈은 일부 시간만`,
-      seen.size >= 4 && open > 60 && harm > open * 0.6,
+      // 분류기와 국자는 플레이어가 무언가 해야만 열리고, 소음계는 늘 열려 있지만 소리를 내면 닫힌다
+      seen.size >= 4 && (k === 'sorter' || k === 'ladle' ? open === 0 : k === 'meter' || (open > 60 && harm > open * 0.6)),
       `${[...seen].join(' ')} / 열림 ${Math.round((open / (open + harm)) * 100)}%`,
     );
     for (let i = 0; i < 6000 && !e.dead; i++) {
