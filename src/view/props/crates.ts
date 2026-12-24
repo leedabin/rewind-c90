@@ -43,6 +43,10 @@ export const tntView: View = ({ e, g, sim, P, at, got }) => {
   return t => {
     g.visible = !e.dead;
     at();
+    m.position.y = 0.48;
+    m.children.forEach((q: THREE.Object3D) => (q.position.y = -0.48));
+    m.rotation.z = Math.abs(e.kv || 0) > 0.4 ? -(e.x - e.x0) * 1.4 : m.rotation.z * 0.8;
+    n.forEach(s => (s.visible = false));
     const f = Math.ceil(e.fuse);
     n.forEach((s, i) => (s.visible = e.fuse > 0 && i + 1 === f));
     const k = e.fuse > 0 ? 1 + 0.1 * Math.max(0, Math.sin(e.fuse * 14)) : 1;

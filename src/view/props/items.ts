@@ -52,6 +52,11 @@ const modTex = k =>
           g.fillRect(75, 24 + i * 11, 26, 3);
         }
       }
+      if (k === 'diary') {
+        g.strokeRect(38, 12, 60, 60);
+        for (let i = 0; i < 4; i++) g.fillRect(48, 24 + i * 11, 40 - (i % 2) * 12, 3);
+        for (let i = 0; i < 5; i++) g.fillRect(32, 17 + i * 11, 12, 4);
+      }
       if (k === 'slides') {
         g.strokeRect(40, 14, 56, 40);
         g.beginPath();

@@ -64,7 +64,7 @@ export const doorView: View = ({ e, g, sim, P, at, got }) => {
     e.k += ((e.closed ? 0 : 1) - e.k) * Math.min(1, dt * 14);
     m.position.y = e.k * (e.h - 0.15);
     m.scale.y = 1 - e.k * 0.85;
-    lm.material.color.set(e.closed ? '#ff3a24' : e.openT > 0 && e.openT < 0.7 && Math.sin(t * 30) > 0 ? '#ff3a24' : '#6dffb0');
+    lm.material.color.set(e.closed && !e.after ? '#ff3a24' : e.openT > 0 && e.openT < 0.7 && Math.sin(t * 30) > 0 ? '#ff3a24' : '#6dffb0');
   };
 };
 

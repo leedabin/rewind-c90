@@ -9,6 +9,8 @@ import { bounceView, crateView, tntView } from './props/crates.ts';
 import { gateView } from './props/gate.ts';
 import { abilityView, cellView, logView, modView, scarfView, spoolView, trackView } from './props/items.ts';
 import { deckView, doorView, fallView, laserView, moverView, pressView, switchView } from './props/machines.ts';
+import { miniView } from '../zones/minis/minis.view.ts';
+import { parcelView, rubbleView } from './props/cargo.ts';
 import { dripView, hookView, shutterView, strapView } from './props/tapeworks.ts';
 
 export interface ViewCtx {
@@ -43,6 +45,9 @@ const THINGS: Record<string, View> = {
   mover: moverView,
   fall: fallView,
   gate: c => (c.e.need === 'wire' ? shutterView(c) : gateView(c)),
+  mini: miniView,
+  parcel: parcelView,
+  rubble: rubbleView,
   hook: hookView,
   strap: strapView,
   drip: dripView,

@@ -9,7 +9,9 @@ import { Dekki } from './dekki.ts';
 import { makeEnt } from './entity.ts';
 import { Builder, MAT, mesh, rng, screens } from './kit.ts';
 import { glowSprite, reelB } from './parts.ts';
-import { buildRoom, buildSpace, initWorldMats, mats } from './room.ts';
+import { buildRoom, initWorldMats, mats } from './room.ts';
+import { buildSpace, LOOK } from './sky.ts';
+import { MINIS } from '../zones/minis/index.ts';
 /** 동시에 들고 있을 방의 수 */
 const KEEP = 16;
 const FOV = 32,
@@ -117,17 +119,32 @@ export class Renderer {
   }
   dust() {
     const r = rng(8),
-      n = 160,
-      p = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) p.set([(r() - 0.5) * 34, (r() - 0.5) * 20, -3 + r() * 6], i * 3);
+      n = 150;
+    this.dustB = Array.from({ length: n }, () => [r() * 36, r() * 22, -3 + r() * 5, 0.5 + r()]);
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     this.dustP = new THREE.Points(
       g,
-      new THREE.PointsMaterial({ color: '#ffd9ae', size: 0.05, transparent: true, opacity: 0.5, depthWrite: false }),
+      new THREE.PointsMaterial({ color: '#ffd9ae', size: 0.05, transparent: true, opacity: 0.3, depthWrite: false }),
     );
     this.dustP.frustumCulled = false;
     this.scene.add(this.dustP);
+  }
+  /** 구역의 공기: 먼지, 쏟아지는 0, 포자, 불티 */
+  air(zone, t) {
+    const [c, size, o, vx, vy] = LOOK[zone].air,
+      m = this.dustP.material,
+      A = this.dustP.geometry.attributes.position,
+      wrap = (v, w) => ((v % w) + w) % w;
+    m.color.set(c);
+    m.size = size;
+    m.opacity = o;
+    this.dustB.forEach(([x, y, z, v], i) => {
+      const px = wrap(x + t * vx * v - this.cx + Math.sin(t * 0.5 + i) * 0.4, 36) - 18,
+        py = wrap(y + t * vy * v - this.cy, 22) - 11;
+      A.setXYZ(i, px, py, z);
+    });
+    A.needsUpdate = true;
   }
   post() {
     const o: any = { type: THREE.HalfFloatType };
@@ -150,7 +167,7 @@ export class Renderer {
     this.qm.frustumCulled = false;
     this.qs.add(this.qm);
     this.mBright = M(
-      'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.);c+=min(texture2D(t,v+o*p).rgb,vec3(4.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(.75,1.5,l),1.);}',
+      'uniform sampler2D t;uniform vec2 p;void main(){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec2 o=vec2(float(i%2)*2.-1.,float(i/2)*2.-1.);c+=min(texture2D(t,v+o*p).rgb,vec3(4.));}c*=.25;float l=max(c.r,max(c.g,c.b));gl_FragColor=vec4(c*smoothstep(1.05,2.2,l),1.);}',
       { t: { value: null }, p: { value: new THREE.Vector2() } },
     );
     this.mBlur = M(
@@ -158,11 +175,11 @@ export class Renderer {
       { t: { value: null }, d: { value: new THREE.Vector2() } },
     );
     this.mOut = M(
-      `uniform sampler2D t,b,b2;uniform float T,rew,hurt,flash,low,tn;uniform vec3 tc;uniform vec2 res;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      `uniform sampler2D t,b,b2;uniform float T,rew,hurt,flash,low,tn;uniform vec3 tc,gt;uniform float gs,gc;uniform vec2 res;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 aces(vec3 x){x*=1.0;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 u=v;float ln=floor(u.y*res.y/3.);if(rew>0.){float bd=smoothstep(.06,0.,abs(fract(u.y*1.3+T*1.7)-.5)-.02)+smoothstep(.03,0.,abs(fract(u.y*.9-T*2.3)-.5));u.x+=rew*(bd*.02*(h(vec2(ln,floor(T*40.)))-.3)+(h(vec2(ln,floor(T*60.)))-.5)*.0018);}
-vec2 c=u-.5;float ca=.0011+rew*.0032+hurt*.006;vec3 o;o.r=texture2D(t,u+c*ca*2.).r;o.g=texture2D(t,u).g;o.b=texture2D(t,u-c*ca*2.).b;o+=texture2D(b,u).rgb*.55+texture2D(b2,u).rgb*.6;
-o*=1.-dot(c,c)*.85;o=aces(o);if(rew>0.){float g=dot(o,vec3(.3,.59,.11));o=mix(o,g*vec3(1.18,.92,.62),rew*.55);o+=rew*step(.9965,h(vec2(floor(u.x*res.x/14.),ln+floor(T*30.))))*.5;}
+vec2 c=u-.5;float ca=.0011+rew*.0032+hurt*.006;vec3 o;o.r=texture2D(t,u+c*ca*2.).r;o.g=texture2D(t,u).g;o.b=texture2D(t,u-c*ca*2.).b;o+=texture2D(b,u).rgb*.24+texture2D(b2,u).rgb*.13;
+o*=1.-dot(c,c)*.6;o*=gt;o=aces(o);{float g0=dot(o,vec3(.3,.59,.11));o=mix(vec3(g0),o,gs);o=clamp((o-.18)*gc+.18,0.,1.);}if(rew>0.){float g=dot(o,vec3(.3,.59,.11));o=mix(o,g*vec3(1.18,.92,.62),rew*.55);o+=rew*step(.9965,h(vec2(floor(u.x*res.x/14.),ln+floor(T*30.))))*.5;}
 o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(o,o*tc*1.7+tc*.05*smoothstep(.1,.7,length(c)),tn);o+=flash;o=pow(o,vec3(1./2.2));o*=.965+.035*sin(v.y*res.y*1.5708);o+=(h(v+fract(T))-.5)*.022;gl_FragColor=vec4(o,1.);}`,
       {
         t: { value: null },
@@ -175,6 +192,9 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
         low: { value: 0 },
         tn: { value: 0 },
         tc: { value: new THREE.Color() },
+        gt: { value: new THREE.Vector3(1, 1, 1) },
+        gs: { value: 1 },
+        gc: { value: 1 },
         res: { value: new THREE.Vector2() },
       },
     );
@@ -340,6 +360,52 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       case 'clearAir':
         this.burst(x, y, 22, ['#b6e06a', '#f2f7b8', '#fff'], 10, { g: 0, life: 0.4 });
         break;
+      case 'kick':
+        this.burst(x, y, 12, ['#ffcf5a', '#ff5a3c', '#fff'], 7, { up: 2, life: 0.3, hot: 1.5 });
+        break;
+      case 'rubble':
+        this.burst(x, y, 46, ['#cbb48a', '#8d8073', '#5a4632', '#fff4da'], 13, { up: 5, life: 1.1, size: 0.28 });
+        this.shake = 0.9;
+        break;
+      case 'parcel':
+        this.dekki.say('♥', 2.6);
+        this.ring(x, y, '#ffd98a', 4, 0.6);
+        this.burst(x, y, 30, ['#ff8adf', '#ffd98a', '#fff'], 7, { g: 2, up: 3, life: 1, hot: 1.4 });
+        break;
+      case 'stamp':
+        this.dekki.say('★', 2.4);
+        this.ring(x, y, '#ffcf5a', 5, 0.7);
+        this.burst(x, y, 40, ['#ffcf5a', '#fff', '#e2622b'], 10, { up: 4, life: 1, hot: 1.6 });
+        break;
+      case 'upgrade':
+      case 'travel':
+        this.ring(x, y, '#6dffb0', 4, 0.6);
+        this.burst(x, y, 30, ['#6dffb0', '#fff'], 8, { g: -3, life: 0.9, hot: 1.4 });
+        this.fxs.flash = 0.18;
+        break;
+      case 'miniStart':
+        this.dekki.say('!', 1.6);
+        this.shake = 0.6;
+        break;
+      case 'shut':
+        this.ring(x, y, '#ff5a3c', 3.4, 0.35);
+        break;
+      case 'miniDead':
+        this.shake = 1.2;
+        this.fxs.flash = 0.4;
+        for (let i = 0; i < 4; i++) this.ring(x, y, i % 2 ? '#fff' : '#ffb23c', 3 + i * 2, 0.4 + i * 0.15);
+        this.burst(x, y, 110, ['#ffb23c', '#fff', '#8c3a1c', '#6dffb0'], 18, { up: 5, life: 1.4, hot: 1.6, size: 0.22 });
+        this.dekki.say('♪', 4);
+        break;
+      case 'cancelOut':
+        this.ring(x, y, '#fff', 5, 0.4);
+        break;
+      case 'heard':
+        this.dekki.say('♥', 3);
+        break;
+      case 'heal':
+        this.dekki.say('♪', 1.6);
+        break;
       case 'land':
         if (ev.v > 9) this.burst(p.x, p.y, 7, ['#e8dcc0', '#cbb48a'], 4, { up: 1, life: 0.35 });
         break;
@@ -348,8 +414,8 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
         this.shake = Math.max(this.shake, 0.12);
         break;
       case 'crate':
-        this.burst(x, y, 20, cr, 8, { up: 3 });
-        this.shake = Math.max(this.shake, 0.1);
+        this.burst(x, y, 14 + Math.min(22, ev.n * 3), ev.n > 4 ? [...cr, '#ffcf5a', '#fff'] : cr, 8 + Math.min(6, ev.n * 0.6), { up: 3 });
+        this.shake = Math.max(this.shake, 0.1 + Math.min(0.2, ev.n * 0.02));
         break;
       case 'reel':
         if (ev.n > 1) this.burst(x, y, ev.n * 2, ['#ffdf8a', '#ff8a3c'], 5, { up: 4, hot: 1.6 });
@@ -527,16 +593,50 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     g.putImageData(d, 0, 0);
     return c.toDataURL('image/jpeg', 0.86);
   }
+  /** 도감에 실을 중간보스의 자세 */
+  miniDoll(k, room) {
+    const e: any = {
+      type: 'mini',
+      k,
+      room,
+      x: 0,
+      y: 0,
+      x1: -room.x - 6,
+      x2: -room.x + 6,
+      f: -room.y,
+      id: 'portrait',
+      on: false,
+      dead: false,
+      flash: 0,
+      stun: 0,
+      mode: 'idle',
+      mt: 0,
+      globs: [],
+      copies: [],
+      waves: [],
+    };
+    MINIS[k].init(e, -6, 6, 0);
+    if (k === 'grip') e.y = 8.3;
+    if (k === 'dub') e.y = 0;
+    if (k === 'tension') Object.assign(e, { a: { ...e.a, x: -1.7, y: 1.25 }, b: { ...e.b, x: 1.7, y: 1.6 } });
+    if (k === 'stereo') Object.assign(e, { l: { x: -1.1, y: 0 }, r: { x: 1.1, y: 0.4 } });
+    if (k === 'keeper') Object.assign(e, { x: 0, heart: 1 });
+    return e;
+  }
   portrait(type) {
     this.pc ??= {};
     if (this.pc[type]) return this.pc[type];
     const S = this.sim,
-      PZ = ZONES[ENEMIES[type]?.zone || 'core'].palette,
-      boss = type === 'boss',
-      room = S.W.list.find(q => q.zone === (ENEMIES[type]?.zone || 'core') && !q.gray),
-      e: any = boss
-        ? { ...S.boss, x: 0, y: 0, on: true, dead: false, mode: 'idle', k: 0, flash: 0, beam: null, waves: [], bombs: [], phase: 0 }
-        : { type, x: 0, y: 0, id: 'portrait', room };
+      mini = MINIS[type],
+      zn = mini?.zone ?? ENEMIES[type]?.zone ?? 'core',
+      PZ = ZONES[zn].palette,
+      boss = type === 'boss' || !!mini,
+      room = S.W.list.find(q => q.zone === zn && !q.gray),
+      e: any = mini
+        ? this.miniDoll(type, room)
+        : boss
+          ? { ...S.boss, x: 0, y: 0, on: true, dead: false, mode: 'idle', k: 0, flash: 0, beam: null, waves: [], bombs: [], phase: 0 }
+          : { type, x: 0, y: 0, id: 'portrait', room };
     if (!boss) {
       S.initEnt(e, room);
       e.dir = 1;
@@ -669,6 +769,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     this.sun.intensity = Z.sun;
     this.hemi.intensity = Z.hemi;
     this.space.position.set(X * 0.94, Y * 0.92 + 1, -20);
+    this.space.userData.show(r.zone);
     this.sun.target.position.set(X, Y, 0);
     this.sun.position.set(X - 9, Y + 15, 19);
     cam.position.set(X, Y + 1, d * 1.35);
@@ -705,7 +806,6 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
         [this.hemi.color, Z.amb],
         [this.hemi.groundColor, Z.gnd],
         [this.sun.color, Z.key],
-        [this.dustP.material.color, Z.acc],
       ])
         c.lerp(C1.set(h), k);
       this.sun.intensity += (Z.sun - this.sun.intensity) * k;
@@ -718,8 +818,10 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     // 카메라
     const zt = o.title
         ? 0.62
-        : S.inBossFight
-          ? 1.36
+        : S.fighting
+          ? S.mini?.k === 'grip'
+            ? 1.16
+            : 1.34
           : r.gravity < 1
             ? 1.3
             : r.id === 'arena'
@@ -738,11 +840,28 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       hw = hh * this.asp;
     const cla = (v, a, b) => (a > b ? (a + b) / 2 : Math.min(b, Math.max(a, v)));
     // 세로 화면에서는 카메라가 멀어지므로 안개도 함께 물린다
-    this.scene.fog.near = D + 4;
-    this.scene.fog.far = D + 52;
+    this.scene.fog.near = D + 9;
+    this.scene.fog.far = D + 78;
     this.look = (this.look || 0) + (p.face * 1.7 + p.vx * 0.09 - (this.look || 0)) * Math.min(1, dt * 2.2);
     let tx = cla(x + this.look, r.x + hw - 0.2, r.x + r.W - hw + 0.2),
       ty = cla(y + 1.7 + (p.vy < -14 ? -1.6 : 0), r.y + hh - 0.4, r.y + r.H - hh + 0.4);
+    // 닿지 않는 소포가 화면 밖 가까이에 있으면 시선을 그쪽으로 조금 끌어 준다. 보여야 나중에 돌아온다
+    const box = S.fighting
+      ? null
+      : r.ents.find(e => e.type === 'parcel' && !S.got(e.id) && Math.abs(e.x - x) < hw + 1 && Math.abs(e.y - y) < 14);
+    let peek = 0;
+    if (box) {
+      const reach = hh - 1.7,
+        lim = hh * 0.6;
+      if (box.y - ty > reach) peek = Math.min(box.y - reach, y + lim) - ty;
+      else if (ty - box.y > reach) peek = Math.max(box.y + reach, y - lim) - ty;
+      if (box !== this.eyed && Math.abs(peek - (this.peek ?? 0)) < 0.4 && p.ground) {
+        this.eyed = box;
+        this.dekki.say('?', 2);
+      }
+    }
+    this.peek = (this.peek ?? 0) + (peek - (this.peek ?? 0)) * Math.min(1, dt * 1.8);
+    ty += this.peek;
     if (o.title) {
       tx = x + hw * (this.asp > 1 ? -0.36 : 0);
       ty = y + (this.asp > 1 ? 2 : -0.2);
@@ -766,9 +885,10 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     this.sun.target.position.set(this.cx, this.cy, 0);
     this.sun.position.set(this.cx - 9, this.cy + 15, 19);
     this.space.position.set(this.cx * 0.94, this.cy * 0.92 + 1, -20);
-    this.space.userData.planet.rotation.y = t * 0.02;
+    this.space.userData.show(r.zone);
+    this.space.userData.up(t);
+    this.air(r.zone, t);
     this.dustP.position.set(this.cx, this.cy, 0);
-    this.dustP.rotation.z = Math.sin(t * 0.05) * 0.1;
     // 보이는 방만
     const vis = q => q.x < this.cx + hw + 5 && q.x + q.W > this.cx - hw - 5 && q.y < this.cy + hh + 4 && q.y + q.H > this.cy - hh - 4;
     if (!o.title || !this.first) {
@@ -898,6 +1018,13 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     u.t.value = this.rt.texture;
     u.b.value = this.b1.texture;
     u.b2.value = this.b3.texture;
+    {
+      const L = LOOK[r.zone],
+        k = Math.min(1, dt * 3);
+      u.gt.value.lerp(this.v.set(...L.tint), k);
+      u.gs.value += (L.sat - u.gs.value) * k;
+      u.gc.value += (L.con - u.gc.value) * k;
+    }
     u.T.value = t % 100;
     u.rew.value = f.rew;
     u.hurt.value = Math.min(1, f.hurt);

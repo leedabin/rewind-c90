@@ -67,8 +67,9 @@ export function glowSprite(c, s, o = 0.7) {
   halo ??= tex(
     canvas(128, 128, g => {
       const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-      r.addColorStop(0, 'rgba(255,255,255,1)');
-      r.addColorStop(0.3, 'rgba(255,255,255,.35)');
+      r.addColorStop(0, 'rgba(255,255,255,.55)');
+      r.addColorStop(0.22, 'rgba(255,255,255,.2)');
+      r.addColorStop(0.6, 'rgba(255,255,255,.04)');
       r.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = r;
       g.fillRect(0, 0, 128, 128);

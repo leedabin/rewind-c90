@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { SONGS } from '../items/songs.ts';
 import { G } from './glyph.ts';
+import { PARCELS } from '../story/parcels.ts';
 import { SongLooks } from './looks.ts';
-import { Builder, MAT, mesh, tex } from './kit.ts';
+import { Builder, MAT, canvas, mesh, tex } from './kit.ts';
 import { B, addMat, deckReel, glowSprite, grp, holoTex } from './parts.ts';
 
 export class Dekki {
@@ -162,6 +163,43 @@ export class Dekki {
     this.holo.renderOrder = 9;
     this.holoC = {};
     this.g.add(this.holo);
+    // 말풍선: 말 대신 기분 하나
+    this.bub = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.82, 0.82),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthTest: false }),
+    );
+    this.bub.position.set(0.62, 2.0, 0.5);
+    this.bub.renderOrder = 9;
+    this.bubC = {};
+    this.bubT = 0;
+    this.g.add(this.bub);
+    // 소포를 부칠 때마다 가슴과 머리에 붙는 스티커
+    const spots = [
+      [-0.24, 0.815, 0.2],
+      [0.24, 0.815, 0.2],
+      [-0.24, 0.455, 0.225],
+      [0.24, 0.455, 0.225],
+      [-0.1, 0.815, 0.2],
+      [0.1, 0.815, 0.2],
+    ];
+    this.stick = PARCELS.map((q, i) => {
+      const b = B(),
+        onHead = i >= 6,
+        [x, y, z] = onHead
+          ? [
+              [-0.25, 0.19, 0.225],
+              [0.25, 0.19, 0.225],
+              [-0.25, -0.18, 0.225],
+              [0.25, -0.18, 0.225],
+            ][i - 6]
+          : spots[i];
+      b.cyl(x, y, z, 0.052, 0.012, 'z', '#fff4da', 14).cyl(x, y, z + 0.006, 0.04, 0.012, 'z', q.col, i % 2 ? 5 : 14);
+      const m = mesh(b, MAT.lit, false);
+      m.visible = false;
+      (onHead ? this.head : this.body).add(m);
+      return m;
+    });
+    this.idleT = 0;
     this.looks = new SongLooks(this.body, this.g, this.legs, this.head);
     scene.add(this.looks.world);
     this.cBrown = new THREE.Color('#6b3018');
@@ -173,6 +211,31 @@ export class Dekki {
     this.sq = 0;
     this.blink = 0;
     this.rt = 0;
+  }
+  /** 머리 위에 기분을 띄운다 */
+  say(c: string, sec = 2) {
+    this.bubC[c] ??= tex(
+      canvas(96, 96, g => {
+        g.fillStyle = '#fff4da';
+        g.strokeStyle = '#2a1a17';
+        g.lineWidth = 5;
+        g.beginPath();
+        g.roundRect(8, 6, 80, 66, 24);
+        g.moveTo(24, 70);
+        g.lineTo(18, 90);
+        g.lineTo(42, 71);
+        g.fill();
+        g.stroke();
+        g.fillStyle = { '♥': '#e2433a', '!': '#e2622b', '★': '#e7a01c', z: '#5d6fa8' }[c] ?? '#1f9f97';
+        g.font = '700 46px Galmuri11, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(c, 48, 41);
+      }),
+    );
+    this.bub.material.map = this.bubC[c];
+    this.bub.material.needsUpdate = true;
+    this.bubT = sec;
   }
   face(e) {
     if (this.expr === e) return;
@@ -276,6 +339,22 @@ export class Dekki {
     g.rotation.z = hk ? hang : dash ? -p.dashDir * 0.35 : -p.vx * 0.012 - (st === 'dying' ? p.face * 0.9 : 0);
     // 매달리면 목을 축으로 몸이 기운다
     if (hk) g.position.set(x + Math.sin(hang) * 0.95, y + 0.95 - Math.cos(hang) * 0.95, 0);
+    // 가만두면 혼자 논다: 두리번거리고, 콧노래를 부르고, 존다
+    const still = p.ground && Math.abs(p.vx) < 0.3 && !spin && !dash && !rew && st === 'play' && !(p.sit > 0);
+    this.idleT = still ? this.idleT + dt : 0;
+    const it = this.idleT,
+      sit = Math.min(1, Math.max(0, ((p.sit ?? 0) - 0.75) * 4));
+    this.sitK = (this.sitK ?? 0) + (sit - (this.sitK ?? 0)) * Math.min(1, dt * 10);
+    if (it > 6 && it - dt <= 6) this.say('♪', 2.6);
+    if (it > 16 && it % 5 < dt) this.say('z', 2.4);
+    this.bubT -= dt;
+    this.bub.material.opacity += ((this.bubT > 0 ? 1 : 0) - this.bub.material.opacity) * Math.min(1, dt * 12);
+    this.bub.visible = this.bub.material.opacity > 0.03;
+    this.bub.rotation.z = -g.rotation.z;
+    this.bub.scale.setScalar(0.7 + 0.3 * this.bub.material.opacity + Math.sin(t * 5) * 0.02);
+    this.bub.position.set(0.62 * p.face, 2 + Math.sin(t * 3) * 0.04 - this.sitK * 0.2, 0.5);
+    this.stick.forEach((m, i) => (m.visible = !!sim.save.sent[i]));
+    this.body.position.y = -0.24 * this.sitK;
     this.legs.forEach((l, i) => {
       l.rotation.x = air ? (i ? -0.7 : 0.5) * (vy > 0 ? 1 : 0.5) : (i ? s : -s) * 1.05 * sw;
       l.position.y = 0.315 + (p.ground ? Math.max(0, (i ? -1 : 1) * Math.cos(this.ph)) * 0.09 * sw : 0.05);
@@ -296,7 +375,23 @@ export class Dekki {
     this.head.position.y = 1.08 + (p.ground ? Math.abs(Math.cos(this.ph)) * 0.045 * sw : 0) + Math.sin(t * 2.4) * 0.012;
     this.head.rotation.x = -vy * 0.22;
     this.head.rotation.y = -0.18 * p.face + (spin ? Math.sin(sk * Math.PI) * 0.5 * p.face : 0);
-    this.rt += dt * (rew ? -22 : spin ? 26 : 1.5 + run * 9);
+    this.head.rotation.z = 0;
+    if (it > 2.5 && it < 6) this.head.rotation.y += Math.sin((it - 2.5) * 1.8) * 0.75;
+    else if (it >= 6 && it < 16) this.head.rotation.z = Math.sin(t * 5) * 0.14;
+    else if (it >= 16) this.head.rotation.x += 0.28 + Math.sin(t * 1.4) * 0.07;
+    if (this.sitK > 0.01) {
+      // 앉아서 두 손으로 가슴을 감싸고 귀를 기울인다
+      const k = this.sitK;
+      this.legs.forEach((l, i) => {
+        l.rotation.x = -1.35 * k;
+        l.position.y = 0.34;
+        l.rotation.z = (i ? 1 : -1) * 0.12 * k;
+      });
+      this.arms.forEach((a, i) => a.rotation.set(-1.15 * k, 0, (i ? -1 : 1) * 0.55 * k));
+      this.head.rotation.x += 0.3 * k;
+      this.head.rotation.z = Math.sin(t * 1.6) * 0.07 * k;
+    } else this.legs.forEach(l => (l.rotation.z = 0));
+    this.rt += dt * (this.sitK > 0.5 ? 4 : rew ? -22 : spin ? 26 : 1.5 + run * 9);
     this.reels.forEach(r => (r.rotation.z = -this.rt));
     this.blink -= dt;
     if (this.blink < -0.12) this.blink = 1.6 + Math.random() * 3;
@@ -309,13 +404,15 @@ export class Dekki {
             ? 'hurt'
             : dash
               ? 'dash'
-              : st === 'cut' || sim.dropReady
+              : st === 'cut' || sim.dropReady || this.sitK > 0.5 || (it >= 6 && it < 16)
                 ? 'happy'
-                : air
-                  ? 'air'
-                  : this.blink < 0
-                    ? 'blink'
-                    : 'idle',
+                : it >= 16
+                  ? 'blink'
+                  : air
+                    ? 'air'
+                    : this.blink < 0
+                      ? 'blink'
+                      : 'idle',
     );
     if (p.inv <= 0) this.hurtF = false;
     g.visible = st !== 'dead' && !(p.inv > 0 && st === 'play' && this.hurtF && Math.sin(t * 50) > 0.2);
