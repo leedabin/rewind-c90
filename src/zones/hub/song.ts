@@ -2,7 +2,7 @@ import type { SongScore } from '../../engine/types.ts';
 
 /** 릴 샤프트: 태엽으로 도는 왈츠. 오르골과 낡은 오르간, 톱니가 박자를 센다. 거대한 릴이 도는 것과 같은 세 박자다 */
 export const song: SongScore = {
-  bpm: 112,
+  bpm: 150,
   steps: 12,
   room: 0.45,
   ch: {
@@ -32,24 +32,30 @@ export const song: SongScore = {
     a2: 'D5/2 E5/2 F5/4 A5/4 Bb5/2 A5/2 G5/4 D6/4 C#6/4 A5/4 E5/4 F5/8 A5/4 D6/4 Bb5/4 F5/4 G5/2 A5/2 Bb5/4 G5/4 E5/2 F5/2 G5/4 C#5/4 D5/12',
     b: 'A4/4 D5/4 E5/4 F5/8 A5/4 G5/4 E5/4 C5/4 D5/8 A4/4 D5/4 F5/4 G5/4 A5/8 C6/4 A5/4 G5/4 E5/4 D5/12',
   },
+  mel2: {
+    a: 'F4/12 G4/8 Bb4/4 C#5/4 A4/4 G4/4 A4/8 F4/4 Bb4/8 D5/4 D5/8 G4/4 C#5/4 Bb4/4 A4/4 F4/12',
+    b: 'D5/8 A4/4 C5/12 E5/8 G4/4 F5/8 D5/4 Bb4/8 D5/4 C5/8 A4/4 C#5/8 A4/4 F4/12',
+  },
   lead: [
-    { inst: 'musicbox', p: '', g: 0.2, wet: 0.4 },
-    { inst: 'organ', p: '', g: 0.03, oct: -1, wet: 0.3 },
+    { inst: 'musicbox', p: '', g: 0.18, wet: 0.4 },
+    { inst: 'hero', p: '', g: 0.05, wet: 0.25, pan: -0.2 },
+    { inst: 'marimba', p: '', g: 0.12, counter: 1, pan: 0.4, wet: 0.3 },
   ],
   parts: {
     organ: { inst: 'organ', p: '....x...x...', g: 0.055, wet: 0.25, pan: -0.25 },
-    bass: { inst: 'tuba', p: 'r---........|r---........|f---........|r---....l...', g: 0.42 },
+    bass: { inst: 'tuba', p: 'r...o...f...|r...o...f...|r...o...f...|r...o...f.l.', g: 0.42 },
     box: { inst: 'musicbox', p: '4.5.6.5.4.3.|6.5.4.3.4.5.', g: 0.07, oct: 1, pan: 0.35, wet: 0.4, calm: 1 },
     tick: { inst: 'ratchet', p: 'x.,.x.,.x.,.', g: 0.1, pan: 0.5, calm: 1 },
-    kick: { inst: 'thud', p: 'x...........', g: 0.4 },
+    kick: { inst: 'kick', p: 'x.......x...|x.........x.', g: 0.42 },
+    snare: { inst: 'rim', p: '....x...x...|....x...x.,.', g: 0.16 },
     chain: { inst: 'chain', p: '............|............|............|........x.x.', g: 0.08, pan: -0.6, wet: 0.4 },
   },
   form: [
-    { c: 'a', off: ['bass', 'kick'] },
+    { c: 'a', once: 1, off: ['bass', 'kick', 'snare'] },
     { c: 'a', m: 'a' },
-    { c: 'a', m: 'a2' },
-    { c: 'b', m: 'b', off: ['box'] },
-    { c: 'a', m: 'a', off: ['organ'] },
+    { c: 'a', m: 'a2', fill: 1 },
     { c: 'b', m: 'b' },
+    { c: 'a', m: 'a', off: ['organ'], up: 3 },
+    { c: 'b', m: 'b', fill: 1 },
   ],
 };

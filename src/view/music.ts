@@ -127,6 +127,17 @@ function instruments(ctx: BaseAudioContext, noise: AudioBuffer) {
     chip: (t, m, l, g, o) => saws(t, m, l * 0.75, g, o, { a: 0.003, rel: 0.06, cut: 5200, cut2: 1700, q: 2, det: [0], type: 'square' }),
     digi: (t, m, l, g, o) => saws(t, m + 12, l * 0.5, g, o, { a: 0.002, rel: 0.09, cut: 4300, cut2: 900, q: 5, det: [0], type: 'square' }),
     saw: (t, m, l, g, o) => saws(t, m, l * 0.85, g, o, { a: 0.006, rel: 0.1, cut: 4600, cut2: 2400, q: 1.5, det: [-9, 0, 9] }),
+    /** 주선율: 두툼한 톱니와 네모파에, 길게 끌면 떨림이 붙는다 */
+    hero: (t, m, l, g, o) => {
+      const e = env(t, g, 0.008, l * 0.88, 0.08, true),
+        f = filt('lowpass', 5200, 1.2, e.n),
+        n = osc('sawtooth', hz(m), t, e.end, f, -6),
+        q = osc('square', hz(m), t, e.end, f, 6);
+      f.frequency.setValueAtTime(5200, t);
+      f.frequency.exponentialRampToValueAtTime(2600, t + Math.max(0.06, l));
+      if (l > 0.28) for (const w of [n, q]) lfo(5.6, hz(m) * 0.008, t, e.end, w.frequency, 0.3);
+      e.n.connect(o);
+    },
     brass: (t, m, l, g, o) => saws(t, m, l * 0.85, g, o, { a: 0.045, rel: 0.14, cut: 2600, cut2: 1300, q: 1.2, det: [-6, 6, 1200] }),
     organ: (t, m, l, g, o) => {
       const e = env(t, g, 0.02, l * 0.85, 0.09, true);
@@ -246,6 +257,10 @@ function instruments(ctx: BaseAudioContext, noise: AudioBuffer) {
       for (const d of [0, 0.011, 0.024]) hiss(t + d, 1500, 'bandpass', 1.4, g * 0.8, d ? 0.16 : 0.03, o);
     },
     hat: (t, g, o, open) => hiss(t, 8200, 'highpass', 1, g, open ? 0.26 : 0.045, o),
+    crash: (t, g, o) => {
+      hiss(t, 5200, 'highpass', 0.6, g, 0.9, o);
+      hiss(t, 9000, 'bandpass', 1.2, g * 0.8, 0.5, o);
+    },
     rim: (t, g, o) => {
       drop(t, 820, 800, 0.02, g, 0.035, o, 'triangle');
       hiss(t, 1800, 'bandpass', 3, g * 0.6, 0.03, o);
@@ -281,6 +296,9 @@ interface Track {
   out: GainNode;
   layers: Layer[];
   mel: Record<string, Note[]>;
+  mel2: Record<string, Note[]>;
+  /** 도입부의 길이(칸). 되풀이할 때는 건너뛴다 */
+  head: number;
   steps: number;
   total: number;
   /** 마디 → 그 마디가 속한 도막 */
@@ -362,6 +380,8 @@ export function createMusic(ctx: BaseAudioContext, speaker: AudioNode, noise: Au
       steps,
       layers: [...Object.entries(s.parts).map(([n, p]) => layer(n, p, false)), ...s.lead.map(p => layer('lead', p, true))],
       mel: Object.fromEntries(Object.entries(s.mel).map(([k, m]) => [k, readMel(m).notes])),
+      mel2: Object.fromEntries(Object.entries(s.mel2 ?? {}).map(([k, m]) => [k, readMel(m).notes])),
+      head: s.form.reduce((a, f) => a + (f.once ? s.ch[f.c].length : 0), 0) * steps,
       total: s.form.reduce((a, f) => a + s.ch[f.c].length, 0) * steps,
       at: s.form.flatMap(f => s.ch[f.c].map((_, bar) => ({ f, bar }))),
     };
@@ -381,15 +401,17 @@ export function createMusic(ctx: BaseAudioContext, speaker: AudioNode, noise: Au
     echo.delayTime.setTargetAtTime(Math.min(1.4, 45 / track.s.bpm), t, 0.05); // 점8분음표
   }
   function step(t0: number) {
-    const { s, steps, layers, mel, at } = track!,
+    const { s, steps, layers, mel, mel2, at, head, total } = track!,
       sec = 15 / s.bpm,
-      pos = si % track!.total,
+      pos = si < total ? si : head + ((si - head) % (total - head)),
       bar = Math.floor(pos / steps),
       st = pos % steps,
       { f, bar: fb0 } = at[bar],
-      c = s.ch[f.c][fb0],
-      after = at[(bar + 1) % at.length],
-      cn = s.ch[after.f.c][after.bar],
+      up0 = f.up ?? 0,
+      c = s.ch[f.c][fb0].map(q => q + up0),
+      after = at[bar + 1] ?? at[head / steps],
+      cn = s.ch[after.f.c][after.bar].map(q => q + (after.f.up ?? 0)),
+      last = fb0 === s.ch[f.c].length - 1,
       up = c.slice(1),
       t = t0 + (st % 2 ? sec * (s.swing ?? 0) : 0),
       tone = (i: number) => up[i % up.length] + 12 * Math.floor(i / up.length),
@@ -402,7 +424,17 @@ export function createMusic(ctx: BaseAudioContext, speaker: AudioNode, noise: Au
       if (L.lead) {
         if (!f.m) continue;
         const want = fb0 * steps + st - (part.lag ?? 0);
-        for (const n of mel[f.m]) if (n.at === want) inst.tuned[part.inst](t, n.n + oct, n.len * sec, g, L.bus);
+        for (const n of (part.counter ? mel2[f.m] : mel[f.m]) ?? []) {
+          if (n.at !== want) continue;
+          let m = n.n + up0;
+          if (part.harm) {
+            // 선율보다 3도 넘게 낮은 화음 음 가운데 가장 가까운 것
+            let k = m - 3;
+            while (k > m - 12 && !up.some(q => (k - q + 120) % 12 === 0)) k--;
+            m = k;
+          }
+          inst.tuned[part.inst](t, m + oct + (part.det ?? 0) / 100, n.len * sec, g, L.bus);
+        }
         continue;
       }
       const bars = L.bars,
@@ -426,6 +458,8 @@ export function createMusic(ctx: BaseAudioContext, speaker: AudioNode, noise: Au
       if (!ch || ch === '.' || ch === '-') continue;
       let n = 1;
       while (p[st + n] === '-') n++;
+      // 북이 몰아치는 마지막 박에는 원래 무늬를 쉰다
+      if (f.fill && last && st >= steps - 4 && inst.drums[part.inst] && part.inst !== 'hat') continue;
       if (inst.drums[part.inst]) inst.drums[part.inst](t, ch === ',' ? g * 0.32 : g, L.bus, ch === 'o');
       else if (inst.bass[part.inst]) {
         const r = c[0],
@@ -433,6 +467,13 @@ export function createMusic(ctx: BaseAudioContext, speaker: AudioNode, noise: Au
         inst.bass[part.inst](t, m + oct, Math.max(n, 1.3) * sec, g, L.bus);
       } else if (ch === 'x') for (const m of up) inst.tuned[part.inst](t, m + oct, n * sec, g, L.bus);
       else inst.tuned[part.inst](t, tone(Number(ch)) + oct, n * sec, g, L.bus);
+    }
+    if (!calm && s.parts.snare) {
+      if (f.fill && last && st >= steps - 4) {
+        inst.drums.snare(t, 0.2 + (st - steps + 4) * 0.05, track!.out);
+        if (st % 2 === 0) inst.drums.tom(t, 0.3, track!.out);
+      }
+      if (st === 0 && fb0 === 0 && !f.off?.includes('snare')) inst.drums.crash(t, 0.1, track!.out);
     }
     extra(t, st, c, up, sec, steps);
   }

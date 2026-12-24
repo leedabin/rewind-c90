@@ -60,7 +60,7 @@ const end: SongScore = {
 };
 /** 중간보스: 쉴 틈 없이 몰아친다. 박자가 또렷해서 공격의 간격을 세기 좋다 */
 const mini: SongScore = {
-  bpm: 150,
+  bpm: 166,
   room: 0.25,
   ch: {
     a: [
@@ -81,8 +81,9 @@ const mini: SongScore = {
     b: 'B4/4 E5/4 F#5/4 A5/4 B5/8 G5/4 E5/4 C6/4 B5/4 G5/4 E5/4 D#5/4 F#5/4 B5/8',
   },
   lead: [
-    { inst: 'saw', p: '', g: 0.095, echo: 0.2 },
-    { inst: 'chip', p: '', g: 0.035, oct: 1, pan: 0.3 },
+    { inst: 'hero', p: '', g: 0.1 },
+    { inst: 'chip', p: '', g: 0.035, lag: 2, det: 8, pan: 0.5 },
+    { inst: 'brass', p: '', g: 0.045, harm: 1, pan: -0.4 },
   ],
   parts: {
     bass: { inst: 'acid', p: 'rrorrrorrrorrfol', g: 0.22 },
@@ -92,15 +93,16 @@ const mini: SongScore = {
     stab: { inst: 'brass', p: 'x..x............|......x..x......', g: 0.035, pan: -0.3 },
   },
   form: [
-    { c: 'a', off: ['stab'] },
+    { c: 'a', once: 1, off: ['stab', 'snare'], fill: 1 },
     { c: 'a', m: 'a' },
-    { c: 'a', m: 'a' },
+    { c: 'a', m: 'a', fill: 1 },
     { c: 'b', m: 'b' },
+    { c: 'b', m: 'b', up: 2, fill: 1 },
   ],
 };
 /** NULL: 자장가의 첫 네 음에서 음이 하나씩 지워진 채 나온다 */
 const boss: SongScore = {
-  bpm: 160,
+  bpm: 172,
   room: 0.4,
   ch: {
     a: [
@@ -121,7 +123,7 @@ const boss: SongScore = {
     b: 'B4/4 E5/4 r/4 G5/4 Bb4/4 r/4 F5/4 r/4 r/4 D5/4 r/8 B4/2 r/14',
   },
   lead: [
-    { inst: 'saw', p: '', g: 0.12, wet: 0.3 },
+    { inst: 'hero', p: '', g: 0.12, wet: 0.2 },
     { inst: 'brass', p: '', g: 0.075, oct: -1 },
   ],
   parts: {
@@ -133,11 +135,11 @@ const boss: SongScore = {
     choir: { inst: 'choir', p: '-', g: 0.035, wet: 0.6 },
   },
   form: [
-    { c: 'a', off: ['choir'] },
+    { c: 'a', once: 1, off: ['choir'], fill: 1 },
     { c: 'a', m: 'a' },
-    { c: 'a', m: 'a' },
+    { c: 'a', m: 'a', fill: 1 },
     { c: 'b', m: 'b', off: ['kick', 'hat'] },
-    { c: 'b', m: 'b' },
+    { c: 'b', m: 'b', fill: 1 },
   ],
 };
 export const STORY_SONGS: Record<string, SongScore> = { menu, end, mini, boss };
