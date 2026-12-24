@@ -17,7 +17,7 @@ const build = (o: any) => {
       cs = ['#c9502a', '#d99a2e', '#1f8a83', '#8c3a2b', '#b7a27a'];
     for (let i = 0; i < n; i++) {
       const ox = (R() - 0.5) * 0.8,
-        c = cs[(R() * 5) | 0],
+        c = col(cs[(R() * 5) | 0], '#2a1712', 0.42), // 배경이다. 밟을 수 있는 것보다 어두워야 헷갈리지 않는다
         yy = y + i * 2.35;
       if (o.S(Math.floor(x + 2), Math.floor(yy + 2.5))) break;
       lit.box(x + 2.4 + ox, yy + 1.15, -3.2, 4.7, 2.3, 1.9, c, 0.08);
