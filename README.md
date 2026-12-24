@@ -25,6 +25,7 @@ http://localhost:5173/?room=hull&at=5,3&abil=rew,dash,dbl&songs=echo,up&mods=all
 | `npm run world` | 방마다 실제로 지나갈 수 있는지, 처음부터 끝까지 진행되는지, 갇히는 곳이 없는지 | 지형이나 문을 바꿨을 때. 바뀐 방만 다시 계산 |
 | `npm run world -- dock shaft` | 방 하나의 문과 물건 사이에 필요한 능력 | 방을 만드는 중 |
 | `npm run room -- dock` | 방 모양을 글자로 출력 | 방을 만드는 중 |
+| `npm run minis` | 중간보스를 모르는 봇은 지고 아는 봇은 이기는지 | 중간보스를 고쳤을 때 |
 | `npm run build` | 타입 검사와 배포용 빌드 | 공유 전 |
 
 ## 구조
@@ -34,10 +35,11 @@ src/
   engine/     물리, 규칙, 저장. 화면을 모른다
   world/      map.ts 한 파일에 방 45개의 자리와 문. build.ts가 타일로 만든다
   zones/      구역마다 폴더 하나
-    dock/     index.ts(이름, 색, 곡) rooms.ts(방) stage.ts(무대) enemies/(적의 규칙과 모델)
+    dock/     index.ts(이름, 색) song.ts(악보) rooms.ts(방) stage.ts(무대) enemies/(적의 규칙과 모델)
+    minis/    중간보스의 규칙과 모델
   abilities/  능력
-  items/      믹스테이프 곡, 메뉴 장치
-  story/      녹음, 스토리보드
+  items/      믹스테이프 곡, 메뉴 장치, 정비
+  story/      녹음, 스토리보드, 소포, 일지, 가슴속 목소리, 테마곡
   view/       렌더링, 모델, 소리
   app/        입력, HUD, 메뉴, 지도
 tools/        자동 풀이와 세계 검사
