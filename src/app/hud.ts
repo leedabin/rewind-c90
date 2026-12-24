@@ -34,7 +34,7 @@ export function drawHud() {
   $('#tape').classList.toggle('low', p.tape < 14);
   $('#reels').textContent = String(s.reels);
   width('#hdrop', s.bank / sim.reelsPerCell);
-  for (const a of ['rew', 'dash', 'dbl'] as const) $('#ab-' + a).hidden = !sim.abil[a];
+  for (const a of ['rew', 'dash', 'dbl', 'wire'] as const) $('#ab-' + a).hidden = !sim.abil[a];
 
   // 녹음 레벨. 타이틀곡이 있으면 가득 찼을 때 터뜨릴 버튼이 켜진다
   const k = sim.drop?.k ?? sim.title,

@@ -31,6 +31,21 @@ export const K = {
   stomp: 14,
   stompHi: 20,
   conv: 4.2,
+  /** 목도리 와이어: 닿는 거리, 감긴 길이의 범위, 흔들림 */
+  hookR: 4.6,
+  ropeMin: 1.6,
+  ropeMax: 4,
+  ropeMid: 2.8,
+  ropeV: 9,
+  swingG: 48,
+  swingPush: 17,
+  swingMax: 15,
+  swingArc: 1.9,
+  flingUp: 12.5,
+  flingMax: 21,
+  /** 물줄기에 젖어 있는 시간과, 한 번 휘둘러 털어 내는 양 */
+  wet: 2.6,
+  shake: 1.7,
   /** 되감기: 목도리 3초 + 여유. 1배속으로 시작해 1.7배속까지, 세계는 (배속/rewWorld)로 느려진다. */
   hist: 192,
   rewSlow: 1,

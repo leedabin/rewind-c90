@@ -44,6 +44,46 @@ export function initWorldMats() {
         blending: THREE.AdditiveBlending,
       });
     })(),
+    // 떨어지는 물과 고인 물
+    fall: new THREE.MeshBasicMaterial({
+      map: tex(
+        canvas(64, 256, (g, w, h) => {
+          const r = rng(9);
+          g.fillStyle = 'rgba(150,225,205,.4)';
+          g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 70; i++) {
+            g.fillStyle = `rgba(235,255,248,${0.2 + r() * 0.6})`;
+            g.fillRect((r() * w) | 0, (r() * h) | 0, 1 + r() * 3, 20 + r() * 70);
+          }
+        }),
+        { rep: 1 },
+      ),
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      opacity: 0.8,
+    }),
+    water: new THREE.MeshStandardMaterial({
+      color: '#5fae92',
+      emissive: '#0f3a30',
+      transparent: true,
+      opacity: 0.8,
+      roughness: 0.12,
+      metalness: 0.35,
+      side: THREE.DoubleSide,
+      map: tex(
+        canvas(256, 64, (g, w, h) => {
+          const r = rng(3);
+          g.fillStyle = '#8fc9b4';
+          g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 60; i++) {
+            g.fillStyle = r() > 0.5 ? 'rgba(240,255,250,.55)' : 'rgba(20,70,60,.35)';
+            g.fillRect(r() * w, r() * h, 20 + r() * 60, 1 + r() * 2);
+          }
+        }),
+        { rep: 1 },
+      ),
+    }),
     conv: (() => {
       const c = canvas(128, 32, g => {
           g.fillStyle = '#2b2422';
@@ -182,6 +222,8 @@ export function buildRoom(W: World, r: Room, scr: any) {
         if (!S(x, y - 1)) pan.quad([x, y, z0], [x + 1, y, z0], [x + 1, y, FZ], [x, y, FZ], c2, cell());
         if (!S(x + 1, y)) pan.quad([x + 1, y, FZ], [x + 1, y, z0], [x + 1, y + 1, z0], [x + 1, y + 1, FZ], c2, cell());
         if (!S(x - 1, y)) pan.quad([x, y, z0], [x, y, FZ], [x, y + 1, FZ], [x, y + 1, z0], c2, cell());
+      } else if (t === T.SPIKE_U && D0.water) {
+        // 습식 보관고의 가시 자리는 물이다. 아래에서 한꺼번에 채운다
       } else if (t === T.SPIKE_U || t === T.SPIKE_D) {
         const u = t === T.SPIKE_U;
         for (let i = 0; i < 3; i++)
@@ -265,6 +307,27 @@ export function buildRoom(W: World, r: Room, scr: any) {
           for (const x of [a + 0.1, b - 0.1]) met.cyl(x, y + 0.85, 0, 0.2, 3.1, 'z', '#8d8073', 12);
         },
       );
+  if (D0.water) {
+    const wb = new Builder(),
+      top = 1.15;
+    for (let y = Y0; y < Y1; y++)
+      runs(
+        X0,
+        X1,
+        x => W.at(x, y) === T.SPIKE_U,
+        (a, b) => {
+          const n = (b - a) / 6;
+          wb.quad([a, y + top, 1.35], [b, y + top, 1.35], [b, y + top, WALL], [a, y + top, WALL], '#ffffff', [0, 0, n, 2]);
+          wb.quad([a, y, 1.36], [b, y, 1.36], [b, y + top, 1.36], [a, y + top, 1.36], '#5a9a86', [0, 0, n, 0.5]);
+          glo.box((a + b) / 2, y + top, 1.38, b - a, 0.05, 0.03, '#d8fff0', 0);
+        },
+      );
+    if (!wb.empty) {
+      const m = mesh(wb, mats.water, false);
+      m.renderOrder = 4;
+      G.add(m);
+    }
+  }
   const nb = new Builder();
   for (let x = X0; x < X1; x++)
     runs(

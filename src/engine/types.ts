@@ -141,6 +141,18 @@ export interface Body {
   oneway: boolean;
   jumping: boolean;
   drop: number;
+  /** 목도리가 감긴 캡스턴. 매달려 있는 동안에만 있다 */
+  hook: Ent | null;
+  /** 지금 풀린 길이와, 감아 들이는 목표 길이 */
+  rope: number;
+  reel: number;
+  /** 방금 놓은 캡스턴에 곧바로 다시 감기지 않게 한다 */
+  hookOff: Ent | null;
+  hookCd: number;
+  /** 그네에서 날아가는 중. 달리기보다 빠른 속도가 땅에 닿을 때까지 남는다 */
+  fling: boolean;
+  /** 목도리가 젖어 있는 시간. 젖으면 캡스턴에서 미끄러진다 */
+  wet: number;
 }
 export type PlayerState = 'play' | 'cut' | 'rew' | 'dying' | 'dead' | 'hazard';
 export interface Player extends Body {
@@ -157,6 +169,7 @@ export interface MoveEnv {
   W: World;
   sol: Ent[];
   plats: Ent[];
+  hooks?: Ent[];
   abil: Partial<Record<AbilityId, unknown>>;
   mod?: { run: number };
 }

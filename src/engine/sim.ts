@@ -13,6 +13,7 @@ import {
   hazardTile,
   hit,
   laserOn,
+  letGo,
   moverPos,
   movePlayer,
   newBody,
@@ -109,6 +110,10 @@ export class Sim {
     let n = 0;
     for (const r of this.W.list) for (const e of r.ents) if (e.type === type && this.got(e.id)) n++;
     return n;
+  }
+  /** 문이 열렸는지. 와이어 셔터는 능력이 있어도 직접 감아올려야 열린다 */
+  gateOpen(e: Ent) {
+    return e.need === 'wire' ? this.got('open:' + e.pair) : this.passes(e.need);
   }
   passes(need: Need) {
     return need === 'null' ? this.save.done : !!this.abil[need];
@@ -320,6 +325,10 @@ export class Sim {
       e.state = 0;
     }
     if (e.type === 'mover') e.h = 0.5;
+    if (e.type === 'strap') {
+      e.h = 0.3;
+      e.k = e.hold = 0;
+    }
     if (e.type === 'door') {
       e.openT = 0;
       e.k = e.open ? 1 : 0;
@@ -327,11 +336,12 @@ export class Sim {
     }
     e.hard = !!ENEMIES[e.type] && (this.save.skill[e.type] ?? 0) >= MASTERY;
     e.stomp = STOMPABLE.includes(e.type);
+    if (e.type === 'strap' && this.p) this.stepStrap(e, 0);
     if (e.type === 'boss') this.boss = e;
   }
   resetRoom(r: Room) {
     for (const e of r.ents) {
-      if (ENEMIES[e.type] || e.type === 'tnt' || e.type === 'fall') {
+      if (ENEMIES[e.type] || e.type === 'tnt' || e.type === 'fall' || e.type === 'strap') {
         e.x = e.x0;
         e.y = e.y0;
         this.initEnt(e, r);
@@ -381,11 +391,15 @@ export class Sim {
   }
   solids(r: Room) {
     return r.ents.filter(
-      e => !e.dead && ((e.stomp && !this.got(e.id)) || (e.type === 'door' && e.closed) || (e.type === 'gate' && !this.passes(e.need))),
+      e => !e.dead && ((e.stomp && !this.got(e.id)) || (e.type === 'door' && e.closed) || (e.type === 'gate' && !this.gateOpen(e))),
     );
   }
   plats(r: Room) {
-    return r.ents.filter(e => e.type === 'mover' || (e.type === 'fall' && e.state < 2));
+    return r.ents.filter(e => e.type === 'mover' || (e.type === 'fall' && e.state < 2) || (e.type === 'strap' && e.k > 0.12));
+  }
+  /** 감을 수 있는 캡스턴. 씹힌 테이프가 매달려 있으면 먼저 떼어 내야 한다 */
+  hooksIn(r: Room) {
+    return r.ents.filter(e => e.type === 'hook' && !r.ents.some(q => q.type === 'chewed' && !q.dead && q.x0 === e.x0 && q.y0 === e.y0));
   }
 
   // ---------------------------------------------------------------- 한 프레임
@@ -420,7 +434,13 @@ export class Sim {
     this.stepDrop(dt);
 
     const run = (this.has('up') ? 1.12 : 1) * (this.dropping('up') ? 1.45 : 1);
-    movePlayer({ W: this.W, abil: this.abil, mod: { run }, sol: this.solids(near), plats: this.plats(near) }, p, inp, dt, this.hooks);
+    movePlayer(
+      { W: this.W, abil: this.abil, mod: { run }, sol: this.solids(near), plats: this.plats(near), hooks: this.hooksIn(near) },
+      p,
+      inp,
+      dt,
+      this.hooks,
+    );
     p.inv -= dt;
     if (p.tape < K.regenTo && this.abil.rew) p.tape = Math.min(K.regenTo, p.tape + K.regen * dt);
 
@@ -447,6 +467,10 @@ export class Sim {
       if (t === 'dash') {
         u.dash = 1;
         this.addFlow(FLOW.dash, 'dash');
+      }
+      if (t === 'hook') {
+        u.wire = 1;
+        this.addFlow(FLOW.dash, 'hook');
       }
       if (t === 'spin') {
         u.spin = 1;
@@ -481,7 +505,7 @@ export class Sim {
       this.ev('dead');
     } else {
       [p.x, p.y] = p.safe;
-      Object.assign(p, { vx: 0, vy: 0, dashT: 0, spinT: 0, state: 'play', inv: 1.1, inNoise: false, on: null });
+      Object.assign(p, { vx: 0, vy: 0, dashT: 0, spinT: 0, state: 'play', inv: 1.1, inNoise: false, on: null, fling: false, wet: 0 });
       this.hist = [];
       this.ev('safe');
     }
@@ -522,15 +546,31 @@ export class Sim {
     else if (this.abil.rew && !u.rew && r.id === 'archive' && u.switch) k = 'rew';
     else if (this.abil.dash && !u.dash && r.id === 'arena') [k, wait] = ['dash', 3];
     else if (this.abil.dbl && !u.dbl && r.id === 'twin') k = 'jump';
+    else if (this.abil.wire && !u.wire && r.id === 'tangle') [k, wait] = ['spin', 6];
+    else if (
+      !u.crank &&
+      r.id === 'flooded' &&
+      r.ents.some(e => e.type === 'strap' && Math.abs(e.x - 1 - p.x) < 2.6 && Math.abs(e.y0 - p.y) < 1)
+    )
+      [k, wait] = ['spin', 7];
     if (k !== this.hintK) {
       this.hintK = k;
       this.hintT = 0;
     } else if (k) this.hintT += dt;
     this.hint = k && this.hintT > wait ? k : null;
   }
+  /** 늘어진 테이프 다리. 릴에 꽂힌 연필을 돌리면 팽팽해지고, 습기를 먹어 천천히 다시 늘어진다 */
+  private stepStrap(e: Ent, dt: number) {
+    if ((e.hold -= dt) <= 0) e.k = Math.max(0, e.k - dt / (e.slack ?? 11));
+    const u = clamp((this.p.x - e.x) / e.w, 0, 1),
+      y = e.y0 - 0.3 - (1 - e.k) * (e.deep ?? 3) * 4 * u * (1 - u);
+    e.dy = this.p.on === e ? y - e.y : 0;
+    e.y = y;
+  }
   private updateMovers(r: Room, dt: number) {
     for (const e of r.ents) {
-      if (e.type === 'mover') {
+      if (e.type === 'strap') this.stepStrap(e, dt);
+      if (e.type === 'mover' || (e.type === 'hook' && e.per)) {
         const [x, y] = moverPos({ x: e.x0, y: e.y0, x2: e.x2, y2: e.y2, per: e.per }, this.t);
         e.dx = Math.abs(x - e.x) > 1 ? 0 : x - e.x;
         e.dy = Math.abs(y - e.y) > 1 ? 0 : y - e.y;
@@ -568,6 +608,8 @@ export class Sim {
     p.state = 'rew';
     p.tape -= K.rewBase * this.rewDiscount;
     p.spinT = p.dashT = 0;
+    p.hook = null;
+    p.fling = false;
     this.rewAcc = this.rewT = this.rewBack = 0;
     this.rewMax = this.hist.length;
     this.save.rewinds++;
@@ -629,8 +671,9 @@ export class Sim {
     p.inv = 1.3;
     p.vx = (p.x < fromX ? -1 : 1) * 9;
     p.vy = 9;
-    p.ground = false;
+    p.ground = p.fling = false;
     p.spinT = 0;
+    p.hook = null;
     this.ev('hurt');
     if (p.hp <= 0) this.die();
     return true;
@@ -647,10 +690,12 @@ export class Sim {
       this.ev('hurt', { hz: 1 });
       if (p.hp <= 0) return this.die();
     }
+    p.hook = null;
     p.state = 'hazard';
     p.st = this.canRew() ? 0.5 : 0.3;
   }
   private die() {
+    this.p.hook = null;
     this.p.state = 'dying';
     this.p.st = this.canRew() ? 1.25 : 0.5;
     this.drop = null;
@@ -805,6 +850,44 @@ export class Sim {
       return;
     }
     switch (e.type) {
+      case 'drip':
+        // 물줄기는 다치게 하지 않는다. 목도리를 적셔 캡스턴에서 미끄러지게 할 뿐이다
+        if (!ghost && p.dashT <= 0 && (!e.on || laserOn(e, this.t)) && hit({ x: e.x + 0.15, y: e.y, w: 0.7, h: e.h }, body)) {
+          if (p.wet <= 0) this.ev('soak', { x: p.x, y: p.y + 0.9 });
+          p.wet = K.wet;
+          if (p.hook) {
+            this.ev('slip', { x: p.hook.x + 0.5, y: p.hook.y + 0.5, wet: true });
+            letGo(p);
+          }
+        }
+        break;
+      case 'strap':
+        // 양 끝의 릴에 연필이 꽂혀 있다
+        if (spin && e.flash <= 0)
+          for (const cx of [e.l ? e.x - 1.1 : null, e.r ? e.x + e.w + 1.1 : null])
+            if (cx !== null && hit(spin, { x: cx - 0.6, y: e.y0, w: 1.2, h: 1.6 })) {
+              e.flash = 0.4;
+              e.turn = (e.turn ?? 0) + 1;
+              e.k = Math.min(1, e.k + 0.36);
+              e.hold = 2.5;
+              this.save.used.crank = 1;
+              this.ev('crank', { x: cx, y: e.y0 + 0.9, k: e.k });
+            }
+        break;
+      case 'gate': {
+        // 와이어 셔터: 손잡이에 목도리를 걸어 감아올린다
+        if (e.need !== 'wire' || !spin || this.gateOpen(e) || e.flash > 0) break;
+        const near = Math.hypot(p.x - clamp(p.x, e.x, e.x + e.w), p.y + 0.7 - clamp(p.y + 0.7, e.y, e.y + e.h));
+        if (near > 3.4) break;
+        e.flash = 0.4;
+        const q = { x: e.x + e.w / 2, y: e.y + e.h / 2 };
+        if (!this.abil.wire) this.ev('slip', q);
+        else {
+          this.save.got['open:' + e.pair] = 1;
+          this.ev('winch', q);
+        }
+        break;
+      }
       case 'crate':
         this.dropCrate(e, r, dt);
         if (spin && hit(spin, e)) this.breakCrate(e);
@@ -857,7 +940,7 @@ export class Sim {
         if (Math.abs(p.x - e.x - 0.5) < 1 && Math.abs(p.y - e.y) < 1.6) {
           this.abil[a] = 1;
           this.hist = [];
-          Object.assign(p, { state: 'cut', st: 0.4, vx: 0, tape: 100 });
+          Object.assign(p, { state: 'cut', st: 0.4, vx: 0, hook: null, tape: 100 });
           this.ev('ability', { a, x: e.x + 0.5, y: e.y + 1 });
         }
         break;
@@ -998,7 +1081,7 @@ export class Sim {
       }
     }
     if (!hit({ x: e.x + 0.1, y: e.y + 0.05, w: e.w - 0.2, h: e.h - 0.1 }, body)) return;
-    if (this.dropping('up')) return this.kill(e);
+    if (this.dropping('up') || (p.hook && Math.hypot(p.vx, p.vy) > 5)) return this.kill(e); // 매달려 흔들리는 몸은 그대로 무기다
     if (p.vy < -1 && p.y > e.y + e.h * 0.35 && !def.spiky) {
       this.stompBounce();
       this.kill(e);

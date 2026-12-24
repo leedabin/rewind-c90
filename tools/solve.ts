@@ -3,7 +3,7 @@
  * 발판마다 “여기서 뛰어 어디에 내릴 수 있는가”를 한 번씩만 훑으므로 방이 커도 끝까지 확인한다.
  */
 import { K, PH, PW, T } from '../src/engine/constants.ts';
-import { hazardTile, hit, laserOn, moverPos, movePlayer, newBody, pressBox } from '../src/engine/physics.ts';
+import { hazardTile, hit, hookNear, laserOn, moverPos, movePlayer, newBody, pressBox } from '../src/engine/physics.ts';
 import type { AbilityId, Body, Ent, Input, Room, World } from '../src/engine/types.ts';
 
 export interface Target {
@@ -64,13 +64,25 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
   const falls = E.filter(e => e.type === 'fall').map(e => ({ ...e, h: 0.5, type: 'f', dx: 0, dy: 0 }) as Ent);
   const lasers = E.filter(e => e.type === 'laser'),
     presses = E.filter(e => e.type === 'press');
-  const env = { W, abil, sol, plats: [...movers, ...falls] },
-    timed = movers.length + lasers.length + presses.length > 0;
+  // 테이프 다리는 팽팽할 때와 늘어졌을 때를 둘 다 발판으로 둔다. 조이고 기다리는 것은 언제든 할 수 있다
+  const straps = E.filter(e => e.type === 'strap').flatMap(e =>
+    [0].map(d => ({ ...e, y: (e.y0 ?? e.y) - 0.3 - d, h: 0.3, dx: 0, dy: 0 }) as Ent),
+  );
+  const hooks = abil.wire
+    ? E.filter(e => e.type === 'hook').map(
+        e => ({ ...e, dx: 0, dy: 0, b: { x: e.x0 ?? e.x, y: e.y0 ?? e.y, x2: e.x2, y2: e.y2, per: e.per } }) as Ent,
+      )
+    : [];
+  const drips = abil.wire ? E.filter(e => e.type === 'drip') : [],
+    moving = [...movers, ...hooks.filter(h => h.per)];
+  const env = { W, abil, sol, plats: [...movers, ...falls, ...straps], hooks },
+    timed = moving.length + lasers.length + presses.length > 0;
 
   const acts: Input[] = [];
   for (const dir of [0, 1, -1]) for (const jump of [0, 1]) acts.push({ r: dir > 0, l: dir < 0, jump });
   if (abil.dash) for (const dir of [1, -1]) acts.push({ r: dir > 0, l: dir < 0, dashP: 1 });
   acts.push({ d: 1, jump: 1 });
+  if (hooks.length) for (const dir of [1, -1]) acts.push({ r: dir > 0, l: dir < 0, spinP: 1 });
 
   const found = new Map<string, Node>(),
     foot = footholds(W, room);
@@ -85,6 +97,10 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
       lasers.some(e => laserOn(e, t) && hit({ x: e.x + 0.36, y: e.y, w: 0.28, h: e.h }, b)) || presses.some(e => hit(pressBox(e, t), b))
     );
   };
+
+  const soaked = (p: Body, t: number) =>
+    p.dashT <= 0 &&
+    drips.some(e => (!e.on || laserOn(e, t)) && hit({ x: e.x + 0.15, y: e.y, w: 0.7, h: e.h }, { x: p.x - PW / 2, y: p.y, w: PW, h: PH }));
 
   /** 발판 번호 → 거기 내려선 상태들. 발판마다 한 번만 처리한다. */
   const seeds = new Map<number, Node[]>(),
@@ -119,23 +135,36 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
       base = stack[0].p.y;
     for (let i = 0; i < stack.length && (memo || left.length); i++) {
       const s = stack[i];
-      if (s.t - t0 > (timed ? 9 : 5)) continue;
+      if (s.t - t0 > (timed ? 9 : hooks.length ? 7 : 5)) continue;
       for (const A of acts)
         for (const press of A.jump ? [1, 0] : [0]) {
-          const grounded = s.p.ground || s.p.coy > 0,
-            canPress = grounded || (abil.dbl && s.p.djump);
+          const hung = !!s.p.hook,
+            grounded = s.p.ground || s.p.coy > 0,
+            canPress = grounded || hung || (abil.dbl && s.p.djump);
           if (A.jump && (press ? !canPress : grounded || !(s.p.vy > 0))) continue;
           if (A.d && !s.p.oneway) continue;
+          if (hung && (A.dashP || (A.jump && !press))) continue;
+          if (A.spinP && (hung || s.p.ground || s.p.spinT > 0 || s.p.spinCd > 0 || !hookNear(hooks, s.p))) continue;
           // 한참 떨어지는 동안에는 방향을 바꾸지 않는다. 아래 발판은 다른 길로도 닿는다
-          if (!grounded && !s.p.on && s.p.vy < -14 && s.p.y < base - 5 && (A.jump || A.dashP || A.l !== s.act?.l || A.r !== s.act?.r))
+          if (
+            !grounded &&
+            !hung &&
+            !s.p.on &&
+            s.p.vy < -14 &&
+            s.p.y < base - 5 &&
+            !A.spinP &&
+            (A.jump || A.dashP || A.l !== s.act?.l || A.r !== s.act?.r)
+          )
             continue;
           if (A.dashP && (s.p.dashCd > 0 || (!s.p.ground && !s.p.airDash))) continue;
           const p = { ...s.p };
           let t = s.t,
             ok = true;
-          for (let k = 0; k < FRAMES && ok; k++) {
+          // 서서 때를 기다릴 때는 길게 쉰다. 짧게 끊으면 같은 상태로 보여 걸러진다
+          const wait = timed && s.p.ground && !A.r && !A.l && !A.jump && !A.dashP && Math.abs(s.p.vx) < 0.1;
+          for (let k = 0; k < (wait ? 30 : FRAMES) && ok; k++) {
             t += 1 / 60;
-            for (const m of movers) {
+            for (const m of moving) {
               const [x, y] = moverPos(m.b, t),
                 [x0, y0] = moverPos(m.b, t - 1 / 60);
               m.dx = x - x0;
@@ -143,7 +172,7 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
               m.x = x;
               m.y = y;
             }
-            movePlayer(env, p, { ...A, jumpP: press && k === 0, dashP: A.dashP && k === 0 }, 1 / 60, null);
+            movePlayer(env, p, { ...A, jumpP: press && k === 0, dashP: A.dashP && k === 0, spinP: A.spinP && k === 0 }, 1 / 60, null);
             for (const q of watch)
               if (!note.hits.has(q.id) && q.test(p)) {
                 note.hits.add(q.id);
@@ -151,6 +180,8 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
                 left = left.filter(o => o !== q);
               }
             if (danger(p, t)) ok = false;
+            else if (drips.length && soaked(p, t)) p.wet = K.wet;
+            if (p.wet > 0) p.hook = null;
           }
           if (!ok) continue;
           const next: Node = { p, t, prev: s, act: { ...A, jumpP: press } };
@@ -160,9 +191,10 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
             land(f, next);
             continue;
           } // 다른 발판에 닿으면 그쪽 차례로 넘긴다
-          const flags = +p.ground + 2 * +p.airDash + 4 * +p.djump + 8 * +(p.dashCd > 0) + 16 * +(p.on !== null);
+          const flags =
+            +p.ground + 2 * +p.airDash + 4 * +p.djump + 8 * +(p.dashCd > 0) + 16 * +(p.on !== null) + 32 * +!!p.hook + 64 * +(p.wet > 0);
           let key = Math.round((p.x - room.x + 4) * 1.5) * 512 + Math.round((p.y - room.y + 4) * 1.5);
-          key = ((key * 8 + Math.round(p.vx / K.run) + 3) * 8 + Math.round(p.vy / 7) + 4) * 32 + flags;
+          key = ((key * 8 + Math.round(p.vx / K.run) + 3) * 8 + Math.round(p.vy / 7) + 4) * 128 + flags;
           key = key * 12 + (timed ? Math.floor(t * (p.ground ? 2 : 1)) % 12 : 0);
           if (seen.has(key)) continue;
           seen.add(key);

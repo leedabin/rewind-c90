@@ -15,9 +15,18 @@ import { type Abil, explore, type Memo, type Target } from './solve.ts';
 
 const FILE = fileURLToPath(new URL('./world-matrix.json', import.meta.url));
 /** 능력이 늘어나는 단계. 이동에 영향을 주는 것만 */
-const LEVELS: Abil[] = [{}, { rew: 1 }, { rew: 1, dash: 1 }, { rew: 1, dash: 1, dbl: 1 }];
-const LABEL = ['기본', '되감기', '빨리감기', '더블 덱'];
-type RoomResult = { hash: string; reach: Record<string, Record<string, number>> };
+const LEVELS: Abil[] = [
+  {},
+  { rew: 1 },
+  { rew: 1, dash: 1 },
+  { rew: 1, dash: 1, dbl: 1 },
+  { rew: 1, dash: 1, wire: 1 },
+  { rew: 1, dash: 1, dbl: 1, wire: 1 },
+];
+const LABEL = ['기본', '되감기', '빨리감기', '더블 덱', '와이어', '더블 덱+와이어'];
+const within = (a: Abil, has: (k: string) => boolean) => Object.keys(a).every(has);
+/** 닿는 데 필요한 능력 단계들. 여럿이면 그중 하나만 있으면 된다 */
+type RoomResult = { hash: string; reach: Record<string, Record<string, number[]>> };
 type Matrix = Record<string, RoomResult>;
 
 const W = buildWorld();
@@ -52,7 +61,11 @@ const hashOf = (r: Room) => {
   const h = createHash('sha1');
   for (let y = 0; y < r.H; y++) h.update(W.tiles.subarray((r.y + y) * W.W + r.x, (r.y + y) * W.W + r.x + r.W));
   h.update(
-    JSON.stringify([r.doors, r.gravity, r.ents.filter(e => !['crate', 'tnt', 'walker'].includes(e.type)).map(e => ({ ...e, room: 0 }))]),
+    JSON.stringify([
+      r.doors,
+      r.gravity,
+      r.ents.filter(e => !['crate', 'tnt', 'walker', 'gate'].includes(e.type)).map(e => ({ ...e, room: 0 })),
+    ]),
   );
   return h.digest('hex').slice(0, 12);
 };
@@ -61,14 +74,17 @@ function solveRoom(r: Room): RoomResult {
   const { from, targets } = nodes(r),
     reach: RoomResult['reach'] = {};
   const memos: Memo[] = LEVELS.map(() => new Map());
-  const gated = r.ents.some(e => e.type === 'switch');
+  const gated = r.ents.some(e => e.type === 'switch'),
+    hooked = r.ents.some(e => e.type === 'hook');
   for (const [src, at] of Object.entries(from)) {
-    const got: Record<string, number> = (reach[src] = {});
+    const got: Record<string, number[]> = (reach[src] = {});
     LEVELS.forEach((abil, lv) => {
-      const want = targets.filter(t => t.id !== src && got[t.id] === undefined);
-      if (!want.length || (lv === 0 && !gated)) return;
+      if ((lv === 0 && !gated) || (abil.wire && !hooked)) return;
+      const known = (id: string) => (got[id] ?? []).some(q => within(LEVELS[q], k => k in abil)),
+        want = targets.filter(t => t.id !== src && !known(t.id));
+      if (!want.length) return;
       const res = explore(W, r, at, targets, abil, memos[lv]);
-      for (const id of res.hit.keys()) if (id !== src) got[id] ??= gated ? lv : lv === 1 ? 0 : lv;
+      for (const id of res.hit.keys()) if (id !== src && !known(id)) (got[id] ??= []).push(gated || lv !== 1 ? lv : 0);
     });
   }
   return { hash, reach };
@@ -113,7 +129,7 @@ for (const id of only) {
       `${id} ${s}:`,
       targets
         .filter(t => t.id !== s)
-        .map(t => `${t.id}=${LABEL[matrix[id].reach[s][t.id]] ?? '불가'}`)
+        .map(t => `${t.id}=${matrix[id].reach[s][t.id]?.map(q => LABEL[q]).join('|') ?? '불가'}`)
         .join('  '),
     );
 }
@@ -125,7 +141,7 @@ const check = (name: string, ok: boolean, more = '') => {
   if (!ok) bad++;
   console.log(ok ? 'OK  ' : 'FAIL', name, more);
 };
-const level = (h: Set<string>) => (h.has('dbl') && h.has('dash') ? 3 : h.has('dash') ? 2 : h.has('rew') ? 1 : 0);
+const can = (need: number[], h: Set<string>) => need.some(q => within(LEVELS[q], k => h.has(k)));
 
 /** 능력을 정해 두고 어디까지 가는지. grab이면 닿는 능력을 주우며 계속 간다. 도중에 주운 능력은 skip에 있으면 무시한다. */
 function walk(start: string, have: Set<string>, grab = true, skip: string[] = []) {
@@ -137,7 +153,6 @@ function walk(start: string, have: Set<string>, grab = true, skip: string[] = []
       const i = n.indexOf('|'),
         room = n.slice(0, i),
         at = n.slice(i + 1);
-      const lv = level(have);
       const go = (m: string) => {
         if (!seen.has(m)) {
           seen.add(m);
@@ -145,7 +160,7 @@ function walk(start: string, have: Set<string>, grab = true, skip: string[] = []
         }
       };
       for (const [t, need] of Object.entries(matrix[room].reach[at] ?? {})) {
-        if (need > lv) continue;
+        if (!can(need, have)) continue;
         if (t.startsWith('ability:')) {
           const a = t.slice(8);
           if (skip.includes(a)) continue;

@@ -6,6 +6,8 @@ export interface Stage {
   chrome?: boolean;
   glowLip?: boolean;
   open?: boolean;
+  /** 바닥 가시를 고인 물로 그린다 */
+  water?: boolean;
 }
 // 굵은 선 하나 (케이블, 버팀줄)
 export const line = (b, x0, y0, x1, y1, z, t, c) => {

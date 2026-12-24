@@ -49,12 +49,16 @@ export const ABILITIES: Record<AbilityId, Ability> = {
   wire: {
     name: '목도리 와이어',
     keyName: 'WIRE',
-    act: 'dash',
+    act: 'spin',
     quote: '“풀어서 걸면 돼.”',
     col: '#e7ab3c',
-    desc: '설계 중. 지금은 노란 문을 연다.',
-    tips: [],
-    planned: true,
+    desc: '공중에서 휘두른 목도리가 캡스턴에 감긴다. 흔들리다 뛰면 그 속도로 날아간다.',
+    tips: [
+      '위아래로 테이프를 감고 푼다. 짧게 감으면 빨리 흔들린다',
+      '흔들리는 몸에 부딪힌 적은 부서진다',
+      '젖은 테이프는 미끄러진다. 휘둘러서 물을 턴다',
+      '셔터의 손잡이에도 걸린다',
+    ],
   },
   pause: {
     name: '일시정지',

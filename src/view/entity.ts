@@ -9,6 +9,7 @@ import { bounceView, crateView, tntView } from './props/crates.ts';
 import { gateView } from './props/gate.ts';
 import { abilityView, cellView, logView, modView, scarfView, spoolView, trackView } from './props/items.ts';
 import { deckView, doorView, fallView, laserView, moverView, pressView, switchView } from './props/machines.ts';
+import { dripView, hookView, shutterView, strapView } from './props/tapeworks.ts';
 
 export interface ViewCtx {
   e: Ent;
@@ -41,7 +42,10 @@ const THINGS: Record<string, View> = {
   press: pressView,
   mover: moverView,
   fall: fallView,
-  gate: gateView,
+  gate: c => (c.e.need === 'wire' ? shutterView(c) : gateView(c)),
+  hook: hookView,
+  strap: strapView,
+  drip: dripView,
 };
 
 export function makeEnt(e: Ent, sim: Sim): THREE.Group | null {

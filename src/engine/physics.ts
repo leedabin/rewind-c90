@@ -30,6 +30,13 @@ export const newBody = (x: number, y: number): Body => ({
   oneway: false,
   jumping: false,
   drop: 0,
+  hook: null,
+  rope: 0,
+  reel: 0,
+  hookOff: null,
+  hookCd: 0,
+  fling: false,
+  wet: 0,
 });
 
 export function overlapTiles(W: World, x: number, y: number, p: Body) {
@@ -46,6 +53,88 @@ export function overlapEnts(sol: Ent[], x: number, y: number): Ent | null {
   return null;
 }
 
+// ---------------------------------------------------------------- 목도리 와이어
+/** 목도리가 묶인 자리는 발에서 이만큼 위다 */
+const NECK = 0.95;
+
+/** 휘두른 목도리가 닿는 캡스턴. 앞쪽에 있는 것을 먼저 고른다 */
+export function hookNear(hooks: Ent[] | undefined, p: Body): Ent | null {
+  let best: Ent | null = null,
+    score = 1e9;
+  for (const h of hooks ?? []) {
+    if (h === p.hookOff && p.hookCd > 0) continue;
+    const dx = h.x + 0.5 - p.x,
+      dy = h.y + 0.5 - p.y - NECK,
+      d = Math.hypot(dx, dy);
+    if (d > K.hookR || dy < -0.3) continue;
+    const s = d - (dx * p.face > 0 ? 1.6 : 0);
+    if (s < score) {
+      score = s;
+      best = h;
+    }
+  }
+  return best;
+}
+function grab(p: Body, h: Ent, hk?: MoveHooks | null) {
+  const dx = p.x - h.x - 0.5,
+    dy = p.y + NECK - h.y - 0.5,
+    r = Math.hypot(dx, dy) || 1;
+  // 다가가던 속도는 버리지 않고 흔들림으로 바꾼다
+  const vt = (p.vx * -dy + p.vy * dx) / r,
+    v = Math.max(Math.abs(vt), 5) * (Math.abs(vt) > 1 ? Math.sign(vt) : p.face);
+  Object.assign(p, {
+    hook: h,
+    rope: clamp(r, K.ropeMin, K.hookR),
+    reel: h.len ?? K.ropeMid,
+    spinT: 0,
+    spinCd: 0,
+    dashT: 0,
+    buf: 0,
+    coy: 0,
+    jumping: false,
+  });
+  p.vx = (v * -dy) / r;
+  p.vy = (v * dx) / r;
+  hk?.ev?.('hook', { x: h.x + 0.5, y: h.y + 0.5 });
+}
+export function letGo(p: Body) {
+  p.hookOff = p.hook;
+  p.hookCd = 0.35;
+  p.hook = null;
+  p.airDash = p.djump = true;
+}
+/** 진자 운동. 위아래로는 테이프를 감고 풀고, 좌우로는 몸을 흔든다 */
+function swing(env: MoveEnv, p: Body, h: Ent, inp: Input, dir: number, dt: number) {
+  p.reel = clamp(p.reel + ((inp.d ? 1 : 0) - (inp.u ? 1 : 0)) * 5 * dt, K.ropeMin, K.ropeMax);
+  const hx = h.x + 0.5,
+    hy = h.y + 0.5,
+    rope = p.rope + clamp(p.reel - p.rope, -K.ropeV * dt, K.ropeV * dt);
+  let a = Math.atan2(p.x - hx + (h.dx || 0), hy - p.y - NECK - (h.dy || 0)),
+    v = p.vx * Math.cos(a) + p.vy * Math.sin(a);
+  v = clamp((v + (dir * K.swingPush - Math.sin(a) * K.swingG) * dt) * (1 - 0.3 * dt), -K.swingMax, K.swingMax);
+  a += (v / rope) * dt;
+  if (Math.abs(a) > K.swingArc) {
+    a = Math.sign(a) * K.swingArc;
+    v = 0;
+  }
+  const at = (r: number) => [hx + Math.sin(a) * r, hy - Math.cos(a) * r - NECK] as const,
+    free = ([x, y]: readonly [number, number]) => !overlapTiles(env.W, x, y, p) && !overlapEnts(env.sol, x, y);
+  let to = at(rope);
+  if (free(to)) p.rope = rope;
+  else if (free((to = at(p.rope)))) {
+    /* 감아올릴 자리가 없으면 길이는 그대로 둔다 */
+  } else {
+    v *= -0.4; // 벽에 부딪히면 튕겨 나온다
+    to = [p.x, p.y];
+  }
+  [p.x, p.y] = to;
+  p.vx = v * Math.cos(a);
+  p.vy = v * Math.sin(a);
+  p.ground = p.oneway = false;
+  p.on = null;
+  p.conv = 0;
+}
+
 export function movePlayer(env: MoveEnv, p: Body, inp: Input, dt: number, hk?: MoveHooks | null) {
   const W = env.W;
   const gz = W.roomAt(p.x, p.y + 0.5)?.gravity ?? 1;
@@ -53,6 +142,9 @@ export function movePlayer(env: MoveEnv, p: Body, inp: Input, dt: number, hk?: M
   p.dashCd -= dt;
   p.spinCd -= dt;
   p.buf = inp.jumpP ? K.buffer : p.buf - dt;
+  p.hookCd -= dt;
+  p.wet -= dt;
+  if (p.ground) p.fling = false;
 
   if (p.spinT > 0) {
     p.spinT -= dt;
@@ -61,9 +153,32 @@ export function movePlayer(env: MoveEnv, p: Body, inp: Input, dt: number, hk?: M
   if (inp.spinP && p.spinT <= 0 && p.spinCd <= 0) {
     p.spinT = K.spinT;
     hk?.ev?.('spin');
+    const h = p.ground ? null : hookNear(env.hooks, p);
+    if (h && (!env.abil.wire || p.wet > 0)) hk?.ev?.('slip', { x: h.x + 0.5, y: h.y + 0.5, wet: p.wet > 0 });
+    if (p.wet > 0) {
+      p.wet -= K.shake;
+      hk?.ev?.('shake');
+    }
     if (!p.ground && p.vy < -4) p.vy = -4;
   }
   if (dir && p.dashT <= 0) p.face = dir;
+
+  if (p.hook) {
+    const h = p.hook;
+    if (p.buf > 0) {
+      // 놓으며 뛴다. 흔들리던 속도가 그대로 실린다
+      p.vx = clamp(p.vx * 1.12 + (h.dx || 0) / dt, -K.swingMax, K.swingMax);
+      p.vy = Math.min(K.flingMax, K.flingUp + Math.max(0, p.vy) * 0.8);
+      p.buf = 0;
+      p.fling = p.jumping = true;
+      letGo(p);
+      hk?.ev?.('letgo');
+    } else if (inp.dashP && env.abil.dash) letGo(p);
+    else return swing(env, p, h, inp, dir, dt);
+  } else if (p.spinT > 0 && !p.ground && env.abil.wire && !(p.wet > 0)) {
+    const h = hookNear(env.hooks, p);
+    if (h) return grab(p, h, hk);
+  }
 
   // 발판에 얹혀 이동
   if (p.on && p.ground) {
@@ -88,7 +203,8 @@ export function movePlayer(env: MoveEnv, p: Body, inp: Input, dt: number, hk?: M
     p.vx = p.dashDir * K.dash;
     p.vy = 0;
   } else {
-    const a = p.ground ? (dir ? K.acc : K.fric) : dir ? K.airAcc : K.airFric;
+    const fast = p.fling && Math.abs(p.vx) > K.run && dir * p.vx >= 0;
+    const a = p.ground ? (dir ? K.acc : K.fric) : fast ? 5 : dir ? K.airAcc : K.airFric;
     const tv = dir * K.run * (env.mod?.run ?? 1);
     p.vx += clamp(tv - p.vx, -a * dt, a * dt);
     const g = (p.vy > 0 ? (p.jumping && !inp.jump ? K.gCut : K.gUp) : K.gDown) * gz;

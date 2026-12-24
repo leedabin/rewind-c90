@@ -38,6 +38,9 @@ export const HAPTICS: Record<string, [Step[], number]> = {
   kill: [[[80, 0.35, 0.5]], 1],
   bossHit: [[[90, 0.4, 0.6]], 1],
   deflect: [[[70, 0.2, 0.6]], 1],
+  hook: [[[70, 0.15, 0.55, 0.4]], 1],
+  winch: [[[180, 0.6, 0.5]], 2],
+  crank: [[[60, 0.1, 0.4]], 1],
   boing: [[[60, 0.1, 0.4]], 0],
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

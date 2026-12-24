@@ -163,6 +163,50 @@ export const SFX: Record<string, (d?: any) => void> = {
     for (let i = 0; i < 5; i++) noise({ f: 900 + i * 420, f2: 2400 + i * 300, t: 0.07, g: 0.15 - i * 0.018, at: i * 0.058, q: 3 });
     tone({ f: 170, f2: 420, t: 0.3, type: 'sawtooth', g: 0.07, lp: 1500 });
   },
+  hook() {
+    // 테이프가 팽팽하게 물리는 소리
+    noise({ f: 3200, f2: 900, t: 0.09, g: 0.26, q: 3 });
+    tone({ f: 190, f2: 520, t: 0.16, type: 'sawtooth', g: 0.12, lp: 2200 });
+    tone({ f: 1040, t: 0.12, type: 'triangle', g: 0.09, at: 0.05, wet: 1 });
+  },
+  letgo() {
+    noise({ f: 900, f2: 4200, t: 0.16, g: 0.2, q: 1.6 });
+    tone({ f: 320, f2: 860, t: 0.16, type: 'square', g: 0.09, lp: 2800, wet: 1 });
+  },
+  slip(d) {
+    tone({ f: d?.wet ? 700 : 1500, f2: d?.wet ? 260 : 900, t: 0.2, type: 'sawtooth', g: 0.07, lp: 2600 });
+    noise({ f: d?.wet ? 1400 : 4200, f2: 700, t: 0.18, g: 0.14, q: 4 });
+  },
+  soak() {
+    noise({ f: 1800, f2: 500, t: 0.35, g: 0.24 });
+  },
+  shake() {
+    for (let i = 0; i < 4; i++) noise({ f: 2600 - i * 300, t: 0.05, g: 0.13, at: i * 0.05, q: 2 });
+  },
+  crank(d) {
+    for (let i = 0; i < 6; i++) noise({ f: 2300, t: 0.018, g: 0.2, at: i * 0.035, q: 5 });
+    tone({ f: 180 + (d.k ?? 0) * 260, f2: 240 + (d.k ?? 0) * 420, t: 0.24, type: 'triangle', g: 0.2 });
+    if (d.k >= 1) tone({ f: 988, t: 0.3, g: 0.12, at: 0.18, wet: 1 });
+  },
+  winch() {
+    for (let i = 0; i < 9; i++) noise({ f: 1500 + i * 90, t: 0.03, g: 0.24, at: i * 0.05, q: 4 });
+    tone({ f: 90, f2: 260, t: 0.5, type: 'sawtooth', g: 0.16, lp: 900 });
+    tone({ f: 784, t: 0.35, g: 0.12, at: 0.45, wet: 1 });
+  },
+  ooze() {
+    tone({ f: 130, f2: 90, t: 0.35, type: 'sawtooth', g: 0.1, lp: 500 });
+  },
+  splat() {
+    noise({ f: 500, f2: 140, t: 0.2, g: 0.4 });
+    tone({ f: 150, f2: 50, t: 0.16, type: 'sine', g: 0.26 });
+  },
+  puff() {
+    noise({ f: 700, f2: 1500, t: 0.4, g: 0.12, a: 0.05 });
+    tone({ f: 523, f2: 494, t: 0.4, type: 'sine', g: 0.05, wet: 1 });
+  },
+  clearAir() {
+    noise({ f: 1200, f2: 5200, t: 0.22, g: 0.2 });
+  },
   dash() {
     noise({ f: 700, f2: 6000, t: 0.2, g: 0.32, q: 1.4 });
     tone({ f: 300, f2: 2600, t: 0.17, type: 'sawtooth', g: 0.1, lp: 5000, wet: 1 });

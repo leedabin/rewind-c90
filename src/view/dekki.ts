@@ -269,14 +269,21 @@ export class Dekki {
     const sk = spin ? 1 - p.spinT / 0.36 : 0;
     this.body.rotation.y = this.yaw + (spin ? Math.sin(sk * Math.PI) * -0.55 * p.face : 0);
     this.body.rotation.z = 0;
-    g.rotation.z = dash ? -p.dashDir * 0.35 : -p.vx * 0.012 - (st === 'dying' ? p.face * 0.9 : 0);
+    const hk = p.hook,
+      hdx = hk ? x - hk.x - 0.5 : 0,
+      hdy = hk ? hk.y + 0.5 - y - 0.95 : 1,
+      hang = hk ? Math.atan2(hdx, hdy) : 0;
+    g.rotation.z = hk ? hang : dash ? -p.dashDir * 0.35 : -p.vx * 0.012 - (st === 'dying' ? p.face * 0.9 : 0);
+    // 매달리면 목을 축으로 몸이 기운다
+    if (hk) g.position.set(x + Math.sin(hang) * 0.95, y + 0.95 - Math.cos(hang) * 0.95, 0);
     this.legs.forEach((l, i) => {
       l.rotation.x = air ? (i ? -0.7 : 0.5) * (vy > 0 ? 1 : 0.5) : (i ? s : -s) * 1.05 * sw;
       l.position.y = 0.315 + (p.ground ? Math.max(0, (i ? -1 : 1) * Math.cos(this.ph)) * 0.09 * sw : 0.05);
     });
     this.arms.forEach((a, i) => {
       const d = i ? 1 : -1;
-      if (spin) {
+      if (hk) a.rotation.set(-2.7, 0, d * 0.25);
+      else if (spin) {
         a.rotation.set(-0.5, 0, d * 0.75);
       } else {
         a.rotation.set(
@@ -316,7 +323,8 @@ export class Dekki {
     this.spin.rotation.y = -t * 30 * p.face;
     this.spin.material.opacity = 0.4 * Math.sin(Math.min(1, sk * 1.1) * Math.PI);
     this.blades.forEach((m, k) => {
-      m.visible = spin;
+      m.visible = spin || !!hk;
+      if (hk) return this.rope(m, k, Math.hypot(hdx, hdy), t);
       if (!spin) return;
       const open = Math.min(1, sk * 5) * Math.min(1, (1 - sk) * 6 + 0.25),
         A = m.geometry.attributes.position,
@@ -352,7 +360,8 @@ export class Dekki {
     this.looks.update(sim, p, x, y, t, st !== 'dead');
     {
       const w = SongLooks.white(sim);
-      this.tail.material.color.copy(w ? this.cWhite : this.cBrown);
+      this.tail.material.color.copy(w ? this.cWhite : this.cBrown).multiplyScalar(p.wet > 0 ? 0.5 : 1);
+      this.tail.material.roughness = p.wet > 0 ? 0.05 : 0.25;
       this.blades.forEach(b => b.material.color.set(w ? '#ffffff' : '#ffffff'));
       this.blades.forEach(b => b.material.emissive.set(w ? '#8f8a80' : '#5a2408'));
     }
@@ -411,6 +420,30 @@ export class Dekki {
     }
     this.tg.attributes.position.needsUpdate = true;
     this.tg.computeVertexNormals();
-    this.tail.visible = g.visible && !spin;
+    this.tail.visible = g.visible && !spin && !hk;
+  }
+  /** 캡스턴까지 뻗은 목도리 한 가닥. 끝은 축에 두 바퀴 감긴다 */
+  rope(m, k, len, t) {
+    const A = m.geometry.attributes.position,
+      M = this.M,
+      L = 26,
+      side = k ? 0.1 : -0.1;
+    for (let i = 0; i < M; i++) {
+      if (i < L) {
+        const u = i / (L - 1),
+          x = side * (1 - u) + (k ? 0.2 : -0.2) * u,
+          y = 0.9 + (len + 0.05) * u,
+          tw = Math.sin(u * 7 + t * 5 + k * 2) * 0.5;
+        A.setXYZ(i * 2, x - 0.075 * Math.cos(tw), y, 0.12 - 0.075 * Math.sin(tw));
+        A.setXYZ(i * 2 + 1, x + 0.075 * Math.cos(tw), y, 0.12 + 0.075 * Math.sin(tw));
+      } else {
+        const a = ((i - L) / (M - L - 1)) * 6.283 * 1.5 * (k ? 1 : -1) + (k ? 0 : Math.PI),
+          r = 0.2 + (i - L) * 0.004;
+        A.setXYZ(i * 2, Math.cos(a) * r, 0.95 + len + Math.sin(a) * r, 0.05 + k * 0.2);
+        A.setXYZ(i * 2 + 1, Math.cos(a) * r, 0.95 + len + Math.sin(a) * r, 0.22 + k * 0.2);
+      }
+    }
+    A.needsUpdate = true;
+    m.geometry.computeVertexNormals();
   }
 }

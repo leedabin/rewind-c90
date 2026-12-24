@@ -306,6 +306,40 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
         this.ring(p.x, p.y + 0.2, '#ff8adf', 1.4, 0.3);
         this.burst(p.x, p.y, 10, ['#ff8adf', '#fff'], 5, { g: 4, life: 0.35, hot: 1.6 });
         break;
+      case 'hook':
+        this.ring(x, y, '#ffcf5a', 1.6, 0.28);
+        this.burst(x, y, 12, ['#ffcf5a', '#fff', '#c56a34'], 6, { g: 4, life: 0.3, hot: 1.7 });
+        this.shake = Math.max(this.shake, 0.12);
+        break;
+      case 'letgo':
+        this.burst(p.x, p.y + 0.5, 10, ['#ffcf5a', '#c56a34'], 6, { g: 6, life: 0.35 });
+        break;
+      case 'slip':
+        this.burst(x, y, 9, ev.wet ? ['#bfeee0', '#7fd0b8'] : ['#8d8073', '#ffd98a'], 5, { life: 0.35, up: 1 });
+        break;
+      case 'soak':
+      case 'shake':
+        this.burst(p.x, p.y + 0.8, 18, ['#bfeee0', '#7fd0b8', '#fff'], 7, { up: 2, life: 0.5 });
+        break;
+      case 'crank':
+        this.burst(x, y, 10, ['#f2b632', '#efe0c0'], 5, { up: 2, life: 0.35 });
+        this.ring(x, y, '#ffcf5a', 0.9 + ev.k * 1.2, 0.3);
+        break;
+      case 'winch':
+        this.ring(x, y, '#ffcf5a', 3, 0.5);
+        this.burst(x, y, 26, ['#ffcf5a', '#a59a88', '#fff'], 9, { up: 3, life: 0.7, hot: 1.4 });
+        this.shake = Math.max(this.shake, 0.35);
+        break;
+      case 'splat':
+        this.burst(x, y + 0.2, 16, ['#6b3414', '#8c4a20', '#a8e05a'], 7, { up: 3, life: 0.5 });
+        this.shake = Math.max(this.shake, 0.12);
+        break;
+      case 'puff':
+        this.burst(x, y, 16, ['#b6e06a', '#f2f7b8'], 4, { g: -2, life: 0.7 });
+        break;
+      case 'clearAir':
+        this.burst(x, y, 22, ['#b6e06a', '#f2f7b8', '#fff'], 10, { g: 0, life: 0.4 });
+        break;
       case 'land':
         if (ev.v > 9) this.burst(p.x, p.y, 7, ['#e8dcc0', '#cbb48a'], 4, { up: 1, life: 0.35 });
         break;
@@ -566,7 +600,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
         [D.tail, D.tail.parent],
         [D.looks.world, D.looks.world.parent],
       ],
-      p = { ...S.p, x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: true, state: 'play', spinT: 0, dashT: 0, inv: 0 },
+      p = { ...S.p, x: 0, y: 0, vx: 0, vy: 0, face: 1, ground: true, state: 'play', spinT: 0, dashT: 0, inv: 0, hook: null, wet: 0 },
       H = S.hist,
       sh = S.shield;
     sc.background = new THREE.Color('#5a3422');
@@ -817,6 +851,10 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     this.trail.instanceMatrix.needsUpdate = true;
     this.dekki.update(p, x, y, dt, t, S);
     mats.noise.map.offset.set(Math.random(), Math.random());
+    mats.fall.map.offset.y = t * 1.7;
+    mats.water.map.offset.x = t * 0.05;
+    if (p.wet > 0 && Math.random() < dt * 26)
+      this.burst(x + (Math.random() - 0.5) * 0.7, y + 0.8, 1, ['#bfeee0', '#7fd0b8'], 1.5, { g: 16, life: 0.5, size: 0.1 });
     mats.conv[1].map.offset.x = -t * 1.4;
     mats.conv[-1].map.offset.x = -t * 1.4;
     this.scT = (this.scT || 0) + dt;

@@ -112,7 +112,7 @@ export function buildWorld(): World {
     for (const def of d.ents ?? []) {
       const [type, x, y, o = {}] = def,
         e = { ...o, type, x: r.x + x, y: r.y + y, id: entId(r.id, def) } as Ent;
-      if (type === 'mover') {
+      if (type === 'mover' || (type === 'hook' && e.per)) {
         e.x2 += r.x;
         e.y2 += r.y;
       }
@@ -123,8 +123,8 @@ export function buildWorld(): World {
     r.doors = doors[r.id].map(({ to, side, at: p, need }) => ({ to, side, at: p, need }));
   }
 
-  const gate = (r: Room, need: Need, x: number, y: number, w: number, h: number) =>
-    r.ents.push({ type: 'gate', need, x, y, w, h, id: `${r.id}:gate:${need}@${x},${y}`, room: r } as unknown as Ent);
+  const gate = (r: Room, need: Need, pair: string, x: number, y: number, w: number, h: number) =>
+    r.ents.push({ type: 'gate', need, pair, x, y, w, h, id: `${r.id}:gate:${need}@${x},${y}`, room: r } as unknown as Ent);
   for (const l of LINKS) {
     const a = rooms[l.a],
       b = rooms[l.b];
@@ -134,8 +134,8 @@ export function buildWorld(): World {
       put(T.AIR, X - 2, y, 4, 4);
       l.need.forEach((n, i) => {
         if (n === 'dash') return put(T.NOISE, X - 1, y, 1, 4);
-        gate(a, n, X - 1 - i, y, 1, 4);
-        gate(b, n, X + i, y, 1, 4);
+        gate(a, n, l.a + '-' + l.b, X - 1 - i, y, 1, 4);
+        gate(b, n, l.a + '-' + l.b, X + i, y, 1, 4);
       });
     } else {
       const x = a.x + l.at,
@@ -143,8 +143,8 @@ export function buildWorld(): World {
       put(T.AIR, x, Y - 3, 4, 6);
       for (const j of [-3, -1, 2]) put(T.ONEWAY, x, Y + j, 4, 1);
       for (const n of l.need) {
-        gate(a, n, x, Y - 2, 4, 1);
-        gate(b, n, x, Y + 1, 4, 1);
+        gate(a, n, l.a + '-' + l.b, x, Y - 2, 4, 1);
+        gate(b, n, l.a + '-' + l.b, x, Y + 1, 4, 1);
       }
     }
   }

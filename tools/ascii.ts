@@ -33,6 +33,9 @@ const S: Record<string, string> = {
   gate: 'G',
   mover: '_',
   fall: '_',
+  hook: 'O',
+  drip: ':',
+  strap: '~',
   switch: 'x',
 };
 for (const id of process.argv.slice(2)) {
