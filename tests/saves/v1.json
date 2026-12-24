@@ -1,0 +1,43 @@
+{
+  "abil": {
+    "rew": 1,
+    "dash": 1
+  },
+  "cells": 5,
+  "got": {
+    "dock:log@54,6": 1,
+    "secret1:cell@3,9": 1,
+    "dock:crate@18,3": 1,
+    "arena:ff": 1,
+    "belt:track@35,10": 1
+  },
+  "visited": {
+    "dock": 1,
+    "deck1": 1,
+    "deck2": 1
+  },
+  "deck": {
+    "x": 68,
+    "y": 3,
+    "room": "deck1"
+  },
+  "time": 900,
+  "deaths": 3,
+  "reels": 50,
+  "bank": 10,
+  "kills": 9,
+  "rewinds": 4,
+  "done": false,
+  "mods": {
+    "map": 1,
+    "mixer": 1
+  },
+  "mix": {
+    "own": {
+      "up": 1,
+      "bass": 1
+    },
+    "order": ["up", "bass"],
+    "cap": 45
+  }
+}

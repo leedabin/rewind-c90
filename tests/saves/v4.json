@@ -1,0 +1,78 @@
+{
+  "v": 4,
+  "abil": {
+    "rew": 1,
+    "dash": 1
+  },
+  "cells": 5,
+  "visited": {
+    "dock": 1,
+    "deck1": 1,
+    "belt": 1,
+    "archive": 1,
+    "deck2": 1,
+    "arena": 1
+  },
+  "deck": "deck2",
+  "time": 2400,
+  "deaths": 7,
+  "reels": 210,
+  "bank": 12,
+  "kills": 44,
+  "rewinds": 18,
+  "done": false,
+  "mix": {
+    "own": {
+      "up": 1,
+      "bass": 1
+    },
+    "order": ["bass", "up"],
+    "cap": 45
+  },
+  "codex": {
+    "walker": 6
+  },
+  "seen": {
+    "deck:deck2": 1,
+    "fix": 1,
+    "gift": 1,
+    "gifted": 1
+  },
+  "used": {
+    "move": 1,
+    "jump": 1
+  },
+  "skill": {
+    "walker": 6
+  },
+  "hard": {},
+  "scarf": 1,
+  "got": {
+    "log:0": 1,
+    "track:bass": 1,
+    "mod:map": 1,
+    "mod:mixer": 1,
+    "spool:a": 1,
+    "scarf:b": 1,
+    "arena:ff": 1,
+    "dock:crate@18,3": 1,
+    "mini:dub": 1,
+    "stamp:dock": 1,
+    "parcel:0": 1,
+    "breaker:manifest": 1,
+    "mini:grip": 1
+  },
+  "mods": {
+    "map": 1,
+    "mixer": 1,
+    "travel": 1
+  },
+  "spent": 0,
+  "up": {
+    "lens": 1
+  },
+  "sent": {
+    "0": 1
+  },
+  "heard": 2
+}

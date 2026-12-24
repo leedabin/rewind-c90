@@ -13,6 +13,7 @@
     "world": "node tools/world.ts",
     "room": "node tools/ascii.ts",
     "minis": "node tools/minis.ts",
+    "same": "node tools/same.ts",
     "deploy": "bash tools/deploy.sh"
   },
   "engines": {

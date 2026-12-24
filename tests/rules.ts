@@ -1,7 +1,8 @@
 /** 규칙 검사: npm test. 몇 초 안에 끝난다. 지형이 통과 가능한지는 npm run world가 본다. */
+import { readdirSync, readFileSync } from 'node:fs';
 import { DOOR_CLEAR } from '../src/engine/constants.ts';
 import { hitMini, startMini } from '../src/engine/mini.ts';
-import { migrate } from '../src/engine/save.ts';
+import { SAVE_VERSION, migrate } from '../src/engine/save.ts';
 import { Sim } from '../src/engine/sim.ts';
 import { readMel } from '../src/engine/score.ts';
 import type { AbilityId, Ent, Input, SongId } from '../src/engine/types.ts';
@@ -438,40 +439,40 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   const small = W.list.filter(r => r.W * r.H < 60 * 17);
   ok('모든 방이 화면 두 개 이상 크기', !small.length, small.map(r => r.id).join(' '));
 }
-// ---------------------------------------------------------------- 저장
+// ---------------------------------------------------------------- 저장: 버전마다의 예시가 지금 버전에서 그대로 이어지는지
 {
-  const v1 = {
-    abil: { rew: 1, dash: 1 },
-    cells: 5,
-    got: { 'dock:log@54,6': 1, 'secret1:cell@3,9': 1, 'dock:crate@18,3': 1, 'arena:ff': 1, 'belt:track@35,10': 1 },
-    visited: { dock: 1 },
-    deck: { x: 68, y: 3, room: 'deck1' },
-    time: 900,
-    deaths: 3,
-    reels: 50,
-    bank: 10,
-    kills: 9,
-    rewinds: 4,
-    done: false,
-    mods: { map: 1, mixer: 1 },
-    mix: { own: { up: 1, bass: 1 }, order: ['up', 'bass'], cap: 45 },
-  };
-  const s = new Sim(migrate(v1));
-  ok(
-    '예전 저장: 능력, 녹음, 곡, 덱 유지',
-    s.abil.dash &&
-      s.got('log:0') &&
-      s.got('cell:a') &&
-      s.got('track:bass') &&
-      s.got('arena:ff') &&
-      s.room.id === 'deck1' &&
-      s.title === 'up',
-  );
-  for (let i = 0; i < 60; i++) s.step({});
-  ok('예전 저장으로 진행', Number.isFinite(s.p.x));
-  ok('망가진 저장은 새 게임으로', new Sim(migrate('??')).save.cells === 4);
-  const again = new Sim(migrate(JSON.parse(JSON.stringify(s.save))));
-  ok('새 저장 왕복', JSON.stringify(again.save.got) === JSON.stringify(s.save.got));
+  const load = (n: number) => JSON.parse(readFileSync(new URL(`./saves/v${n}.json`, import.meta.url), 'utf8')),
+    names = readdirSync(new URL('./saves', import.meta.url));
+  ok('저장 버전마다 예시가 있다', names.length === SAVE_VERSION, names.join(' '));
+  for (let v = 1; v <= SAVE_VERSION; v++) {
+    const raw = load(v),
+      copy = JSON.stringify(raw),
+      s = new Sim(migrate(raw)),
+      q = s.save,
+      lost = [
+        !(q.abil.rew && q.abil.dash) && '능력',
+        q.cells !== raw.cells && '체력',
+        !(s.got('log:0') && s.got('track:bass') && s.got('arena:ff')) && '물건',
+        q.time !== raw.time && '시간',
+        q.reels !== raw.reels && '릴',
+        !(q.mods.map && q.mods.mixer) && '장치',
+        q.mix.cap !== 45 && '테이프 길이',
+        q.mix.order.length !== 2 && '끼운 곡',
+        s.room.id !== (raw.deck.room ?? raw.deck) && '녹음한 덱',
+        !q.mods.travel && '덱 이동',
+        JSON.stringify(raw) !== copy && '원본이 바뀜',
+      ].filter(Boolean);
+    ok(`v${v} 저장이 이어진다`, q.v === SAVE_VERSION && !lost.length, lost.join(', '));
+    for (let i = 0; i < 60; i++) s.step({});
+    ok(`v${v} 저장으로 움직인다`, Number.isFinite(s.p.x));
+    const again = migrate(JSON.parse(JSON.stringify(q)));
+    ok(`v${v} 저장 왕복`, JSON.stringify(again.got) === JSON.stringify(q.got));
+  }
+  const v3 = migrate(load(3));
+  ok('정비와 소포도 남는다', v3.up.oil === 1 && v3.spent === 90 && v3.sent[0] === 1 && v3.heard === 2);
+  const next = migrate({ ...load(4), v: SAVE_VERSION + 1, 모르는칸: 1 });
+  ok('더 새로운 버전의 저장도 진행을 잃지 않는다', !!next.abil.dash && next.cells === 5);
+  ok('망가진 저장은 새 게임으로', migrate('??').cells === 4 && migrate(null).cells === 4);
 }
 // ---------------------------------------------------------------- 녹음하고 갈지, 그냥 갈지
 {
@@ -494,12 +495,15 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   go('dock', 28, 3);
   ok('돌아온 적', !w0.dead);
   sim.kill(w0);
-  sim.save.visited.hull = 1;
-  const other = sim.decks.find(r => r.id !== 'deck1');
-  if (other) {
-    sim.travel(other.id);
-    ok('덱 이동은 녹음하지 않는다', sim.room === other && sim.save.deck === 'deck1' && sim.slain.size === 1);
-  }
+  sim.save.visited.deck2 = 1;
+  go('deck1', d.x - sim.W.rooms.deck1.x + 1, d.y - sim.W.rooms.deck1.y);
+  run({}, 3);
+  ok('열차 장치가 없으면 덱 이동이 안 된다', !sim.travel('deck2') && sim.room.id === 'deck1');
+  sim.save.mods.travel = 1;
+  ok(
+    '덱을 옮기면 그 자리에서 녹음하고 적이 돌아온다',
+    sim.travel('deck2') && sim.room.id === 'deck2' && sim.save.deck === 'deck2' && sim.slain.size === 0,
+  );
 }
 // ---------------------------------------------------------------- 프레스: 깔릴 때만 다치고, 기둥은 막기만 한다
 {
