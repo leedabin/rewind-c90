@@ -1,4 +1,5 @@
 /** 플레이 중 화면 위에 겹치는 정보 */
+import { one } from '../things/thing.ts';
 import { SONGS } from '../items/songs.ts';
 import { MINIS } from '../zones/minis/index.ts';
 import { setCalm, setFlow, setMix } from '../view/audio.ts';
@@ -50,7 +51,7 @@ export function drawHud() {
   [...$('#flowb').children].forEach((q, i) => q.classList.toggle('v', i < n));
   setFlow(sim.drop ? 3 : sim.flowLv());
   setMix(k, !!sim.drop);
-  setCalm(app.mode === 'play' && !sim.fighting && sim.room.ents.some(e => e.type === 'deck'));
+  setCalm(app.mode === 'play' && !sim.fighting && !!one(sim.room, 'deck'));
 
   const m = sim.mini,
     b = m ?? sim.boss;

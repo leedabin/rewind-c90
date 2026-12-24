@@ -13,4 +13,8 @@ import { stereo } from './stereo.ts';
 import { tension } from './tension.ts';
 
 /** 만나게 되는 순서 */
-export const MINIS: Record<string, MiniDef> = { grip, sorter, fan, dub, shredder, tension, keeper, meter, stereo, projector, ladle };
+export const MINIS = { grip, sorter, fan, dub, shredder, tension, keeper, meter, stereo, projector, ladle } satisfies Record<
+  string,
+  MiniDef
+>;
+export type MiniName = keyof typeof MINIS;

@@ -1,4 +1,5 @@
 /** 소포와 금 간 벽 */
+import type { Of } from '../../things/index.ts';
 import * as THREE from 'three';
 import { PARCELS } from '../../story/parcels.ts';
 import type { View } from '../entity.ts';
@@ -6,7 +7,7 @@ import { mesh, rng } from '../kit.ts';
 import { B, addMat, glowSprite, grp } from '../parts.ts';
 
 /** 갈색 종이로 싸고 테이프로 묶은 상자. 꼬리표가 흔들린다 */
-export const parcelView: View = ({ e, g, got }) => {
+export const parcelView: View<Of<'parcel'>> = ({ e, g, got }) => {
   const c = PARCELS[e.n].col,
     b = B();
   b.box(0, 0, 0, 0.72, 0.54, 0.54, '#c49a64', 0.05)
@@ -30,7 +31,7 @@ export const parcelView: View = ({ e, g, got }) => {
 };
 
 /** 금 간 벽: 벽돌 틈으로 안쪽 빛이 샌다. 폭발로만 무너진다 */
-export const rubbleView: View = ({ e, g, got, P }) => {
+export const rubbleView: View<Of<'rubble'>> = ({ e, g, got, P }) => {
   const r = rng(Math.floor(e.x * 7 + e.y * 13)),
     b = B(),
     nx = Math.max(1, Math.round(e.w / 0.62)),

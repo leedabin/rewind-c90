@@ -3,6 +3,7 @@
  * 세기의 기준은 출시된 플랫포머가 쓰는 세 단계(약 0.15, 중 0.4, 강 1.0 / 0.1초, 0.25초, 0.5초)를 따른다.
  * 자주 일어나는 일은 약한 모터만 짧게, 드문 일일수록 굵게. 반복되는 동작에는 아예 넣지 않는다.
  */
+import type { EventName } from '../engine/events.ts';
 import { app } from './state.ts';
 import { input } from './input.ts';
 
@@ -16,7 +17,7 @@ const hit = (ms: number, strong: number, weak: number): Step[] => [
   [ms * 0.4, strong, weak],
   [ms * 0.6, strong * 0.35, weak * 0.45],
 ];
-export const HAPTICS: Record<string, [Step[], number]> = {
+export const HAPTICS: Partial<Record<EventName, [Step[], number]>> = {
   hurt: [hit(190, 0.4, 0.3), 3],
   dying: [hit(420, 0.6, 0.3), 4],
   drop: [hit(320, 0.5, 0.35), 3],

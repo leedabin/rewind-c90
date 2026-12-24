@@ -1,9 +1,10 @@
+import type { Of } from '../../things/index.ts';
 import * as THREE from 'three';
 import type { View } from '../../view/entity.ts';
 import { mesh, MAT } from '../../view/kit.ts';
 import { B, addMat, dcl, deckReel, glowSprite, grp, laserTex } from '../../view/parts.ts';
 
-export const bossView: View = ({ e, g, sim }) => {
+export const bossView: View<Of<'boss'>> = ({ e, g, sim }) => {
   const b = B(),
     m = B(),
     body = new THREE.Group();
@@ -71,11 +72,12 @@ export const bossView: View = ({ e, g, sim }) => {
       return o;
     });
   const wh = new THREE.Color('#fff');
+  let fade = 2.6; // 쓰러진 뒤 몸이 남아 있는 시간
   return (t, dt) => {
     g.position.set(e.x, e.y, 0);
     const dead = e.dead;
-    body.visible = !dead || (e.dieT = (e.dieT ?? 2.6) - dt) > 0;
-    if (!dead) e.dieT = 2.6;
+    body.visible = !dead || (fade -= dt) > 0;
+    if (!dead) fade = 2.6;
     const stuck = e.mode === 'slam' && e.k,
       ph = e.phase || 0;
     body.rotation.z = dead ? Math.sin(t * 50) * 0.15 : stuck ? Math.sin(t * 30) * 0.04 : Math.sin(t * 1.7) * 0.06;

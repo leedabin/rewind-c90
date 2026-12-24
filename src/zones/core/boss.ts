@@ -1,5 +1,6 @@
 /** 보스: 소거 헤드 NULL. 전투장은 방 안의 x1~x2 구간이다. */
 import { clamp, hit } from '../../engine/physics.ts';
+import { all } from '../../things/thing.ts';
 import type { Sim } from '../../engine/sim.ts';
 import type { Box, Ent } from '../../engine/types.ts';
 
@@ -17,6 +18,22 @@ export const BOSS_TEXT = {
   more: '부품 번호를 닦아 내자 글자가 나왔다. “재생 헤드, 1호기.” 지우는 기계가 되기 전에는 듣는 기계였다.',
   need: 1,
 };
+
+/** beam: 빔이 나오는 자리(k가 0이면 겨누는 중), waves: 바닥을 타고 가는 충격파, bombs: 떨어뜨린 배터리 */
+export interface BossState {
+  on: boolean;
+  hp: number;
+  max: number;
+  mode: string;
+  mt: number;
+  seq: number;
+  phase: number;
+  k: number;
+  beam: { x: number; k: number } | null;
+  waves: { x: number; d: number }[];
+  bombs: { x: number; y: number; vy: number; dead: boolean; fuse: number; ref?: 1 }[];
+}
+export type Boss = Ent & BossState & { x1: number; x2: number };
 
 export function resetBoss(sim: Sim) {
   const b = sim.boss;
@@ -52,13 +69,13 @@ export function hitBoss(sim: Sim, n: number) {
   sim.shots = [];
   sim.save.done = true;
   sim.save.codex.boss = (sim.save.codex.boss ?? 0) + 1;
-  for (const d of b.room.ents) if (d.type === 'door') d.closed = false;
+  for (const d of all(b.room, 'door')) d.closed = false;
   sim.ev('bossDead', { x: b.x, y: b.y });
   sim.p.state = 'cut';
   sim.p.st = 3.5;
 }
 
-export function stepBoss(sim: Sim, b: Ent, dt: number, body: Box, spin: Box | null, ghost: boolean) {
+export function stepBoss(sim: Sim, b: Boss, dt: number, body: Box, spin: Box | null, ghost: boolean) {
   const p = sim.p,
     R = b.room,
     L = R.x + b.x1,
@@ -71,7 +88,7 @@ export function stepBoss(sim: Sim, b: Ent, dt: number, body: Box, spin: Box | nu
       b.on = true;
       b.mode = 'intro';
       b.mt = 0;
-      for (const d of R.ents) if (d.type === 'door') d.closed = true;
+      for (const d of all(R, 'door')) d.closed = true;
       sim.hist = [];
       sim.save.seen.boss = 1;
       sim.ev('bossStart');
@@ -99,9 +116,10 @@ export function stepBoss(sim: Sim, b: Ent, dt: number, body: Box, spin: Box | nu
     case 'idle':
       fly(clamp(p.x, L + 4, Rt - 4) + Math.sin(sim.t * 1.7) * 3, F + 7 + Math.sin(sim.t * 3) * 0.4, 1.6 * sp);
       if (b.mt > 1.1 / sp) {
-        go(SEQ[ph][b.seq++ % SEQ[ph].length]);
-        if (b.mode === 'beam') b.dir = p.x > mid ? 1 : -1;
-        if (b.mode === 'beam' || b.mode === 'slam') sim.ev('charge');
+        const m = SEQ[ph][b.seq++ % SEQ[ph].length];
+        go(m);
+        if (m === 'beam') b.dir = p.x > mid ? 1 : -1;
+        if (m === 'beam' || m === 'slam') sim.ev('charge');
       }
       break;
     case 'slam': {
@@ -159,7 +177,7 @@ export function stepBoss(sim: Sim, b: Ent, dt: number, body: Box, spin: Box | nu
       fly(clamp(p.x, L + 4, Rt - 4), F + 7.5, 2.4);
       if (b.k < 2 + ph && b.mt > 0.4 + b.k * 0.55) {
         b.k++;
-        b.bombs = b.bombs.filter((q: Ent) => !q.dead);
+        b.bombs = b.bombs.filter(q => !q.dead);
         b.bombs.push({ x: b.x, y: b.y - 1, vy: 0, dead: false, fuse: 2.1 });
         sim.ev('dropBomb', { x: b.x, y: b.y });
       }
@@ -172,7 +190,7 @@ export function stepBoss(sim: Sim, b: Ent, dt: number, body: Box, spin: Box | nu
     w.x += w.d * 9.5 * sp * dt;
     if (!ghost && Math.abs(w.x - p.x) < 0.5 && p.y < F + 0.75) sim.hurt(w.x);
   }
-  b.waves = b.waves.filter((w: { x: number }) => w.x > L && w.x < Rt);
+  b.waves = b.waves.filter(w => w.x > L && w.x < Rt);
   if (ghost || b.dead) return;
 
   const stuck = b.mode === 'slam' && b.k,
@@ -186,7 +204,7 @@ export function stepBoss(sim: Sim, b: Ent, dt: number, body: Box, spin: Box | nu
   }
 }
 
-function stepBombs(sim: Sim, b: Ent, dt: number, F: number, spin: Box | null) {
+function stepBombs(sim: Sim, b: Boss, dt: number, F: number, spin: Box | null) {
   const p = sim.p;
   for (const c of b.bombs) {
     if (c.dead) continue;

@@ -1,7 +1,10 @@
 import type { EnemyDef } from '../../../engine/types.ts';
 import { overlapTiles } from '../../../engine/physics.ts';
 
-export const hum: EnemyDef = {
+interface State {
+  pull: number;
+}
+export const hum: EnemyDef<State> = {
   type: 'hum',
   zone: 'core',
   size: [1.2, 1.2],

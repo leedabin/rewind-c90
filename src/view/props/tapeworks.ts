@@ -1,4 +1,6 @@
 /** 테이프로 움직이는 장치: 캡스턴, 연필 다리, 물줄기, 와이어 셔터 */
+import type { Of } from '../../things/index.ts';
+import type { Blink } from '../../things/laser.ts';
 import * as THREE from 'three';
 import { laserOn } from '../../engine/physics.ts';
 import { K } from '../../engine/constants.ts';
@@ -8,7 +10,7 @@ import { B, addMat, deckReel, glowSprite, grp } from '../parts.ts';
 import { mats } from '../room.ts';
 
 /** 캡스턴: 쇠기둥과 고무 롤러가 테이프를 물고 돌린다 */
-export const hookView: View = ({ e, g, sim }) => {
+export const hookView: View<Of<'hook'>> = ({ e, g, sim }) => {
   const plate = B();
   plate.box(0, 0, -0.42, 1.5, 0.86, 0.3, '#3a2f28', 0.12).box(0, 0, -0.24, 1.3, 0.12, 0.08, '#e7ab3c', 0.02);
   const pin = B();
@@ -51,7 +53,7 @@ export const hookView: View = ({ e, g, sim }) => {
 };
 
 /** 늘어진 테이프 다리와, 양 끝 릴에 꽂힌 연필 */
-export const strapView: View = ({ e, g }) => {
+export const strapView: View<Of<'strap'>> = ({ e, g }) => {
   const N = 28,
     geo = new THREE.BufferGeometry(),
     pos = new Float32Array((N + 1) * 6),
@@ -122,7 +124,7 @@ export const strapView: View = ({ e, g }) => {
 };
 
 /** 물줄기 */
-export const dripView: View = ({ e, g, sim }) => {
+export const dripView: View<Of<'drip'>> = ({ e, g, sim }) => {
   const pipe = B();
   pipe.cyl(0.5, e.h + 0.12, 0, 0.42, 0.5, 'y', '#8a6a3c', 14).cyl(0.5, e.h - 0.14, 0, 0.5, 0.14, 'y', '#b98a4e', 14);
   g.add(mesh(pipe, MAT.metal));
@@ -140,7 +142,7 @@ export const dripView: View = ({ e, g, sim }) => {
   let k = 0;
   return (t, dt) => {
     g.position.set(e.x, e.y, 0);
-    const on = !e.on || laserOn(e, sim.t);
+    const on = !e.on || laserOn(e as Blink, sim.t);
     k += ((on ? 1 : 0) - k) * Math.min(1, dt * 16);
     fall.forEach(m => {
       m.scale.x = 0.08 + k * 0.92 + Math.sin(t * 21) * 0.04 * k;
@@ -152,7 +154,7 @@ export const dripView: View = ({ e, g, sim }) => {
 };
 
 /** 와이어 셔터: 접이식 철판에 테이프를 걸 손잡이가 달려 있다. 감아올리면 말려 올라간 채로 남는다 */
-export const shutterView: View = ({ e, g, sim }) => {
+export const shutterView: View<Of<'gate'>> = ({ e, g, sim }) => {
   const flat = e.w > e.h,
     L = flat ? e.w : e.h,
     n = Math.round(L / 0.5),

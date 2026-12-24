@@ -42,7 +42,7 @@ export function graybox(
     busy.push([cx - 7, cx + 7]);
   }
   // 중간보스의 싸움터는 평평하게 비워 둔다
-  for (const [t, , , o] of d.ents ?? []) if (t === 'mini') busy.push([(o!.x1 as number) - 4, (o!.x2 as number) + 4]);
+  for (const q of d.ents ?? []) if (q[0] === 'mini') busy.push([q[3].x1 - 4, q[3].x2 + 4]);
   for (const [t, x] of d.ents ?? []) if (t === 'deck' || t === 'ability') busy.push([x - 3, x + 5]);
   // 남는 바닥에 낮은 상자 지형을 둔다. 크기를 가늠하는 용도다
   for (let x = 14; x < W - 16; x += 11) if (!busy.some(([a, b]) => x + 5 > a && x < b)) solids.push([x, 3, 5, 1 + ((x * 7) % 3)]);

@@ -1,3 +1,4 @@
+import type { Of } from '../../things/index.ts';
 import * as THREE from 'three';
 import { ABILITIES } from '../../abilities/index.ts';
 import { SONGS } from '../../items/songs.ts';
@@ -88,7 +89,7 @@ const modTex = k =>
     }),
   );
 
-export const scarfView: View = ({ e, g, sim, P, at, got }) => {
+export const scarfView: View<Of<'scarf'>> = ({ e, g, sim, P, at, got }) => {
   const b = B();
   b.ring(0, 0, 0, 0.36, 0.12, 'y', '#7a3a1c', 24, 8)
     .ring(0, 0.1, 0, 0.34, 0.05, 'y', '#c56a34', 24, 6)
@@ -103,7 +104,7 @@ export const scarfView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const logView: View = ({ e, g, sim, P, at, got }) => {
+export const logView: View<Of<'log'>> = ({ e, g, sim, P, at, got }) => {
   const m = grp(dcl('cassette', 0.72, 0.48, 0, 0, 0.07));
   const b = B();
   b.box(0, 0, 0, 0.74, 0.5, 0.13, '#efe3c6', 0.03);
@@ -117,7 +118,7 @@ export const logView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const trackView: View = ({ e, g, sim, P, at, got }) => {
+export const trackView: View<Of<'track'>> = ({ e, g, sim, P, at, got }) => {
   const c = SONGS[e.k].col,
     b = B();
   b.box(0, 0, 0, 0.8, 0.54, 0.14, '#2a1a17', 0.04)
@@ -135,7 +136,7 @@ export const trackView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const spoolView: View = ({ e, g, sim, P, at, got }) => {
+export const spoolView: View<Of<'spool'>> = ({ e, g, sim, P, at, got }) => {
   const m = deckReel(0.42, '#fff4da', '#8c3a1c'),
     s = glowSprite('#ffd98a', 2.8, 0.7);
   g.add(m, s);
@@ -146,7 +147,7 @@ export const spoolView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const modView: View = ({ e, g, sim, P, at, got }) => {
+export const modView: View<Of<'mod'>> = ({ e, g, sim, P, at, got }) => {
   const b = B();
   b.box(0, 0, 0, 0.95, 0.8, 0.34, '#e6d6b2', 0.08)
     .box(0, 0.07, 0.17, 0.76, 0.5, 0.04, '#2a1a17', 0.04)
@@ -172,7 +173,7 @@ export const modView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const cellView: View = ({ e, g, sim, P, at, got }) => {
+export const cellView: View<Of<'cell'>> = ({ e, g, sim, P, at, got }) => {
   const b = B();
   b.cyl(0, 0, 0, 0.26, 0.7, 'y', '#1f9f97', 18)
     .cyl(0, 0.4, 0, 0.11, 0.1, 'y', '#d8cdb8', 12)
@@ -189,7 +190,7 @@ export const cellView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const abilityView: View = ({ e, g, sim, P, at, got }) => {
+export const abilityView: View<Of<'ability'>> = ({ e, g, sim, P, at, got }) => {
   const c = ABILITIES[e.a].col,
     n = { rew: 'cassette', dash: 'cassette2', dbl: 'cassette3', wire: 'cassette', pause: 'cassette2', mag: 'cassette3' }[e.a];
   const b = B();

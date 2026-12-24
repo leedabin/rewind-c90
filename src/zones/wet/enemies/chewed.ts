@@ -1,7 +1,11 @@
 import type { EnemyDef } from '../../../engine/types.ts';
 
 /** 캡스턴에 씹힌 채 흔들리는 릴. 떼어 내면 그 캡스턴을 데키가 쓸 수 있다. x0, y0는 캡스턴 자리 */
-export const chewed: EnemyDef = {
+interface State {
+  len?: number;
+  a: number;
+}
+export const chewed: EnemyDef<State> = {
   type: 'chewed',
   zone: 'wet',
   size: [1.2, 1.2],

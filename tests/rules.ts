@@ -10,7 +10,9 @@ import { HEART, heartOpen } from '../src/story/heart.ts';
 import { PARCELS } from '../src/story/parcels.ts';
 import { STORY_SONGS } from '../src/story/songs.ts';
 import { ENEMIES, ZONES } from '../src/zones/index.ts';
-import { MINIS } from '../src/zones/minis/index.ts';
+import { breakCrate } from '../src/things/crate.ts';
+import { all, one } from '../src/things/thing.ts';
+import { MINIS, type MiniName } from '../src/zones/minis/index.ts';
 import { quickest } from '../tools/solve.ts';
 
 let bad = 0;
@@ -93,8 +95,8 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   const r = go('archive', 28.4, 3);
   run({}, 40);
   ok('되감기 획득', sim.abil.rew);
-  const door = r.ents.find(e => e.type === 'door')!,
-    sw = r.ents.find(e => e.type === 'switch')!;
+  const door = one(r, 'door')!,
+    sw = one(r, 'switch')!;
   // 되감지 않는 가장 빠른 길. 그냥 달릴 때와, 업템포를 끼우고 터뜨린 채 달릴 때
   const inDoor = (p: { x: number; y: number }) => p.y > r.y + 11.9 && p.x > r.x + 37.6;
   const time = (runBy: number) => quickest(sim.W, r, [sw.x + 0.5, 3], inDoor, 6, runBy);
@@ -206,14 +208,14 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   d.sim.p.ground = false;
   d.run({ spinP: 1 });
   const hung = !!d.sim.p.hook,
-    drip = d.sim.room.ents.find(e => e.type === 'drip')!;
+    drip = one(d.sim.room, 'drip')!;
   Object.assign(drip, { x: d.sim.p.x - 0.5, on: 0 });
   d.run({}, 2);
   ok('물줄기에 맞으면 풀린다. 다치지는 않는다', hung && !d.sim.p.hook && d.sim.p.wet > 0 && d.sim.p.hp === 4);
 
   const f = game(['rew', 'dash']);
   const fr = f.go('flooded', 23.4, 3),
-    strap = fr.ents.find(e => e.type === 'strap')!,
+    strap = one(fr, 'strap')!,
     cross = () => {
       for (let i = 0; i < 240 && f.sim.p.state === 'play' && f.sim.p.x < fr.x + 40; i++) f.run({ r: 1 });
       return f.sim.p.x > fr.x + 39.9 && f.sim.p.state === 'play';
@@ -237,12 +239,12 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
     s.run({}, 3);
     s.run({ spinP: 1 });
     s.run({}, 30);
-    return s.sim.room.ents.find(e => e.type === 'gate' && e.need === 'wire')!;
+    return one(s.sim.room, 'gate', e => e.need === 'wire')!;
   };
   ok('셔터는 와이어가 없으면 꿈쩍하지 않는다', !s.sim.gateOpen(at()));
   s.sim.save.abil.wire = 1;
   const gate = at(),
-    other = s.sim.W.rooms.dehum.ents.find(e => e.type === 'gate' && e.pair === gate.pair)!;
+    other = one(s.sim.W.rooms.dehum, 'gate', e => e.pair === gate.pair)!;
   ok('손잡이에 걸면 양쪽이 함께 열린다', s.sim.gateOpen(gate) && s.sim.gateOpen(other) && s.log.winch === 1);
 }
 // ---------------------------------------------------------------- 믹스테이프
@@ -375,7 +377,7 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
       o.l = dx < 0;
     }
     if (sim.shots.some(s => !s.ref && Math.hypot(s.x - p.x, s.y - p.y - 0.6) < 2.1)) o.spinP = 1;
-    if (b.bombs.some((c: Ent) => !c.dead && !c.ref && Math.hypot(c.x - p.x, c.y - p.y) < 2)) o.spinP = 1;
+    if (b.bombs.some(c => !c.dead && !c.ref && Math.hypot(c.x - p.x, c.y - p.y) < 2)) o.spinP = 1;
     for (const w of b.waves)
       if (Math.abs(w.x - p.x) < 2 && Math.sign(p.x - w.x) === w.d) {
         o.jump = 1;
@@ -386,21 +388,21 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   }
   ok('보스를 이길 수 있다', b.dead, `${(f / 60).toFixed(0)}초, 피격 ${log.hurt ?? 0}`);
   run({}, 300);
-  ok('보스 뒤 B면 문이 열린다', sim.save.done && sim.passes('null') && !r.ents.some(e => e.type === 'door' && e.closed));
+  ok('보스 뒤 B면 문이 열린다', sim.save.done && sim.passes('null') && !one(r, 'door', e => e.closed));
 }
 // ---------------------------------------------------------------- 배치 원칙
 {
   const { sim } = game(),
     W = sim.W;
-  const all = W.list.flatMap(r =>
-    [
-      ...r.ents,
-      ...r.ents.flatMap(e => (e.waves ?? []).flat().map(([type, x, y]: [string, number, number]) => ({ type, x: r.x + x, y: r.y + y }))),
-    ].map(e => ({ r, e: e as Ent })),
+  const everything = W.list.flatMap(r =>
+    [...r.ents, ...all(r, 'arena').flatMap(e => e.waves.flat().map(([type, x, y]) => ({ type, x: r.x + x, y: r.y + y })))].map(e => ({
+      r,
+      e: e as Ent,
+    })),
   );
-  const wrong = all.filter(({ r, e }) => ENEMIES[e.type] && ENEMIES[e.type].zone !== r.zone);
+  const wrong = everything.filter(({ r, e }) => ENEMIES[e.type] && ENEMIES[e.type].zone !== r.zone);
   ok('적은 자기 구역에만 산다', !wrong.length, wrong.map(q => q.r.id + ':' + q.e.type).join(' '));
-  const close = all.flatMap(({ r, e }) => {
+  const close = everything.flatMap(({ r, e }) => {
     const need = ENEMIES[e.type]
       ? (ENEMIES[e.type].clear ?? DOOR_CLEAR.enemy)
       : ['laser', 'press', 'tnt'].includes(e.type)
@@ -484,7 +486,7 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   go('dock', 28, 3);
   ok('녹음하지 않으면 처치한 적은 쓰러진 채로 남는다', w0.dead);
   sim.save.visited.deck1 = 1;
-  const d = sim.W.rooms.deck1.ents.find(e => e.type === 'deck')!;
+  const d = one(sim.W.rooms.deck1, 'deck')!;
   go('deck1', d.x - sim.W.rooms.deck1.x + 1, d.y - sim.W.rooms.deck1.y);
   run({}, 3);
   run({ useP: 1 });
@@ -509,7 +511,7 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
 {
   const { sim, run, go } = game();
   const r = go('belt', 34, 3),
-    e = r.ents.find(q => q.type === 'press')!;
+    e = one(r, 'press')!;
   sim.t = e.per * 0.2 - e.ph;
   Object.assign(sim.p, { x: e.x - 0.6, y: r.y + 3, inv: 0 });
   let hurt = false,
@@ -533,18 +535,18 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
 {
   const { sim, log, run, go } = game();
   const r = go('dock', 28, 3),
-    cs = r.ents.filter(e => e.type === 'crate'),
+    cs = all(r, 'crate'),
     before = sim.save.reels;
-  for (const c of cs) sim.breakCrate(c);
+  for (const c of cs) breakCrate(sim, c);
   const told = sim.events.some(e => e.type === 'stamp');
   run({}, 2);
   ok('방의 상자를 다 부수면 도장', sim.stamps === 1 && told && sim.save.reels > before, `상자 ${cs.length}, 콤보 ${sim.combo}`);
   sim.save.reels += 500;
   const cap = sim.maxHp;
   ok('도장과 릴로 정비한다', sim.canBuy('oil') === 'ok' && sim.buy('oil') && sim.canBuy('oil') === 'stamps' && sim.maxHp === cap);
-  const wall = r.ents.find(e => e.type === 'rubble')!;
+  const wall = one(r, 'rubble')!;
   ok('금 간 벽이 있다', !!wall && !sim.got(wall.id));
-  const t = r.ents.find(e => e.type === 'tnt')!;
+  const t = one(r, 'tnt')!;
   sim.p.x = r.x + 5;
   Object.assign(t, { x: wall.x - 0.5, y: wall.y, fuse: 0.02, dead: false });
   run({}, 20);
@@ -552,7 +554,7 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
 }
 // ---------------------------------------------------------------- 중간보스
 {
-  const at: Record<string, [string, number, number]> = {
+  const at: Record<MiniName, [string, number, number]> = {
     grip: ['lift', 50, 3],
     sorter: ['belt', 30, 20],
     fan: ['coolant', 74, 3],
@@ -565,11 +567,11 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
     projector: ['dish', 22, 3],
     ladle: ['furnace', 20, 3],
   };
-  for (const k in MINIS) {
+  for (const k of Object.keys(MINIS) as MiniName[]) {
     const { sim, run, go } = game(['rew', 'dash']),
       [room, x, y] = at[k];
     go(room, x, y);
-    const e = sim.room.ents.find(q => q.type === 'mini' && q.k === k)!;
+    const e = one(sim.room, 'mini', q => q.k === k)!;
     startMini(sim, e);
     const seen = new Set<string>();
     let open = 0,
@@ -594,15 +596,15 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
     }
     ok(
       `${MINIS[k].text.name}: 쓰러뜨리면 기록되고 문이 열린다`,
-      sim.got('mini:' + k) && !sim.fighting && sim.room.ents.every(q => q.type !== 'door' || q.key !== k || !!q.closed === !!q.after),
+      sim.got('mini:' + k) && !sim.fighting && all(sim.room, 'door').every(q => q.key !== k || !!q.closed === !!q.after),
     );
   }
 }
 // ---------------------------------------------------------------- 소포와 가슴속 목소리
 {
   const { sim } = game(),
-    all = sim.W.list.flatMap(r => r.ents.filter(e => e.type === 'parcel').map(e => e.n));
-  ok('소포는 빠짐없이 하나씩', all.length === PARCELS.length && new Set(all).size === PARCELS.length, String(all.length));
+    nums = sim.W.list.flatMap(r => all(r, 'parcel').map(e => e.n));
+  ok('소포는 빠짐없이 하나씩', nums.length === PARCELS.length && new Set(nums).size === PARCELS.length, String(nums.length));
   ok('처음에는 목소리가 조금만 들린다', heartOpen(sim.save) >= 1 && heartOpen(sim.save) < HEART.length);
 }
 // ---------------------------------------------------------------- 악보: 길이가 맞고, 마디 첫 음이 화음과 부딪히지 않는다

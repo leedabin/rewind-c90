@@ -453,7 +453,9 @@ const sorterView: View = ({ e, g }) => {
     }),
     pads = pool(g, 5, () => {
       const q = B();
-      q.box(0, 0.35, 0, 2.3, 0.7, 1.5, '#8d8073', 0.08).cyl(0, 3, 0, 0.3, 5, 'y', '#5a4a40', 14).box(0, 0.02, 0, 2.1, 0.08, 1.3, '#c9502a', 0.02);
+      q.box(0, 0.35, 0, 2.3, 0.7, 1.5, '#8d8073', 0.08)
+        .cyl(0, 3, 0, 0.3, 5, 'y', '#5a4a40', 14)
+        .box(0, 0.02, 0, 2.1, 0.08, 1.3, '#c9502a', 0.02);
       return mesh(q) as THREE.Object3D;
     }),
     shade = pool(g, 5, () => column('#ff5a3c', 0.22, 2.4, 6));
@@ -505,9 +507,20 @@ const fanView: View = ({ e, g }) => {
     const a = (i / 5) * 6.283,
       c = Math.cos(a),
       s = Math.sin(a);
-    w.quad([c * 0.35 - s * 0.2, s * 0.35 + c * 0.2, 0.16], [c * 1.5 - s * 0.62, s * 1.5 + c * 0.62, 0.02], [c * 1.5 + s * 0.3, s * 1.5 - c * 0.3, 0.3], [c * 0.35 + s * 0.2, s * 0.35 - c * 0.2, 0.2], '#dcebee');
+    w.quad(
+      [c * 0.35 - s * 0.2, s * 0.35 + c * 0.2, 0.16],
+      [c * 1.5 - s * 0.62, s * 1.5 + c * 0.62, 0.02],
+      [c * 1.5 + s * 0.3, s * 1.5 - c * 0.3, 0.3],
+      [c * 0.35 + s * 0.2, s * 0.35 - c * 0.2, 0.2],
+      '#dcebee',
+    );
   }
-  const blades = grp(new THREE.Mesh(w.geo(), new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.3, metalness: 0.6 }))),
+  const blades = grp(
+      new THREE.Mesh(
+        w.geo(),
+        new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.3, metalness: 0.6 }),
+      ),
+    ),
     lm = lampMat(),
     eye = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 14), lm),
     glow = glowSprite('#6dffb0', 3.4, 0);
@@ -516,7 +529,13 @@ const fanView: View = ({ e, g }) => {
   glow.position.set(0, 1.75, 0.8);
   body.add(blades, eye, glow);
   g.add(body);
-  const ICE = new THREE.MeshStandardMaterial({ color: '#c8f4ff', roughness: 0.1, metalness: 0.1, emissive: '#2f9ab8', emissiveIntensity: 0.6 }),
+  const ICE = new THREE.MeshStandardMaterial({
+      color: '#c8f4ff',
+      roughness: 0.1,
+      metalness: 0.1,
+      emissive: '#2f9ab8',
+      emissiveIntensity: 0.6,
+    }),
     shards = pool(g, 10, () => {
       const m = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.05, 5), ICE);
       return m;
@@ -578,7 +597,8 @@ const shredderView: View = ({ e, g }) => {
     rolls = [-0.55, 0.55].map(x => {
       const q = B();
       q.cyl(0, 0, 0, 0.42, 1.5, 'z', '#c4d3d6', 14);
-      for (let i = 0; i < 9; i++) q.box(Math.cos(i * 0.698) * 0.45, Math.sin(i * 0.698) * 0.45, ((i % 3) - 1) * 0.45, 0.2, 0.2, 0.3, '#f4fbff', 0.02);
+      for (let i = 0; i < 9; i++)
+        q.box(Math.cos(i * 0.698) * 0.45, Math.sin(i * 0.698) * 0.45, ((i % 3) - 1) * 0.45, 0.2, 0.2, 0.3, '#f4fbff', 0.02);
       const m = grp(mesh(q));
       m.position.set(x, 0.3, 0);
       body.add(m);
@@ -603,10 +623,22 @@ const shredderView: View = ({ e, g }) => {
   core.position.set(0, 2.35, 0.4);
   body.add(core);
   g.add(body);
-  const paper = new THREE.MeshStandardMaterial({ color: '#fff8e6', side: THREE.DoubleSide, roughness: 0.8, emissive: '#fff1c8', emissiveIntensity: 0.25 }),
+  const paper = new THREE.MeshStandardMaterial({
+      color: '#fff8e6',
+      side: THREE.DoubleSide,
+      roughness: 0.8,
+      emissive: '#fff1c8',
+      emissiveIntensity: 0.25,
+    }),
     mail = pool(g, 8, () => {
       const q = new THREE.BufferGeometry();
-      q.setAttribute('position', new THREE.Float32BufferAttribute([0.8, 0, 0, -0.7, 0.12, 0.6, -0.5, 0, 0, 0.8, 0, 0, -0.5, 0, 0, -0.7, 0.12, -0.6, 0.8, 0, 0, -0.5, 0, 0, -0.6, -0.34, 0], 3));
+      q.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(
+          [0.8, 0, 0, -0.7, 0.12, 0.6, -0.5, 0, 0, 0.8, 0, 0, -0.5, 0, 0, -0.7, 0.12, -0.6, 0.8, 0, 0, -0.5, 0, 0, -0.6, -0.34, 0],
+          3,
+        ),
+      );
       q.computeVertexNormals();
       return new THREE.Mesh(q, paper);
     }),
@@ -760,7 +792,10 @@ const projectorView: View = ({ e, g }) => {
       return m;
     }),
     shade = [0, 1].map(() => {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(5, 0.2), new THREE.MeshBasicMaterial({ color: '#0a0716', transparent: true, opacity: 0.6, depthWrite: false }));
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(5, 0.2),
+        new THREE.MeshBasicMaterial({ color: '#0a0716', transparent: true, opacity: 0.6, depthWrite: false }),
+      );
       g.add(m);
       return m;
     }),
@@ -838,10 +873,16 @@ const ladleView: View = ({ e, g }) => {
   const hot = new THREE.Color('#ff7a1f'),
     dark = new THREE.Color('#2c2226'),
     pools = pool(g, 10, () => {
-      const m = new THREE.Mesh(new THREE.SphereGeometry(1.2, 20, 10, 0, 6.283, 0, 1.571), new THREE.MeshStandardMaterial({ color: '#2c2226', roughness: 0.5, metalness: 0.6, emissive: '#ff5a10' }));
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(1.2, 20, 10, 0, 6.283, 0, 1.571),
+        new THREE.MeshStandardMaterial({ color: '#2c2226', roughness: 0.5, metalness: 0.6, emissive: '#ff5a10' }),
+      );
       return m;
     }),
-    shot = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55), new THREE.MeshStandardMaterial({ color: '#3a2e34', roughness: 0.4, metalness: 0.7, emissive: '#ff5a10', emissiveIntensity: 0.5 }));
+    shot = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(0.55),
+      new THREE.MeshStandardMaterial({ color: '#3a2e34', roughness: 0.4, metalness: 0.7, emissive: '#ff5a10', emissiveIntensity: 0.5 }),
+    );
   g.add(shot);
   return t => {
     g.visible = !e.dead;

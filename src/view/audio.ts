@@ -1,4 +1,5 @@
 // 효과음과 음악을 전부 WebAudio로 합성한다. 음원 파일은 없다.
+import type { EventName, GameEvents } from '../engine/events.ts';
 import type { SongId } from '../engine/types.ts';
 import { createMusic } from './music.ts';
 
@@ -139,7 +140,10 @@ let reelN = 0,
   reelT = 0,
   stepAlt = 0,
   rewNodes = null;
-export const SFX: Record<string, (d?: any) => void> = {
+/** 규칙과 상관없이 화면이 내는 소리 */
+type UiSound = 'step' | 'tick' | 'ui' | 'type';
+/** 모든 사건은 소리를 정해야 한다. 조용한 것이 맞으면 빈 함수로 적는다 */
+const SFX: { [K in EventName]: (d?: GameEvents[K]) => void } & Record<UiSound, () => void> = {
   step() {
     stepAlt ^= 1;
     noise({ f: stepAlt ? 900 : 1200, t: 0.04, g: 0.07, q: 2 });
@@ -223,7 +227,7 @@ export const SFX: Record<string, (d?: any) => void> = {
   },
   note(d) {
     // 스테레오 L/R이 불러 주는 순서. 높이로도 외울 수 있다
-    const n = d?.n ?? d?.lane ?? 0;
+    const n = d?.n ?? 0;
     tone({ f: mf(60 + [0, 2, 4, 7, 9, 12][n % 6]), t: 0.3, type: 'triangle', g: 0.2, wet: 1 });
   },
   blast() {
@@ -452,9 +456,6 @@ export const SFX: Record<string, (d?: any) => void> = {
     tone({ f: 1400, t: 0.05, g: 0.08 });
     tone({ f: 1900, t: 0.09, g: 0.08, at: 0.07 });
   },
-  track() {
-    clunk(0, 0.07);
-  },
   dropReady() {
     [60, 67, 72, 79].forEach((m, i) => tone({ f: mf(m + 12), t: 0.3, g: 0.11, type: 'square', lp: 3000, at: i * 0.06, wet: 1 }));
   },
@@ -602,11 +603,13 @@ export const SFX: Record<string, (d?: any) => void> = {
     tone({ f: 1100 + Math.random() * 240, t: 0.018, g: 0.022, type: 'square' });
   },
   room() {},
+  stand() {},
+  deckMenu() {},
 };
-export const play = (n: string, d?: any) => {
+export const play = (n: EventName | UiSound, d?: object) => {
   if (ctx && ctx.state === 'running' && SFX[n])
     try {
-      SFX[n](d || {});
+      (SFX[n] as (d: object) => void)(d || {});
     } catch (e) {
       console.warn(n, e);
     }

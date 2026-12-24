@@ -32,7 +32,8 @@ export const flutter: EnemyDef = {
         v = Math.min(d * 3, near ? 7.5 : 5) * dt,
         nx = e.x + ((tx - e.x) / d) * v,
         ny = e.y + ((ty - e.y) / d) * v,
-        free = (x: number, y: number) => sim.W.at(x + 0.1, y) !== T.SOLID && sim.W.at(x + e.w - 0.1, y) !== T.SOLID && sim.W.at(x + e.w / 2, y + e.h) !== T.SOLID;
+        free = (x: number, y: number) =>
+          sim.W.at(x + 0.1, y) !== T.SOLID && sim.W.at(x + e.w - 0.1, y) !== T.SOLID && sim.W.at(x + e.w / 2, y + e.h) !== T.SOLID;
       if (free(nx, e.y)) e.x = nx;
       if (free(e.x, ny)) e.y = ny;
       else if (near) e.x += Math.sign(dx) * 4 * dt; // 발판에 걸리면 옆으로 비켜 내려온다

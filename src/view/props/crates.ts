@@ -1,3 +1,4 @@
+import type { Of } from '../../things/index.ts';
 import * as THREE from 'three';
 import { ABILITIES } from '../../abilities/index.ts';
 import { SONGS } from '../../items/songs.ts';
@@ -7,7 +8,7 @@ import type { View } from '../entity.ts';
 import { MAT, canvas, mesh, tex } from '../kit.ts';
 import { B, addMat, cm, dcl, deckReel, glowSprite, grp, laserTex, signTex, textTex } from '../parts.ts';
 
-export const crateView: View = ({ e, g, sim, P, at, got }) => {
+export const crateView: View<Of<'crate'>> = ({ e, g, sim, P, at, got }) => {
   const m = cm('crate', () => {
     const b = B();
     b.box(0, 0.5, 0, 0.98, 0.98, 0.98, '#d9c49b', 0.06);
@@ -20,7 +21,7 @@ export const crateView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const tntView: View = ({ e, g, sim, P, at, got }) => {
+export const tntView: View<Of<'tnt'>> = ({ e, g, sim, P, at, got }) => {
   const m = cm('tnt', () => {
     const b = B();
     b.box(0, 0.48, 0, 0.94, 0.92, 0.94, '#b32c22', 0.1).box(0, 0.97, 0, 0.4, 0.1, 0.4, '#8d8073', 0.03);

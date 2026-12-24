@@ -1,3 +1,6 @@
+import type { Opts, ThingType } from '../things/index.ts';
+import type { MiniName } from '../zones/minis/index.ts';
+import type { Send } from './events.ts';
 import type { Sim } from './sim.ts';
 
 export type ZoneId = 'dock' | 'server' | 'hub' | 'wet' | 'anechoic' | 'antenna' | 'core';
@@ -20,8 +23,19 @@ export interface Pt {
   y: number;
 }
 
-/** [종류, x, y, 옵션]. 좌표는 방의 왼쪽 아래 기준. */
-export type EntDef = [type: string, x: number, y: number, opt?: Record<string, unknown>];
+/** 적의 종류. 규칙과 모델은 zones/<구역>/enemies에 있다 */
+export type EnemyName =
+  'walker' | 'dropout' | 'feedback' | 'flutter' | 'hiss' | 'shed' | 'puff' | 'chewed' | 'crosstalk' | 'preecho' | 'hum' | 'click';
+/** still: 제자리에 선다. x2, y2: 클릭이 오가는 다른 자리(방 기준) */
+export interface EnemyOpts {
+  still?: 1;
+  x2?: number;
+  y2?: number;
+}
+/** 방에 놓는 것 하나: [종류, x, y, 값]. 좌표는 방의 왼쪽 아래 기준이고, 물건마다 적을 수 있는 값은 src/things에 있다 */
+export type EntDef =
+  | { [K in ThingType]: [type: K, x: number, y: number, ...(object extends Opts<K> ? [opt?: Opts<K>] : [opt: Opts<K>])] }[ThingType]
+  | [type: EnemyName, x: number, y: number, opt?: EnemyOpts];
 /** [x, y, 개수, dx, dy] */
 export type ReelRow = [x: number, y: number, n: number, dx: number, dy: number];
 
@@ -48,9 +62,9 @@ export interface RoomDef {
   reels?: ReelRow[];
 }
 
-/** 실행 중인 물체. 종류마다 필요한 상태는 자유롭게 더 붙인다. */
+/** 실행 중인 물체가 모두 갖는 것. 종류마다의 값과 상태는 그 종류의 파일에 적고, is(e, 'door')로 확인한 뒤에 쓴다 */
 export interface Ent extends Box {
-  type: string;
+  type: ThingType | EnemyName;
   id: string;
   room: Room;
   x0: number;
@@ -67,9 +81,25 @@ export interface Ent extends Box {
   stomp: boolean;
   hard: boolean;
   fuse: number;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [k: string]: any;
+  /** 이 중간보스가 쥐고 있다 */
+  by?: MiniName;
+  /** 밟혀서 눌린 정도 */
+  sq?: number;
+  // ---- 적이 함께 쓰는 것
+  /** 튕겨 나가는 빠르기 */
+  kb: number;
+  /** 돌진 단계 */
+  rush: number;
+  /** 대흡인에 붙잡혔다 */
+  held: boolean;
+  /** 몸이 따로 있는 적의 진짜 자리들 */
+  sat: Pt[] | null;
+  real: Pt | null;
+  still?: 1;
 }
+/** 상태가 그 파일 안에서만 쓰이고 저마다 다른 것(중간보스의 움직임, 화면 쪽 모델) */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Loose = Ent & { [k: string]: any };
 
 export interface Door {
   to: string;
@@ -172,12 +202,12 @@ export interface MoveEnv {
   W: World;
   sol: Ent[];
   plats: Ent[];
-  hooks?: Ent[];
+  hooks?: (Ent & { len?: number })[];
   abil: Partial<Record<AbilityId, unknown>>;
   mod?: { run: number };
 }
 export interface MoveHooks {
-  ev?(type: string, d?: object): void;
+  ev?: Send;
   stomp?(e: Ent, inp: Input): number;
   head?(e: Ent): void;
   land?(e: Ent): void;
@@ -185,8 +215,8 @@ export interface MoveHooks {
 }
 
 /** 적 하나의 정의. 규칙과 도감 글을 한곳에 두고, 모델은 같은 이름의 .view.ts에 둔다. */
-export interface EnemyDef {
-  type: string;
+export interface EnemyDef<S extends object = object> {
+  type: EnemyName;
   zone: ZoneId;
   size: [number, number];
   /** 밟으면 다치는 적 */
@@ -197,11 +227,12 @@ export interface EnemyDef {
   clear?: number;
   text: { name: string; def: string; weak: string[]; desc: string; more: string; need?: number };
   /** true를 돌려주면 공통 충돌 처리(스핀, 밟기, 접촉 피해)를 건너뛴다. */
-  step?(c: EnemyCtx): boolean | void;
+  step?(c: EnemyCtx<S>): boolean | void;
 }
-export interface EnemyCtx {
+export interface EnemyCtx<S extends object = object> {
   sim: Sim;
-  e: Ent;
+  /** S: 이 적만의 상태 */
+  e: Ent & S;
   dt: number;
   /** 되감는 중이라 데키에게 영향을 주면 안 된다 */
   ghost: boolean;
@@ -324,10 +355,6 @@ export interface Save {
   sent: Record<string, 1>;
   /** 앉아서 끝까지 들은 가슴속 녹음 */
   heard: number;
-}
-export interface GameEvent {
-  type: string;
-  [k: string]: any;
 }
 export interface Shot extends Pt {
   vx: number;

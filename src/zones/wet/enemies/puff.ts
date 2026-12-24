@@ -2,7 +2,10 @@ import type { EnemyDef } from '../../../engine/types.ts';
 import { hit } from '../../../engine/physics.ts';
 
 /** 붙박이 스피커에 핀 곰팡이. 포자 구름은 스핀으로 흩어 버릴 수 있다. cl: 떠 있는 구름 */
-export const puff: EnemyDef = {
+interface State {
+  cl?: { x: number; y: number; vx: number; vy: number; t: number; r?: number } | null;
+}
+export const puff: EnemyDef<State> = {
   type: 'puff',
   zone: 'wet',
   size: [1.3, 1.1],

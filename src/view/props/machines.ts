@@ -1,3 +1,5 @@
+import type { Of } from '../../things/index.ts';
+import { one } from '../../things/thing.ts';
 import * as THREE from 'three';
 import { ABILITIES } from '../../abilities/index.ts';
 import { SONGS } from '../../items/songs.ts';
@@ -8,7 +10,7 @@ import type { View } from '../entity.ts';
 import { MAT, canvas, mesh, tex } from '../kit.ts';
 import { B, addMat, cm, dcl, deckReel, glowSprite, grp, laserTex, signTex } from '../parts.ts';
 
-export const deckView: View = ({ e, g, sim, P, at, got }) => {
+export const deckView: View<Of<'deck'>> = ({ e, g, sim, P, at, got }) => {
   const b = B(),
     gl = B();
   b.box(1, 1.75, -1.7, 3.2, 3.5, 1.2, '#e6d6b2', 0.12)
@@ -35,19 +37,17 @@ export const deckView: View = ({ e, g, sim, P, at, got }) => {
   h.material.map = hs[0];
   h.position.set(1, 4.75, -0.6);
   g.add(pl, s, h);
-  e.pulse = 0;
   return (t, dt) => {
     at(0);
-    e.pulse = Math.max(0, (e.pulse || 0) - dt);
-    rr.forEach((q, i) => (q.rotation.z -= dt * (e.pulse > 0 ? 14 : 1.2 + i * 0.4)));
+    rr.forEach((q, i) => (q.rotation.z -= dt * (1.2 + i * 0.4)));
     h.visible = !!e.near;
     const hm = (sim.save.mods.mixer ? hm2 : hs)[G.pad ? 1 : 0];
     if (h.material.map !== hm) h.material.map = hm;
-    s.material.opacity = 0.35 + e.pulse * 0.6 + Math.sin(t * 2) * 0.08;
+    s.material.opacity = 0.35 + Math.sin(t * 2) * 0.08;
   };
 };
 
-export const doorView: View = ({ e, g, sim, P, at, got }) => {
+export const doorView: View<Of<'door'>> = ({ e, g, sim, P, at, got }) => {
   const b = B(),
     n = Math.ceil(e.h);
   for (let i = 0; i < n; i++) b.box(e.w / 2, i + 0.5, 0, e.w - 0.06, 0.94, 2.7, i % 2 ? '#cbb68f' : '#b99c72', 0.06);
@@ -69,8 +69,8 @@ export const doorView: View = ({ e, g, sim, P, at, got }) => {
 };
 
 /** 스위치에서 문까지 이어진 전구 줄. 누르면 켜지고, 남은 시간만큼만 켜져 있다가 문이 닫힐 때 모두 꺼진다. */
-function doorWire(e: Ent) {
-  const d = e.room.ents.find(q => q.type === 'door' && q.key === e.door);
+function doorWire(e: Of<'switch'>) {
+  const d = one(e.room, 'door', q => q.key === e.door);
   if (!d) return null;
   const y = 0.1,
     up = d.y - e.y,
@@ -95,7 +95,7 @@ function doorWire(e: Ent) {
   return { m, light: (left: number) => light(Math.ceil(Math.max(0, left) * pts.length)) };
 }
 
-export const switchView: View = ({ e, g, sim, P, at, got }) => {
+export const switchView: View<Of<'switch'>> = ({ e, g, sim, P, at, got }) => {
   const b = B();
   b.box(0.45, 0.25, 0, 1.1, 0.5, 1, '#3a2620', 0.08).box(0.45, 0.52, 0, 0.8, 0.08, 0.8, '#cbb68f', 0.03);
   g.add(mesh(b));
@@ -118,7 +118,7 @@ export const switchView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const laserView: View = ({ e, g, sim, P, at, got }) => {
+export const laserView: View<Of<'laser'>> = ({ e, g, sim, P, at, got }) => {
   const b = B();
   for (const y of [0.16, e.h - 0.16])
     b.box(0.5, y, 0, 0.7, 0.34, 1.1, '#3a2620', 0.06).cyl(0.5, y + (y < 1 ? 0.2 : -0.2), 0, 0.13, 0.12, 'y', '#ff8a6a', 10);
@@ -148,7 +148,7 @@ export const laserView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const pressView: View = ({ e, g, sim, P, at, got }) => {
+export const pressView: View<Of<'press'>> = ({ e, g, sim, P, at, got }) => {
   const s = B();
   // 막히는 폭이 눈에 보이도록 기둥을 머리만큼 넓게 둔다
   s.box(0, 0.5, 0, e.w - 0.35, 1, 1.5, '#8d9a9c', 0.02);
@@ -171,7 +171,7 @@ export const pressView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const moverView: View = ({ e, g, sim, P, at, got }) => {
+export const moverView: View<Of<'mover'>> = ({ e, g, sim, P, at, got }) => {
   const b = B();
   b.box(e.w / 2, 0.25, 0, e.w, 0.5, 2.1, '#e6d6b2', 0.08).box(e.w / 2, 0.44, 0, e.w - 0.1, 0.1, 2, P.lip, 0.03);
   g.add(mesh(b), dcl('arrow', e.w - 0.6, 0.32, e.w / 2, 0.2, 1.06));
@@ -187,7 +187,7 @@ export const moverView: View = ({ e, g, sim, P, at, got }) => {
   };
 };
 
-export const fallView: View = ({ e, g, sim, P, at, got }) => {
+export const fallView: View<Of<'fall'>> = ({ e, g, sim, P, at, got }) => {
   const b = B();
   b.box(e.w / 2, 0.25, 0, e.w - 0.06, 0.48, 1.8, '#a98f68', 0.08);
   for (let i = 0; i < 3; i++) b.box(0.4 + i * 0.6, 0.49, (i - 1) * 0.4, 0.5, 0.03, 0.05, '#3a2620', 0);

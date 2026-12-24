@@ -8,8 +8,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
-import type { AbilityId, Room } from '../src/engine/types.ts';
-import { ENEMIES } from '../src/zones/index.ts';
+import type { AbilityId, Ent, Room } from '../src/engine/types.ts';
+import { thingOf } from '../src/things/index.ts';
 import { buildWorld } from '../src/world/build.ts';
 import { LINKS, POWER } from '../src/world/map.ts';
 import { type Abil, explore, type Memo, type Target } from './solve.ts';
@@ -32,7 +32,8 @@ type Matrix = Record<string, RoomResult>;
 
 const matrix: Matrix = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
 const W = buildWorld();
-const KEYS = new Set(['ability', 'log', 'cell', 'track', 'mod', 'spool', 'scarf', 'deck', 'parcel', 'breaker']);
+/** 닿을 수 있어야 하는 물건 */
+const goal = (e: Ent) => thingOf(e.type)?.check === 'goal';
 const doorId = (d: Room['doors'][number]) => '>' + d.to;
 
 function nodes(r: Room) {
@@ -53,7 +54,7 @@ function nodes(r: Room) {
   }
   for (const e of r.ents) {
     if (e.type === 'start') from.start = [e.x, e.y];
-    if (!KEYS.has(e.type)) continue;
+    if (!goal(e)) continue;
     if (e.type === 'ability') from[e.id] = [e.x + 0.5, e.y];
     targets.push({ id: e.id, x: e.x + 0.4, y: e.y, test: p => Math.abs(p.x - e.x - 0.4) < 0.9 && Math.abs(p.y - e.y) < 1.2 });
   }
@@ -67,17 +68,13 @@ const hashOf = (r: Room) => {
     JSON.stringify([
       r.doors.map(d => [d.to, d.side, d.at]),
       r.gravity,
-      r.ents
-        .filter(
-          e => !KEYS.has(e.type) && !['crate', 'tnt', 'gate', 'mini', 'rubble', 'arena', 'boss'].includes(e.type) && !(e.type in ENEMIES),
-        )
-        .map(e => ({ ...e, room: 0 })),
+      r.ents.filter(e => !!thingOf(e.type) && !thingOf(e.type)!.check).map(e => ({ ...e, room: 0 })),
     ]),
   );
   return h.digest('hex').slice(0, 12);
 };
 /** 물건마다의 자리 */
-const spots = (r: Room) => Object.fromEntries(r.ents.filter(e => KEYS.has(e.type)).map(e => [e.id, `${e.x - r.x},${e.y - r.y}`]));
+const spots = (r: Room) => Object.fromEntries(r.ents.filter(e => goal(e)).map(e => [e.id, `${e.x - r.x},${e.y - r.y}`]));
 const fresh = (r: Room) => {
   const m = matrix[r.id];
   return m?.hash === hashOf(r) && Object.entries(spots(r)).every(([id, at]) => m.at[id] === at);
@@ -214,7 +211,7 @@ check(
     .map(r => r.id)
     .join(' '),
 );
-const items = W.list.flatMap(r => r.ents.filter(e => KEYS.has(e.type)).map(e => `${r.id}|${e.id}`));
+const items = W.list.flatMap(r => r.ents.filter(e => goal(e)).map(e => `${r.id}|${e.id}`));
 check(
   `물건 ${items.length}개를 모두 얻을 수 있다`,
   items.every(i => end.seen.has(i)),

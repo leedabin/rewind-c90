@@ -1,8 +1,9 @@
 /** 카메라, 조명, 후처리, 파티클. 방과 물체의 모델은 가까워질 때 만들고 멀어지면 버린다. */
+import type { GameEvent } from '../engine/events.ts';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { Sim } from '../engine/sim.ts';
-import type { Ent, Room } from '../engine/types.ts';
+import type { Ent, Pt, Room } from '../engine/types.ts';
 import { SONGS } from '../items/songs.ts';
 import { ENEMIES, ZONES } from '../zones/index.ts';
 import { Dekki } from './dekki.ts';
@@ -312,10 +313,9 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     m.material.color.set(c);
     m.visible = true;
   }
-  event(ev) {
+  event(ev: GameEvent) {
     const p = this.sim.p,
-      x = ev.x,
-      y = ev.y,
+      { x, y } = ev as Pt,
       tape = ['#8c3a1c', '#5b2511', '#e2622b'],
       cr = ['#efe0c0', '#cbb48a', '#e2622b', '#e7ab3c', '#2a9d95'];
     switch (ev.type) {

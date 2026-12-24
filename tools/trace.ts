@@ -6,7 +6,11 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
 const root = pathToFileURL(process.argv[2] + '/').href;
-const { Sim } = (await import(root + 'src/engine/sim.ts')) as typeof import('../src/engine/sim.ts');
+const { Sim } = (await import(root + 'src/engine/sim.ts')) as typeof import('../src/engine/sim.ts'),
+  { startMini, hitMini } = (await import(root + 'src/engine/mini.ts')) as typeof import('../src/engine/mini.ts');
+/** 중간보스와 보스가 함께 갖는 것 */
+type Fighter = { x: number; y: number; x1: number; x2: number; f?: number; type: string; mode: string; hp: number; dead: boolean };
+let fought = 0;
 
 /** 씨앗이 같으면 늘 같은 순서로 나오는 난수 */
 const dice = (seed: number) => () => {
@@ -78,6 +82,39 @@ for (const id of Object.keys(new Sim().W.rooms)) {
     }
     h.update(plain(sim.save));
   }
+  // 싸움이 있는 방은 1분 넘게 맞붙는다. 지지 않게 버티면서 가끔 때려 체력 단계까지 넘긴다
+  {
+    const sim = new Sim(),
+      r = sim.W.rooms[id],
+      foe = r.ents.find(e => e.type === 'mini' || e.type === 'boss') as Fighter | undefined,
+      rnd = dice(id.length * 104729);
+    if (foe) {
+      Object.assign(sim.save.abil, { rew: 1, dash: 1, dbl: 1 });
+      sim.room = r;
+      sim.resetRoom(r);
+      const mid = r.x + (foe.x1 + foe.x2) / 2;
+      Object.assign(sim.p, { x: mid, y: r.y + (foe.f ?? 3), safe: [mid, r.y + (foe.f ?? 3)] });
+      if (foe.type === 'mini') startMini(sim, foe as never);
+      let inp: Record<string, number> = {};
+      for (let i = 0; i < 4200 && !foe.dead; i++) {
+        if (i % 12 === 0) {
+          const a = rnd();
+          inp = { r: +(a < 0.4), l: +(a > 0.6), jump: +(rnd() < 0.4), spinP: +(rnd() < 0.4), dashP: +(rnd() < 0.1) };
+          inp.jumpP = inp.jump;
+        } else inp = { ...inp, jumpP: 0, spinP: 0, dashP: 0 };
+        sim.p.hp = 4;
+        if (i % 3 === 0) sim.p.inv = Math.max(sim.p.inv, 0.02);
+        sim.step(inp);
+        h.update(`${sim.p.x.toFixed(5)},${sim.p.y.toFixed(5)},${foe.x.toFixed(4)},${foe.y.toFixed(4)},${foe.mode},${foe.hp};`);
+        for (const v of sim.events) {
+          seenEvents.add(v.type);
+          h.update(plain(v));
+        }
+        if (i > 1500 && i % 160 === 0 && foe.type === 'mini') hitMini(sim, foe as never, 2);
+      }
+      fought += +!!foe.dead;
+    }
+  }
   out[id] = h.digest('hex').slice(0, 12);
 }
-console.log(JSON.stringify({ rooms: out, events: [...seenEvents].sort() }));
+console.log(JSON.stringify({ rooms: out, events: [...seenEvents].sort(), fought }));

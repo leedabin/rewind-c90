@@ -4,6 +4,9 @@
  */
 import { K, PH, PW, T } from '../src/engine/constants.ts';
 import { hazardTile, hit, hookNear, laserOn, moverPos, movePlayer, newBody, pressBox } from '../src/engine/physics.ts';
+import { all, is } from '../src/things/thing.ts';
+import type { Blink } from '../src/things/laser.ts';
+import type { Route } from '../src/things/mover.ts';
 import type { AbilityId, Body, Ent, Input, Room, World } from '../src/engine/types.ts';
 
 export interface Target {
@@ -52,30 +55,28 @@ function footholds(W: World, r: Room) {
 
 export function explore(W: World, room: Room, from: [number, number], targets: Target[], abil: Abil, memo?: Memo): Result {
   const E = room.ents;
-  const sol = E.filter(
-    e => e.type === 'bounce' || e.type === 'bouncepad' || (e.type === 'door' && (e.after || (!e.open && !abil.rew))),
-  ) as Ent[];
+  const sol = E.filter(e => is(e, 'bounce') || is(e, 'bouncepad') || (is(e, 'door') && (e.after || (!e.open && !abil.rew))));
   for (const s of sol)
-    if (s.type !== 'door') {
+    if (!is(s, 'door')) {
       s.w = s.h = 1;
       s.stomp = true;
     }
-  const movers = E.filter(e => e.type === 'mover').map(
-    e => ({ ...e, h: 0.5, b: { x: e.x0 ?? e.x, y: e.y0 ?? e.y, x2: e.x2, y2: e.y2, per: e.per } }) as Ent,
-  );
-  const falls = E.filter(e => e.type === 'fall').map(e => ({ ...e, h: 0.5, type: 'f', dx: 0, dy: 0 }) as Ent);
-  const lasers = E.filter(e => e.type === 'laser'),
-    presses = E.filter(e => e.type === 'press');
-  // 테이프 다리는 팽팽할 때와 늘어졌을 때를 둘 다 발판으로 둔다. 조이고 기다리는 것은 언제든 할 수 있다
-  const straps = E.filter(e => e.type === 'strap').flatMap(e =>
-    [0].map(d => ({ ...e, y: (e.y0 ?? e.y) - 0.3 - d, h: 0.3, dx: 0, dy: 0 }) as Ent),
-  );
-  const hooks = abil.wire
-    ? E.filter(e => e.type === 'hook').map(
-        e => ({ ...e, dx: 0, dy: 0, b: { x: e.x0 ?? e.x, y: e.y0 ?? e.y, x2: e.x2, y2: e.y2, per: e.per } }) as Ent,
-      )
-    : [];
-  const drips = abil.wire ? E.filter(e => e.type === 'drip') : [],
+  /** 오가는 것: 제자리(b)를 따로 적어 두고 시각마다 자리를 다시 잡는다 */
+  const riding = <E extends Ent & Partial<Route>>(e: E, h = e.h) => ({
+    ...e,
+    h,
+    dx: 0,
+    dy: 0,
+    b: { x: e.x0 ?? e.x, y: e.y0 ?? e.y, x2: e.x2!, y2: e.y2!, per: e.per! },
+  });
+  const movers = all(room, 'mover').map(e => riding(e, 0.5)),
+    falls = all(room, 'fall').map(e => ({ ...e, h: 0.5, dx: 0, dy: 0 })),
+    lasers = all(room, 'laser'),
+    presses = all(room, 'press');
+  // 테이프 다리는 팽팽할 때를 발판으로 둔다. 조이고 기다리는 것은 언제든 할 수 있다
+  const straps = all(room, 'strap').map(e => ({ ...e, y: (e.y0 ?? e.y) - 0.3, h: 0.3, dx: 0, dy: 0 }));
+  const hooks = abil.wire ? all(room, 'hook').map(e => riding(e)) : [],
+    drips = abil.wire ? all(room, 'drip') : [],
     moving = [...movers, ...hooks.filter(h => h.per)];
   const env = { W, abil, sol, plats: [...movers, ...falls, ...straps], hooks },
     timed = moving.length + lasers.length + presses.length > 0;
@@ -103,7 +104,11 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
 
   const soaked = (p: Body, t: number) =>
     p.dashT <= 0 &&
-    drips.some(e => (!e.on || laserOn(e, t)) && hit({ x: e.x + 0.15, y: e.y, w: 0.7, h: e.h }, { x: p.x - PW / 2, y: p.y, w: PW, h: PH }));
+    drips.some(
+      e =>
+        (!e.on || laserOn(e as Ent & Blink, t)) &&
+        hit({ x: e.x + 0.15, y: e.y, w: 0.7, h: e.h }, { x: p.x - PW / 2, y: p.y, w: PW, h: PH }),
+    );
 
   /** 발판 번호 → 거기 내려선 상태들. 발판마다 한 번만 처리한다. */
   const seeds = new Map<number, Node[]>(),

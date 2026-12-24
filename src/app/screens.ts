@@ -315,7 +315,7 @@ export function openMix(focus?: SongId, note = '') {
   play('ui');
   const { sim } = app,
     m = sim.save.mix,
-    edit = sim.room.ents.some(e => e.type === 'deck' && e.near),
+    edit = !!sim.deck,
     left = m.cap - sim.mixLen(),
     title = sim.title;
   const makeTitle = (k: SongId) => {

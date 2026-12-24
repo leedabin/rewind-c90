@@ -1,4 +1,5 @@
 /** 능력 문. 열쇠가 되는 능력의 색으로 빛나고, 능력을 얻으면 사라진다. */
+import type { Of } from '../../things/index.ts';
 import * as THREE from 'three';
 import { ABILITIES } from '../../abilities/index.ts';
 import type { AbilityId, PowerId } from '../../engine/types.ts';
@@ -50,7 +51,7 @@ const powerView: View = ({ e, g, sim }) => {
   };
 };
 /** 차단기: 휘둘러 올리는 큰 손잡이 */
-export const breakerView: View = ({ e, g, got }) => {
+export const breakerView: View<Of<'breaker'>> = ({ e, g, got }) => {
   const b = B();
   b.box(0.5, 1, -0.35, 1.3, 1.9, 0.4, '#3a2620', 0.08)
     .box(0.5, 1, -0.12, 1.05, 1.6, 0.08, '#8d8073', 0.05)
@@ -77,7 +78,7 @@ export const breakerView: View = ({ e, g, got }) => {
   };
 };
 
-export const gateView: View = c => {
+export const gateView: View<Of<'gate'>> = c => {
   if (c.e.need in POWER) return powerView(c);
   const { e, g, sim } = c;
   const a = e.need === 'null' ? null : ABILITIES[e.need as AbilityId],

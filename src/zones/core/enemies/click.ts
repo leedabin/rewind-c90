@@ -2,7 +2,14 @@ import type { EnemyDef } from '../../../engine/types.ts';
 
 const PERIOD = 1.15;
 
-export const click: EnemyDef = {
+interface State {
+  x2: number;
+  y2: number;
+  k: number;
+  lk?: number;
+  ph: number;
+}
+export const click: EnemyDef<State> = {
   type: 'click',
   zone: 'core',
   size: [1, 1],

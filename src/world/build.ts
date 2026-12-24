@@ -1,33 +1,13 @@
 /** 방 정의와 지도를 합쳐 실제 타일 세계를 만든다. */
 import { CH, CW, T } from '../engine/constants.ts';
 import type { Door, Ent, EntDef, Need, Rect, Room, World } from '../engine/types.ts';
+import { thingOf } from '../things/index.ts';
 import { ZONES } from '../zones/index.ts';
 import { graybox } from './graybox.ts';
 import { LINKS, PLACE } from './map.ts';
 
 /** 중요한 물건은 위치와 상관없는 이름을 갖는다. 옮겨도 저장이 어긋나지 않는다. */
-export function entId(room: string, [type, x, y, o = {}]: EntDef): string {
-  switch (type) {
-    case 'log':
-    case 'parcel':
-      return `${type}:${o.n}`;
-    case 'mini':
-      return `mini:${o.k}`;
-    case 'track':
-    case 'mod':
-      return `${type}:${o.k}`;
-    case 'cell':
-    case 'spool':
-    case 'scarf':
-      return `${type}:${o.key}`;
-    case 'breaker':
-      return `breaker:${room}`;
-    case 'ability':
-      return `ability:${o.a}`;
-    default:
-      return `${room}:${type}@${x},${y}`;
-  }
-}
+const entId = (room: string, [type, x, y, o]: EntDef) => thingOf(type)?.id?.(o, room) ?? `${room}:${type}@${x},${y}`;
 
 type LocalDoor = Door & { lx: number; ly: number };
 
@@ -117,10 +97,7 @@ export function buildWorld(): World {
     for (const def of d.ents ?? []) {
       const [type, x, y, o = {}] = def,
         e = { ...o, type, x: r.x + x, y: r.y + y, id: entId(r.id, def) } as Ent;
-      if (type === 'mover' || (type === 'hook' && e.per)) {
-        e.x2 += r.x;
-        e.y2 += r.y;
-      }
+      thingOf(type)?.place?.(e, r);
       r.ents.push(e);
     }
     for (const [x, y, n, dx, dy] of d.reels ?? [])

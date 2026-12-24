@@ -50,8 +50,7 @@ export const sorter: MiniDef = {
     switch (e.mode) {
       case 'idle':
         if (!busy && e.mt > 0.6) {
-          next(SEQ);
-          if (e.mode === 'load') {
+          if (next(SEQ) === 'load') {
             // 짐 넷 가운데 하나만 무늬가 맞는다. 맨 앞은 아니다
             e.c = (e.seq * 7 + Math.floor(sim.t * 10)) % 3;
             const at = 1 + ((e.seq * 5 + Math.floor(sim.t * 7)) % 3);
@@ -76,7 +75,8 @@ export const sorter: MiniDef = {
       case 'stamp': {
         // 도장 세 개. 자리가 먼저 비친다
         const n = 3 + ph;
-        if (e.pads.length < n && e.mt > 0.15 + e.pads.length * (ph ? 0.42 : 0.52)) e.pads.push({ x: clamp(p.x + p.vx * 0.22, L + 1.4, R - 1.4), t: 0 });
+        if (e.pads.length < n && e.mt > 0.15 + e.pads.length * (ph ? 0.42 : 0.52))
+          e.pads.push({ x: clamp(p.x + p.vx * 0.22, L + 1.4, R - 1.4), t: 0 });
         for (const q of e.pads) {
           const was = q.t;
           q.t += dt;

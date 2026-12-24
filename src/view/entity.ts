@@ -1,6 +1,8 @@
 /** 물체 하나를 화면에 올린다. 모델은 종류마다 View 함수 하나이고, 목록은 zones/views.ts와 아래 THINGS에 있다. */
 import * as THREE from 'three';
-import type { Ent, Palette } from '../engine/types.ts';
+import type { EnemyName, Ent, Loose, Palette } from '../engine/types.ts';
+import type { Of, ThingType } from '../things/index.ts';
+import { bossView } from '../zones/core/boss.view.ts';
 import type { Sim } from '../engine/sim.ts';
 import { ZONES } from '../zones/index.ts';
 import { ENEMY_VIEWS } from '../zones/views.ts';
@@ -13,8 +15,8 @@ import { miniView } from '../zones/minis/minis.view.ts';
 import { parcelView, rubbleView } from './props/cargo.ts';
 import { dripView, hookView, shutterView, strapView } from './props/tapeworks.ts';
 
-export interface ViewCtx {
-  e: Ent;
+export interface ViewCtx<E extends Ent = Loose> {
+  e: E;
   g: THREE.Group;
   sim: Sim;
   P: Palette;
@@ -23,9 +25,13 @@ export interface ViewCtx {
   got(): boolean;
 }
 /** 모델을 g에 붙이고, 매 프레임 부를 함수를 돌려준다. */
-export type View = (c: ViewCtx) => (t: number, dt: number) => void;
+export type View<E extends Ent = Loose> = (c: ViewCtx<E>) => (t: number, dt: number) => void;
 
-const THINGS: Record<string, View> = {
+/** 물건마다의 모델. 눈에 보이지 않는 것은 null로 적는다. 물건을 더하고 여기를 빠뜨리면 빌드가 알려 준다 */
+const PICTURES: { [K in ThingType]: View<Of<K>> | null } = {
+  start: null,
+  arena: null,
+  boss: bossView,
   crate: crateView,
   tnt: tntView,
   bounce: bounceView,
@@ -55,7 +61,7 @@ const THINGS: Record<string, View> = {
 };
 
 export function makeEnt(e: Ent, sim: Sim): THREE.Group | null {
-  const view = THINGS[e.type] ?? ENEMY_VIEWS[e.type];
+  const view = (PICTURES[e.type as ThingType] ?? ENEMY_VIEWS[e.type as EnemyName]) as View | undefined;
   if (!view) return null;
   const g = new THREE.Group();
   const up = view({

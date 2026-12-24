@@ -1,11 +1,16 @@
-import type { EnemyDef } from '../../../engine/types.ts';
+import type { EnemyDef, Pt } from '../../../engine/types.ts';
 import { hit } from '../../../engine/physics.ts';
 
 const GHOST = 1,
   GAP = 0.45,
   PASS = 0.8;
 
-export const preecho: EnemyDef = {
+interface State {
+  g?: { x0: number; y0: number; x1: number; y1: number };
+  ghost?: Pt | null;
+  snd?: number;
+}
+export const preecho: EnemyDef<State> = {
   type: 'preecho',
   zone: 'antenna',
   size: [0.9, 0.9],
@@ -30,7 +35,7 @@ export const preecho: EnemyDef = {
       }
       return true;
     }
-    const g = e.g,
+    const g = e.g!,
       at = (u: number) => ({ x: g.x0 + (g.x1 - g.x0) * u, y: g.y0 + (g.y1 - g.y0) * u });
     const u = (e.t - GHOST - GAP) / PASS;
     e.ghost = e.t < GHOST ? at(e.t / GHOST) : null;

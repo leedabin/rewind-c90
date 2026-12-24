@@ -12,7 +12,9 @@ import { HEART, heartOpen } from './story/heart.ts';
 import { PARCELS } from './story/parcels.ts';
 import { MINIS } from './zones/minis/index.ts';
 import { Sim } from './engine/sim.ts';
-import type { AbilityId, GameEvent, ModId, SongId } from './engine/types.ts';
+import type { EventName, GameEvent } from './engine/events.ts';
+import type { AbilityId, ModId, SongId } from './engine/types.ts';
+import { one } from './things/thing.ts';
 import { MODS } from './items/mods.ts';
 import { SONGS } from './items/songs.ts';
 import { LOGS } from './story/logs.ts';
@@ -33,7 +35,7 @@ let acc = 0,
 const prev = { x: 0, y: 0 };
 
 /** 타격감을 위해 잠깐 멈추는 시간 */
-const FREEZE: Record<string, number> = {
+const FREEZE: Partial<Record<EventName, number>> = {
   miniDead: 0.3,
   rubble: 0.05,
   kill: 0.055,
@@ -59,7 +61,7 @@ function onEvent(ev: GameEvent) {
     case 'room':
       setTheme(sim.boss.on ? 'boss' : sim.mini ? 'mini' : ev.room.zone);
       say('');
-      if (ev.fresh !== false) toast(ev.room.name, ZONES[ev.room.zone as 'dock'].tag + (ev.room.gray ? ' · 회색 맵' : ''));
+      if (ev.fresh !== false) toast(ev.room.name, ZONES[ev.room.zone].tag + (ev.room.gray ? ' · 회색 맵' : ''));
       break;
     case 'dying':
       $('#rewp').hidden = !ev.can;
@@ -85,7 +87,11 @@ function onEvent(ev: GameEvent) {
       break;
     case 'breaker':
       persist();
-      toast(ev.on < ev.of ? `차단기 ${ev.on} / ${ev.of}` : '전원이 돌아왔다', ev.on < ev.of ? '아직 전기가 모자란다' : '멀리서 셔터가 말려 올라가는 소리가 난다', 'good');
+      toast(
+        ev.on < ev.of ? `차단기 ${ev.on} / ${ev.of}` : '전원이 돌아왔다',
+        ev.on < ev.of ? '아직 전기가 모자란다' : '멀리서 셔터가 말려 올라가는 소리가 난다',
+        'good',
+      );
       break;
     case 'stamp':
       persist();
@@ -136,7 +142,7 @@ function onEvent(ev: GameEvent) {
       break;
     case 'ability': {
       persist();
-      const a = ABILITIES[ev.a as AbilityId];
+      const a = ABILITIES[ev.a];
       setTimeout(
         () =>
           card({
@@ -153,7 +159,7 @@ function onEvent(ev: GameEvent) {
     }
     case 'gotTrack': {
       persist();
-      const k = ev.k as SongId,
+      const k = ev.k,
         t = SONGS[k];
       setTimeout(
         () =>
@@ -161,7 +167,13 @@ function onEvent(ev: GameEvent) {
             kind: 'log',
             title: `새 곡 “${t.name}”`,
             sub: `${t.len}분`,
-            body: `${t.look}: ${t.passive}.` + (sim.has(k) ? '' : sim.save.mods.mixer ? ' 테이프가 모자라 보관해 두었다. 재생 덱에서 바꿔 끼울 수 있다.' : ' 아직 틀 장치가 없다. 잘 넣어 둔다.'),
+            body:
+              `${t.look}: ${t.passive}.` +
+              (sim.has(k)
+                ? ''
+                : sim.save.mods.mixer
+                  ? ' 테이프가 모자라 보관해 두었다. 재생 덱에서 바꿔 끼울 수 있다.'
+                  : ' 아직 틀 장치가 없다. 잘 넣어 둔다.'),
           }),
         300,
       );
@@ -169,7 +181,7 @@ function onEvent(ev: GameEvent) {
     }
     case 'mod': {
       persist();
-      const m = MODS[ev.k as ModId];
+      const m = MODS[ev.k];
       setTimeout(() => card({ kind: 'mod', title: m.name, sub: m.gives, body: m.desc, act: m.act }), 420);
       break;
     }
@@ -270,7 +282,7 @@ function tick() {
     $('#rewsec').textContent = (sim.rewBack / 60).toFixed(1);
     $('#rewfill').style.width = `${(100 * sim.rewBack) / Math.max(1, sim.rewMax)}%`;
   }
-  const d = sim.room.ents.find(e => e.type === 'door' && e.openT > 0);
+  const d = one(sim.room, 'door', e => e.openT > 0);
   if (d && Math.floor(d.openT * 5) !== Math.floor((d.openT + STEP) * 5)) play('tick');
 }
 function loop(now: number) {

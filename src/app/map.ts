@@ -1,4 +1,6 @@
 /** 지도 그리기. 외벽에서 방송국을 보고 나면(녹음 6) 카세트 껍데기가 드러난다. */
+import { thingOf } from '../things/index.ts';
+import { all, one } from '../things/thing.ts';
 import { ABILITIES } from '../abilities/index.ts';
 import type { Sim } from '../engine/sim.ts';
 import type { AbilityId, Need } from '../engine/types.ts';
@@ -69,10 +71,8 @@ export function drawMap(c: HTMLCanvasElement, sim: Sim, outside: boolean) {
     g.strokeStyle = r === sim.room ? '#fff' : 'rgba(255,233,196,.75)';
     g.strokeRect(x, y, rw, rh);
     text(r.name, mx, y + 15, 12, '#fff4da', rw - 4);
-    const crates = r.ents.filter(e => e.type === 'crate' && !sim.got(e.id)).length,
-      items = r.ents.some(
-        e => ['log', 'cell', 'spool', 'scarf', 'track', 'parcel', 'mod'].includes(e.type) && !sim.got(e.id) && !sim.hidden(e),
-      );
+    const crates = all(r, 'crate').filter(e => !sim.got(e.id)).length,
+      items = r.ents.some(e => !!thingOf(e.type)?.take && !sim.got(e.id) && !sim.hidden(e));
     if (rh > 32 && (crates || items))
       text(
         [crates ? `상자 ${crates}` : '', items ? '?' : ''].filter(Boolean).join(' · '),
@@ -82,7 +82,7 @@ export function drawMap(c: HTMLCanvasElement, sim: Sim, outside: boolean) {
         'rgba(255,244,218,.85)',
         rw - 4,
       );
-    if (r.ents.some(e => e.type === 'deck')) {
+    if (one(r, 'deck')) {
       g.fillStyle = '#6dffb0';
       g.beginPath();
       g.moveTo(x + 5, y + rh - 14);

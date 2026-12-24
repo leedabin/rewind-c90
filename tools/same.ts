@@ -18,11 +18,12 @@ try {
     JSON.parse(execFileSync('node', [join(here, 'tools/trace.ts'), dir], { maxBuffer: 1e8 }).toString()) as {
       rooms: Record<string, string>;
       events: string[];
+      fought: number;
     };
   const a = run(old),
     b = run(here),
     diff = Object.keys({ ...a.rooms, ...b.rooms }).filter(k => a.rooms[k] !== b.rooms[k]);
-  console.log(`방 ${Object.keys(b.rooms).length}곳, 일어난 사건 ${b.events.length}종`);
+  console.log(`방 ${Object.keys(b.rooms).length}곳, 일어난 사건 ${b.events.length}종, 끝까지 간 중간보스 싸움 ${b.fought}번`);
   console.log(diff.length ? `${rev}와 다르게 움직이는 방: ${diff.join(' ')}` : `${rev}와 똑같이 움직인다`);
   process.exitCode = diff.length ? 1 : 0;
 } finally {

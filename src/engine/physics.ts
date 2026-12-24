@@ -58,8 +58,8 @@ export function overlapEnts(sol: Ent[], x: number, y: number): Ent | null {
 const NECK = 0.95;
 
 /** 휘두른 목도리가 닿는 캡스턴. 앞쪽에 있는 것을 먼저 고른다 */
-export function hookNear(hooks: Ent[] | undefined, p: Body): Ent | null {
-  let best: Ent | null = null,
+export function hookNear<H extends Ent>(hooks: H[] | undefined, p: Body): H | null {
+  let best: H | null = null,
     score = 1e9;
   for (const h of hooks ?? []) {
     if (h === p.hookOff && p.hookCd > 0) continue;
@@ -75,7 +75,7 @@ export function hookNear(hooks: Ent[] | undefined, p: Body): Ent | null {
   }
   return best;
 }
-function grab(p: Body, h: Ent, hk?: MoveHooks | null) {
+function grab(p: Body, h: Ent & { len?: number }, hk?: MoveHooks | null) {
   const dx = p.x - h.x - 0.5,
     dy = p.y + NECK - h.y - 0.5,
     r = Math.hypot(dx, dy) || 1;
@@ -369,14 +369,15 @@ export function hazardTile(W: World, p: { x: number; y: number }) {
   return false;
 }
 
-export const laserOn = (e: Ent, t: number) => (t + e.ph) % (e.on + e.off) < e.on;
-export const laserWarn = (e: Ent, t: number) => (t + e.ph) % (e.on + e.off) > e.on + e.off - 0.35;
+type Blink = { on: number; off: number; ph: number };
+export const laserOn = (e: Blink, t: number) => (t + e.ph) % (e.on + e.off) < e.on;
+export const laserWarn = (e: Blink, t: number) => (t + e.ph) % (e.on + e.off) > e.on + e.off - 0.35;
 /** 1이면 바닥까지 내려온 상태 */
-export function pressY(e: Ent, t: number) {
+export function pressY(e: { per: number; ph: number }, t: number) {
   const k = ((t + e.ph) % e.per) / e.per;
   return k < 0.12 ? k / 0.12 : k < 0.34 ? 1 : k < 0.72 ? 1 - (k - 0.34) / 0.38 : 0;
 }
-export function pressBox(e: Ent, t: number): Box {
+export function pressBox(e: Box & { per: number; ph: number }, t: number): Box {
   const h = 0.8 + (e.h - 0.8) * pressY(e, t);
   return { x: e.x + 0.1, y: e.y + e.h - h, w: e.w - 0.2, h };
 }

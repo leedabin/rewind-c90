@@ -2,16 +2,38 @@
 import { MINIS } from '../zones/minis/index.ts';
 import { clamp, hit } from './physics.ts';
 import type { Sim } from './sim.ts';
-import type { Box, Ent } from './types.ts';
+import { all, one } from '../things/thing.ts';
+import type { MiniOpts } from '../things/mini.ts';
+import type { Box, Ent, Loose } from './types.ts';
 
 /** 몸의 한 부분. open이면 공격이 통하고, harm이면 닿았을 때 다친다 */
 export interface Part extends Box {
   open?: boolean;
   harm?: boolean;
 }
+/** 모든 중간보스가 갖는 상태. 저마다의 상태는 그 파일에서 자유롭게 붙인다 */
+export interface MiniState {
+  on: boolean;
+  hp: number;
+  max: number;
+  /** 지금 하는 행동과, 그 행동을 한 시간, 그 안에서 센 횟수 */
+  mode: string;
+  mt: number;
+  k2: number;
+  seq: number;
+  /** 멈춰 있는 시간 */
+  stun: number;
+  /** 이번 빈틈에 받은 피해 */
+  took: number;
+  parts: Part[];
+  clang: number;
+  phase?: number;
+}
+export type Mini = Ent & MiniOpts & MiniState;
+
 export interface MiniCtx {
   sim: Sim;
-  e: Ent;
+  e: Loose & Mini;
   dt: number;
   ghost: boolean;
   spin: Box | null;
@@ -23,8 +45,8 @@ export interface MiniCtx {
   /** 0: 처음, 1: 체력이 절반 아래 */
   ph: number;
   go(mode: string): void;
-  /** 정해진 순서에서 다음 행동을 고른다 */
-  next(seq: string[][]): void;
+  /** 정해진 순서에서 다음 행동을 골라 시작하고, 그 이름을 돌려준다 */
+  next(seq: string[][]): string;
   touch(b: Box): boolean;
   /** 바람이나 벨트가 데키를 민다. 전투장 벽에서 멈춘다 */
   push(v: number): void;
@@ -36,20 +58,19 @@ export interface MiniDef {
   text: { name: string; def: string; weak: string[]; desc: string; more: string; need: number };
   /** 등장할 때 화면에 뜨는 한마디 */
   cry: string;
-  init(e: Ent, L: number, R: number, F: number): void;
+  init(e: Loose & Mini, L: number, R: number, F: number): void;
   step(c: MiniCtx): Part[];
   /** 한 번의 빈틈에서 받을 만큼 받았을 때 몸을 추스른다 */
-  shut?(e: Ent): void;
+  shut?(e: Loose & Mini): void;
 }
 
-const bounds = (e: Ent) => [e.room.x + e.x1, e.room.x + e.x2, e.room.y + (e.f ?? 3)] as const;
-const doors = (e: Ent, closed: boolean) => {
-  for (const d of e.room.ents)
-    if (d.type === 'door' && (d.key === e.k || (e.arena && d.key === e.arena)))
-      Object.assign(d, { closed: d.after ? !!e.dead : closed, openT: 0 }); // after: 쓰러뜨린 뒤에 나오는 발판
+const bounds = (e: Mini) => [e.room.x + e.x1, e.room.x + e.x2, e.room.y + (e.f ?? 3)] as const;
+const doors = (e: Mini, closed: boolean) => {
+  for (const d of all(e.room, 'door'))
+    if (d.key === e.k || (e.arena && d.key === e.arena)) Object.assign(d, { closed: d.after ? !!e.dead : closed, openT: 0 }); // after: 쓰러뜨린 뒤에 나오는 발판
 };
 
-export function resetMini(sim: Sim, e: Ent) {
+export function resetMini(sim: Sim, e: Mini) {
   const def = MINIS[e.k];
   Object.assign(e, {
     on: false,
@@ -70,7 +91,7 @@ export function resetMini(sim: Sim, e: Ent) {
   def.init(e, ...bounds(e));
   doors(e, false);
 }
-export function startMini(sim: Sim, e: Ent) {
+export function startMini(sim: Sim, e: Mini) {
   if (e.on || e.dead) return;
   Object.assign(e, { on: true, mode: 'intro', mt: 0 });
   doors(e, true);
@@ -79,7 +100,7 @@ export function startMini(sim: Sim, e: Ent) {
   sim.save.seen['mini:' + e.k] = 1;
   sim.ev('miniStart', { k: e.k });
 }
-export function hitMini(sim: Sim, e: Ent, n: number) {
+export function hitMini(sim: Sim, e: Mini, n: number) {
   if (e.flash > 0 || e.dead || !e.on || e.mode === 'intro') return false;
   e.hp -= n + (sim.save.up.head ?? 0);
   e.flash = 0.34;
@@ -121,13 +142,13 @@ export function hitMini(sim: Sim, e: Ent, n: number) {
 export function blastMini(sim: Sim, x: number, y: number, r: number, n: number, stun = 0) {
   const e = sim.mini;
   if (!e) return false;
-  const near = (e.parts as Part[]).some(q => Math.hypot(x - clamp(x, q.x, q.x + q.w), y - clamp(y, q.y, q.y + q.h)) < r);
+  const near = e.parts.some(q => Math.hypot(x - clamp(x, q.x, q.x + q.w), y - clamp(y, q.y, q.y + q.h)) < r);
   if (!near || !hitMini(sim, e, n)) return false;
   if (stun && !e.dead) e.stun = stun;
   return true;
 }
 
-export function stepMini(sim: Sim, e: Ent, dt: number, body: Box, spin: Box | null, ghost: boolean) {
+export function stepMini(sim: Sim, e: Mini, dt: number, body: Box, spin: Box | null, ghost: boolean) {
   if (e.dead) return;
   const [L, R, F] = bounds(e),
     p = sim.p;
@@ -146,8 +167,7 @@ export function stepMini(sim: Sim, e: Ent, dt: number, body: Box, spin: Box | nu
     return;
   }
   // 문이 없는 전투장은 벗어나면 처음으로 돌아간다
-  if (!e.arena && !e.room.ents.some(d => d.type === 'door' && d.key === e.k) && (p.x < L - 5 || p.x > R + 5 || p.y > F + 9))
-    return resetMini(sim, e);
+  if (!e.arena && !one(e.room, 'door', d => d.key === e.k) && (p.x < L - 5 || p.x > R + 5 || p.y > F + 9)) return resetMini(sim, e);
   e.clang -= dt;
   e.mt += dt;
   if (e.mode === 'intro') {
@@ -175,7 +195,11 @@ export function stepMini(sim: Sim, e: Ent, dt: number, body: Box, spin: Box | nu
       F,
       ph,
       go,
-      next: seq => go(seq[ph][e.seq++ % seq[ph].length]),
+      next: seq => {
+        const m = seq[ph][e.seq++ % seq[ph].length];
+        go(m);
+        return m;
+      },
       push: v => {
         if (!ghost) p.x = Math.max(L + 0.6, Math.min(R - 0.6, p.x + v * dt));
       },
@@ -183,7 +207,7 @@ export function stepMini(sim: Sim, e: Ent, dt: number, body: Box, spin: Box | nu
     });
   }
   if (ghost || e.dead) return;
-  for (const q of e.parts as Part[]) {
+  for (const q of e.parts) {
     if (spin && hit(spin, q)) {
       if (q.open) hitMini(sim, e, 2);
       else if (e.clang <= 0 && q.harm) {
