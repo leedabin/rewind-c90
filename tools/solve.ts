@@ -86,7 +86,8 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
   acts.push({ d: 1, jump: 1 });
   if (hooks.length) for (const dir of [1, -1]) acts.push({ r: dir > 0, l: dir < 0, spinP: 1 });
 
-  const found = new Map<string, Node>(),
+  const light = room.gravity < 1,
+    found = new Map<string, Node>(),
     foot = footholds(W, room);
   // memo를 쓰면 발판마다 모든 목표를 기록해야 하므로 찾은 목표도 계속 본다
   let left = [...targets];
@@ -195,8 +196,11 @@ export function explore(W: World, room: Room, from: [number, number], targets: T
           } // 다른 발판에 닿으면 그쪽 차례로 넘긴다
           const flags =
             +p.ground + 2 * +p.airDash + 4 * +p.djump + 8 * +(p.dashCd > 0) + 16 * +(p.on !== null) + 32 * +!!p.hook + 64 * +(p.wet > 0);
-          let key = Math.round((p.x - room.x + 4) * 1.5) * 512 + Math.round((p.y - room.y + 4) * 1.5);
-          key = ((key * 8 + Math.round(p.vx / K.run) + 3) * 8 + Math.round(p.vy / 7) + 4) * 128 + flags;
+          // 약한 중력에서는 꼭대기 근처에서 천천히 움직인다. 촘촘히 나누지 않으면 다른 상태를 같은 것으로 본다
+          const fy = light ? 4 : 1.5,
+            fv = light ? 3 : 7;
+          let key = Math.round((p.x - room.x + 4) * 1.5) * 512 + Math.round((p.y - room.y + 4) * fy);
+          key = ((key * 8 + Math.round(p.vx / K.run) + 3) * 16 + Math.round(p.vy / fv) + 8) * 128 + flags;
           key = key * 12 + (timed ? Math.floor(t * (p.ground ? 2 : 1)) % 12 : 0);
           if (seen.has(key)) continue;
           seen.add(key);

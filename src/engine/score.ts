@@ -27,4 +27,5 @@ export function readMel(s: string): { notes: Note[]; len: number } {
   return { notes, len: at };
 }
 /** 한 바퀴의 길이(초) */
-export const songSeconds = (s: SongScore) => (s.form.reduce((a, f) => a + s.ch[f.c].length, 0) * (s.steps ?? 16) * 15) / s.bpm;
+export const songSeconds = (s: SongScore) =>
+  (s.form.reduce((a, f) => a + (f.once ? 0 : s.ch[f.c].length), 0) * (s.steps ?? 16) * 15) / s.bpm;

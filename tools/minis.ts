@@ -6,6 +6,113 @@
  */
 import { Sim } from '../src/engine/sim.ts';
 const LANE = (e: any, s: any, x: number) => Math.floor((x - (s.room.x + e.x1)) / ((e.x2 - e.x1) / 6));
+/** 새 중간보스들의 패턴을 아는 봇. true를 돌려주면 그 프레임은 여기서 다 정했다 */
+type Ctl = {
+  s: any;
+  e: any;
+  p: any;
+  o: any;
+  F: number;
+  L: number;
+  R: number;
+  mid: number;
+  t: number;
+  mem: number[];
+  go(x: number, tol?: number): void;
+  jump(): void;
+};
+const roam = ({ p, L, R, mem, go }: Ctl) => {
+  if (!mem[0]) mem[0] = p.x > (L + R) / 2 ? -1 : 1;
+  if (p.x < L + 2.5) mem[0] = 1;
+  if (p.x > R - 2.5) mem[0] = -1;
+  go(p.x + mem[0] * 9);
+};
+const smash = ({ e, p, o, go }: Ctl) => {
+  const q = e.parts[0];
+  go(q.x + q.w / 2, 1.5);
+  if (Math.abs(q.x + q.w / 2 - p.x) < 2.6 && p.spinCd <= 0) o.spinP = 1;
+};
+const SMART: Record<string, (c: Ctl) => void> = {
+  sorter(c) {
+    const { e, p, o, go, jump } = c;
+    if (e.mode === 'jam' && e.parts[0]?.open) return smash(c);
+    if (e.mode === 'stamp') return roam(c);
+    go(e.x - e.side * 13, 1);
+    const q = e.box.filter((b: any) => !b.back && (b.x - p.x) * e.side > -0.6).sort((a: any, b: any) => (a.x - b.x) * e.side)[0];
+    if (!q) return;
+    const d = (q.x - p.x) * e.side;
+    if (q.c === e.c) {
+      if (d < 1.9 && p.spinCd <= 0) o.spinP = 1;
+    } else if (d < 2.4) jump();
+    if (!p.ground) o.jump = 1;
+  },
+  fan(c) {
+    const { e, p, F, go, jump, o } = c,
+      far = e.side < 0 ? c.R - 2 : c.L + 2;
+    if (e.mode === 'stall') return smash(c);
+    if (e.mode === 'ice') return roam(c);
+    if (e.mode === 'pull') go(far, 0.3);
+    else if (e.mode === 'blow') go(e.x - e.side * 5, 0.5);
+    else go((c.mid + far) / 2, 1);
+    for (const s of e.shards) if (s.y < F + 1 && (p.x - s.x) * Math.sign(s.v) > 0 && (p.x - s.x) * Math.sign(s.v) < 3.4) jump();
+    if (!p.ground && p.vy > 6) o.jump = 1;
+  },
+  shredder(c) {
+    const { e, p, o, F, L, R, go, jump } = c;
+    if (e.mode === 'mail') {
+      go(e.x, 0.6);
+      for (const m of e.mail) {
+        const d = (p.x - m.x) * Math.sign(m.v);
+        if (d > 3.2 && d < 4.4 && p.ground) jump();
+        if (d > 0 && d < 2 && p.ground && p.spinCd <= 0) o.spinP = 1;
+      }
+      if (!p.ground && p.vy > 0 && p.y < F + 3.2) o.jump = 1;
+      if (p.y > F + 3.6 && Math.abs(e.x - p.x) < 2.8 && p.spinCd <= 0) o.spinP = 1;
+    } else if (e.mode === 'bite') {
+      const d = (p.x - e.x) * e.side;
+      if (e.mt > 0.8 && d > 0 && d < 4.4) jump();
+      if (!p.ground) o.jump = 1;
+    } else if (e.mode === 'strips' && e.strips.length) {
+      const w = (R - L) / 7,
+        last = Math.min(...e.strips.map((q: any) => q.t)),
+        at = new Set(e.strips.filter((q: any) => q.t < last + 0.05).map((q: any) => Math.round((q.x - L) / w)));
+      for (let i = 0; i < 7; i++) if (!at.has(i)) go(L + (i + 0.5) * w, 0.3);
+    } else go(e.x, 2);
+  },
+  meter(c) {
+    const { e, p, o, F, jump } = c;
+    if (e.mode === 'hear') {
+      const d = Math.abs(e.x - p.x);
+      if (!e.mask || e.beat < 0.02 || e.beat > 0.36) return;
+      if (d > 2.2) c.go(e.x, 2);
+      else if (p.spinCd <= 0 && e.beat < 0.2) o.spinP = 1;
+    } else if (e.mode === 'shout') roam(c);
+    for (const w of e.wave ?? []) if ((p.x - w.x) * w.d > 0 && (p.x - w.x) * w.d < 2.8) jump();
+    void F;
+  },
+  projector(c) {
+    const { e, p, F, L, R, go } = c;
+    if (e.mode === 'cool') return e.parts[0]?.open ? smash(c) : undefined;
+    if (e.mode === 'slides') return go(L + (e.slot + 0.5) * ((R - L) / 5), 0.4);
+    const at = e.cans
+      .map((q: any) => e.x + ((q.x - e.x) * (e.y - F - 0.6)) / (e.y - q.y))
+      .sort((a: number, b: number) => Math.abs(a - p.x) - Math.abs(b - p.x))[0];
+    go(at, 0.3);
+  },
+  ladle(c) {
+    const { e, p, o, F, go, jump } = c;
+    if (e.mode === 'down') return e.parts[0]?.open ? smash(c) : go(e.x, 2);
+    const cold = e.pools.filter((q: any) => q.t > 2.45).sort((a: any, b: any) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
+    if (cold && !e.shot && !e.stream) {
+      go(cold.x, 1.5);
+      if (Math.abs(cold.x - p.x) < 2.2 && p.spinCd <= 0) o.spinP = 1;
+    } else roam(c);
+    const dir = o.r ? 1 : o.l ? -1 : 0;
+    for (const q of e.pools) if (q.t < 2.45 && dir && (q.x - p.x) * dir > 0 && (q.x - p.x) * dir < 3) jump();
+    if (e.mode === 'swing' && e.y < F + 2.6 && Math.abs(e.x - p.x) < 5) jump();
+    if (!p.ground) o.jump = 1;
+  },
+};
 export function fight(k: string, room: string, at: [number, number], abil: any, skill: number, seed = 0, cells = 4) {
   const s = new Sim(),
     r = s.W.rooms[room];
@@ -28,7 +135,7 @@ export function fight(k: string, room: string, at: [number, number], abil: any, 
   for (; t < 60 * 150; t++) {
     const p = s.p,
       o: any = {},
-      F = r.y + 3,
+      F = r.y + (e.f ?? 3),
       L = r.x + e.x1,
       R = r.x + e.x2,
       mid = (L + R) / 2;
@@ -44,7 +151,21 @@ export function fight(k: string, room: string, at: [number, number], abil: any, 
     const open = parts.filter(q => q.open && q.h > 0);
     const near = (q: any) => Math.abs(q.x + q.w / 2 - p.x);
     if (!e.on && !e.dead) {
-      go(k === 'tension' ? r.x + 20 : k === 'grip' ? r.x + 56 : k === 'keeper' ? r.x + 35 : mid);
+      go(
+        k === 'tension'
+          ? r.x + 20
+          : k === 'grip'
+            ? r.x + 56
+            : k === 'keeper'
+              ? r.x + 35
+              : k === 'fan'
+                ? r.x + 76
+                : k === 'projector'
+                  ? r.x + 15
+                  : k === 'meter'
+                    ? r.x + 32
+                    : mid,
+      );
       if (k === 'keeper' || k === 'grip') {
       }
     } else if (skill === 0) {
@@ -55,7 +176,8 @@ export function fight(k: string, room: string, at: [number, number], abil: any, 
         if (near(q) < 2.6 && p.spinCd <= 0 && t % 5 === 0) o.spinP = 1;
         if (q.y > p.y + 2 && near(q) < 3 && t % 40 < 14) jump();
       }
-    } else {
+    } else if (SMART[k]) SMART[k]({ s, e, p, o, F, L, R, mid, t, mem, go, jump });
+    else {
       if (open.length) {
         const q = open.sort((a, b) => near(a) - near(b))[0];
         let tx = q.x + q.w / 2;
@@ -182,11 +304,17 @@ export function fight(k: string, room: string, at: [number, number], abil: any, 
   return { win: false, sec: t / 60, hits, by, hp: e.hp, on: e.on };
 }
 export const SET: [string, string, [number, number], any, number][] = [
+  ['grip', 'lift', [50, 3], {}, 4],
+  ['sorter', 'belt', [32, 20], {}, 4],
+  ['fan', 'coolant', [76, 3], { rew: 0 }, 4],
   ['dub', 'arena', [30, 3], { rew: 0 }, 4],
-  ['grip', 'lift', [50, 3], { dash: 1 }, 5],
+  ['shredder', 'tunnel', [59, 3], { dash: 1 }, 5],
   ['tension', 'winder', [34, 3], { dash: 1 }, 5],
   ['keeper', 'mold', [26, 3], { dash: 1 }, 5],
-  ['stereo', 'twin', [20, 3], { dash: 1 }, 6],
+  ['meter', 'hall', [32, 3], { dash: 1 }, 5],
+  ['stereo', 'twin', [20, 3], { dash: 1 }, 5],
+  ['projector', 'dish', [15, 3], { dash: 1 }, 5],
+  ['ladle', 'furnace', [18, 3], { dash: 1, dbl: 1 }, 6],
 ];
 if (process.argv[1].endsWith('minis.ts'))
   for (const [k, room, at, ab, c] of SET) {

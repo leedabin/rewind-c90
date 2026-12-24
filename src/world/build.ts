@@ -20,6 +20,8 @@ export function entId(room: string, [type, x, y, o = {}]: EntDef): string {
     case 'spool':
     case 'scarf':
       return `${type}:${o.key}`;
+    case 'breaker':
+      return `breaker:${room}`;
     case 'ability':
       return `ability:${o.a}`;
     default:

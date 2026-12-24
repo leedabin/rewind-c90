@@ -26,6 +26,8 @@ export interface MiniCtx {
   /** 정해진 순서에서 다음 행동을 고른다 */
   next(seq: string[][]): void;
   touch(b: Box): boolean;
+  /** 바람이나 벨트가 데키를 민다. 전투장 벽에서 멈춘다 */
+  push(v: number): void;
 }
 export interface MiniDef {
   k: string;
@@ -110,7 +112,9 @@ export function hitMini(sim: Sim, e: Ent, n: number) {
   sim.p.inv = 2;
   sim.p.hp = sim.maxHp;
   sim.ev('miniDead', { k: e.k, x: q.x + (q.w ?? 0) / 2, y: q.y + (q.h ?? 0) / 2 });
-  sim.gain(40, sim.p.x, sim.p.y + 1);
+  // 보스 하나에 보상 하나. 예전 저장에서 그 물건을 이미 가졌다면 릴로 갚는다
+  const prize = e.room.ents.find(q => q.by === e.k);
+  if (prize && sim.got(prize.id)) sim.gain(40, sim.p.x, sim.p.y + 1);
   return true;
 }
 /** 폭발, 드롭, 튕겨 낸 탄처럼 떨어진 곳에서 온 피해 */
@@ -172,6 +176,9 @@ export function stepMini(sim: Sim, e: Ent, dt: number, body: Box, spin: Box | nu
       ph,
       go,
       next: seq => go(seq[ph][e.seq++ % seq[ph].length]),
+      push: v => {
+        if (!ghost) p.x = Math.max(L + 0.6, Math.min(R - 0.6, p.x + v * dt));
+      },
       touch: b => !ghost && hit(b, body) && sim.hurt(b.x + b.w / 2),
     });
   }

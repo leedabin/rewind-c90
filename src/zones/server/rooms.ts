@@ -1,11 +1,11 @@
 import { shell } from '../../world/shell.ts';
-import type { RoomDef } from '../../engine/types.ts';
+import type { EntDef, RoomDef } from '../../engine/types.ts';
 
 export const rooms: RoomDef[] = [
   {
     id: 'deck2', name: '중계 덱 B', size: [2, 1],
     solids: [...shell(60, 17), [24, 8, 8, 1]], windows: [[44, 6, 10, 6]],
-    ents: [['deck', 40, 3], ['mod', 17, 3, { k: 'slides' }], ['log', 28, 9, { n: 1 }], ['track', 26, 9, { k: 'blank' }], ['crate', 24, 9], ['crate', 31, 9], ['crate', 10, 3], ['crate', 11, 3]],
+    ents: [['deck', 40, 3], ['crate', 17, 3], ['log', 28, 9, { n: 1 }], ['track', 26, 9, { k: 'blank' }], ['crate', 24, 9], ['crate', 31, 9], ['crate', 10, 3], ['crate', 11, 3]],
     reels: [[24.5, 10.8, 7, 1, 0]],
   },
   {
@@ -21,9 +21,9 @@ export const rooms: RoomDef[] = [
   },
   {
     id: 'arena', name: '빨리감기 챔버', size: [2, 2],
-    solids: [...shell(60, 34), [14, 7, 2, 24], [24, 6, 4, 1], [44, 6, 4, 1], [33, 9, 6, 1], [9, 7, 5, 1], [1, 12, 5, 1], [8, 16, 6, 1], [1, 17, 6, 3]],
-    noise: [[14, 3, 2, 4]], windows: [[20, 12, 34, 9]],
-    ents: [['arena', 0, 0, { x1: 18, x2: 54, key: 'ff', waves: [[['feedback', 24, 3], ['feedback', 45, 3]], [['flutter', 24, 11], ['flutter', 45, 11]], [['feedback', 22, 3], ['feedback', 46, 3], ['flutter', 35.5, 13]]] }],
+    solids: [...shell(60, 34), [14, 7, 2, 24], [9, 7, 5, 1], [1, 12, 5, 1], [8, 16, 6, 1], [1, 17, 6, 3]],
+    noise: [[14, 3, 2, 4]], oneway: [[24, 5, 5, 1], [43, 5, 5, 1], [33, 8, 6, 1]], windows: [[20, 12, 34, 9]],
+    ents: [['arena', 0, 0, { x1: 18, x2: 54, key: 'ff', waves: [[['feedback', 24, 3], ['feedback', 45, 3]], [['flutter', 24, 9], ['flutter', 45, 9]], [['feedback', 22, 3], ['feedback', 46, 3], ['flutter', 35.5, 11]]] }],
       ['mini', 36, 9, { k: 'dub', x1: 16, x2: 58, wait: 1, arena: 'ff' }], ['door', 58, 3, { w: 1, h: 4, key: 'ff', open: 1 }], ['ability', 35.5, 3, { a: 'dash', arena: 'ff' }], ['crate', 10, 8], ['crate', 11, 8]],
     reels: [[8, 4, 8, 1.2, 0], [2, 14.6, 3, 1, 0]],
   },
@@ -41,20 +41,21 @@ export const rooms: RoomDef[] = [
     id: 'tunnel', name: '노이즈 터널', size: [4, 1],
     solids: [...shell(120, 17), [30, 3, 2, 2], [8, 7, 5, 1], [38, 6, 3, 1], [70, 3, 4, 2], [77, 3, 4, 4], [90, 3, 6, 3]],
     carve: [[33, 1, 20, 2], [82, 1, 7, 2]], spikesU: [[33, 1, 20, 1], [82, 1, 7, 1]], solids2: [[41, 1, 3, 2]],
-    noise: [[36, 3, 1, 11], [47, 3, 1, 11], [85, 3, 1, 11]], oneway: [[58, 5, 4, 1], [63, 8, 4, 1], [58, 11, 4, 1]],
+    noise: [[36, 3, 1, 11], [47, 3, 1, 11], [85, 3, 1, 11]],
     windows: [[2, 5, 5, 7], [14, 5, 14, 7], [50, 6, 6, 6], [96, 6, 14, 6]],
-    ents: [['deck', 5, 3], ['feedback', 15, 3], ['feedback', 26, 3], ['hiss', 30.5, 5], ['crate', 9, 8], ['crate', 10, 8], ['tnt', 55, 3], ['crate', 56, 3], ['flutter', 44, 9], ['track', 39.2, 7, { k: 'echo' }],
-      ['crate', 71, 5], ['crate', 72, 5], ['hiss', 79, 7], ['flutter', 84, 10], ['feedback', 91, 6], ['laser', 110, 3, { h: 11, on: 0.8, off: 1.1, ph: 0 }], ['crate', 106, 3], ['crate', 107, 3]],
+    ents: [['deck', 5, 3], ['feedback', 15, 3], ['feedback', 26, 3], ['hiss', 30.5, 5], ['crate', 9, 8], ['crate', 10, 8], ['breaker', 92, 6], ['mini', 59, 9, { k: 'shredder', x1: 49, x2: 69 }], ['door', 48, 3, { w: 1, h: 11, key: 'shredder', open: 1 }], ['door', 69, 3, { w: 1, h: 11, key: 'shredder', open: 1 }], ['mod', 55, 3, { k: 'diary', by: 'shredder' }],
+      ...[[58, 5], [63, 8], [58, 11]].map(([x, y]): EntDef => ['door', x, y, { w: 4, h: 1, key: 'shredder', open: 1, after: 1 }]), ['flutter', 42, 9], ['track', 39.2, 7, { k: 'echo' }],
+      ['crate', 71, 5], ['crate', 72, 5], ['hiss', 79, 7], ['flutter', 84, 10], ['feedback', 89.8, 6], ['laser', 110, 3, { h: 11, on: 0.8, off: 1.1, ph: 0 }], ['crate', 106, 3], ['crate', 107, 3]],
     reels: [[18, 6, 4, 1, 0], [34, 5.5, 7, 1.8, 0], [82, 6, 6, 1.2, 0], [90.5, 7.6, 5, 1, 0]],
   },
   {
-    // 오른쪽 절반은 거슬러 흐르는 냉각 벨트. 왼쪽 절반은 디딜 곳이 없어 와이어로만 건넌다
+    // 오른쪽은 순환 팬이 도는 바람길. 왼쪽 절반은 디딜 곳이 없어 와이어로만 건넌다
     id: 'coolant', name: '냉각 통로', size: [4, 1],
-    solids: [...shell(120, 17), [1, 9, 6, 1], [88, 3, 3, 2], [91, 3, 3, 4]], carve: [[13, 1, 38, 2]], spikesU: [[13, 1, 38, 1]],
-    convL: [[68, 2, 17, 1]], oneway: [[95, 8, 4, 1], [104, 5, 4, 1], [104, 11, 4, 1]], windows: [[8, 5, 14, 7], [28, 5, 14, 7], [70, 6, 14, 6]],
+    solids: [...shell(120, 17), [1, 9, 6, 1], [88, 3, 3, 2], [91, 3, 3, 4], [94, 3, 3, 2]], carve: [[13, 1, 38, 2]], spikesU: [[13, 1, 38, 1]],
+    oneway: [[95, 8, 4, 1], [104, 5, 4, 1], [104, 11, 4, 1]], windows: [[8, 5, 14, 7], [28, 5, 14, 7], [70, 6, 14, 6]],
     ents: [['hook', 12, 8], ['hook', 21, 9], ['hook', 30, 8], ['hook', 39, 9], ['hook', 47, 8], ['cell', 2, 10, { key: 'd' }], ['flutter', 34.5, 6],
-      ['laser', 72, 3, { h: 11, on: 0.9, off: 1.3, ph: 0 }], ['laser', 79, 3, { h: 11, on: 0.9, off: 1.3, ph: 1.1 }], ['feedback', 86, 3], ['hiss', 84, 3], ['flutter', 88, 10],
-      ['crate', 55, 3], ['crate', 56, 3], ['crate', 92, 7], ['crate', 93, 7], ['tnt', 97, 3], ['crate', 98, 3], ['crate', 110, 3], ['crate', 111, 3]],
+      ['mini', 57, 3, { k: 'fan', x1: 55, x2: 86, safe: [57, 67] }], ['door', 54, 3, { w: 1, h: 11, key: 'fan', open: 1 }], ['door', 86, 3, { w: 1, h: 11, key: 'fan', open: 1 }], ['door', 60, 1, { w: 4, h: 1, key: 'fan', open: 1 }],
+      ['mod', 71, 3, { k: 'travel', by: 'fan' }], ['breaker', 52, 3], ['crate', 92, 7], ['crate', 93, 7], ['tnt', 98, 3], ['crate', 99, 3], ['crate', 110, 3], ['crate', 111, 3]],
     reels: [[11, 5, 4, 1, 0], [20, 6, 4, 1, 0], [29, 5, 4, 1, 0], [38, 6, 4, 1, 0], [73.5, 5.4, 5, 1, 0], [95.4, 9.8, 3, 1, 0]],
   },
   {

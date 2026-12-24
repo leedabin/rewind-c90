@@ -3,9 +3,10 @@ import type { Sim } from './sim.ts';
 export type ZoneId = 'dock' | 'server' | 'hub' | 'wet' | 'anechoic' | 'antenna' | 'core';
 export type AbilityId = 'rew' | 'dash' | 'dbl' | 'wire' | 'pause' | 'mag';
 /** 문을 막는 조건. 'null'은 보스를 쓰러뜨려야 열린다. */
-export type Need = AbilityId | 'null';
+export type PowerId = 'power1' | 'power2';
+export type Need = AbilityId | PowerId | 'null';
 export type SongId = 'up' | 'bass' | 'magnet' | 'cancel' | 'echo' | 'lull' | 'blank';
-export type ModId = 'map' | 'mixer' | 'scope' | 'manual' | 'slides' | 'diary';
+export type ModId = 'map' | 'mixer' | 'scope' | 'manual' | 'slides' | 'diary' | 'travel';
 
 export type Rect = [x: number, y: number, w: number, h: number];
 export interface Box {
@@ -238,6 +239,12 @@ export interface SongPart {
   wet?: number;
   /** 선율을 이만큼(칸) 늦게 따라 한다 */
   lag?: number;
+  /** 음을 조금 틀어 메아리 성부를 두껍게 한다 (센트) */
+  det?: number;
+  /** 선율 아래로 화음 음을 골라 함께 부른다 */
+  harm?: 1;
+  /** 이 악기는 mel이 아니라 mel2(대선율)를 맡는다 */
+  counter?: 1;
   /** 좌우 위치 -1~1 */
   pan?: number;
   /** 덱이 있는 조용한 방에서도 남는 층 */
@@ -248,6 +255,12 @@ export interface SongForm {
   c: string;
   m?: string;
   off?: string[];
+  /** 처음 한 번만 연주하는 도입부 */
+  once?: 1;
+  /** 마지막 마디에서 북이 다음 도막을 부른다 */
+  fill?: 1;
+  /** 조옮김(반음) */
+  up?: number;
 }
 export interface SongScore {
   bpm: number;
@@ -261,6 +274,8 @@ export interface SongScore {
   ch: Record<string, number[][]>;
   /** 선율: 'E5/4 r/2 …' 음이름/칸 수. 길이는 화음과 같아야 한다 */
   mel: Record<string, string>;
+  /** 대선율: 같은 이름의 선율과 함께 나온다 */
+  mel2?: Record<string, string>;
   /** 선율을 맡은 악기들 */
   lead: SongPart[];
   parts: Record<string, SongPart>;

@@ -3,6 +3,12 @@ import type { ModId } from '../engine/types.ts';
 
 export const MODS: Record<ModId, { name: string; gives: string; desc: string; act: string }> = {
   map: { name: '위치 추적기', gives: '지도', desc: '하역 화물에 붙이던 추적기. 지나온 방이 도면에 찍히기 시작한다.', act: 'map' },
+  travel: {
+    name: '덱 연결 케이블',
+    gives: '덱 이동',
+    desc: '재생 덱끼리 잇는 케이블. 한 번 가 본 덱이라면 어디로든 옮겨 갈 수 있다. 옮겨 간 자리에 바로 녹음된다.',
+    act: 'up',
+  },
   mixer: {
     name: '휴대용 믹서',
     gives: '믹스테이프',

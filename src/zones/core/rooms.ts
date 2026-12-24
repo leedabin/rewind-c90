@@ -20,7 +20,10 @@ export const rooms: RoomDef[] = [
       ['hum', 53, 23], ['click', 66, 17, { x2: 60, y2: 17 }], ['press', 42, 17, { h: 14, w: 2, per: 2.2, ph: 0.5 }], ['crate', 70, 17], ['crate', 71, 17], ['crate', 72, 17], ['crate', 53, 19], ['crate', 54, 19]],
     reels: [[64, 6.6, 3, -1, 0.5], [49, 9.5, 5, 1, -0.2], [40, 8, 3, 0.9, 0], [28, 8, 3, 0.9, 0], [56, 21, 8, 1.2, 0], [28, 19, 8, 1.4, 0]],
   },
-  { id: 'furnace', name: '용해로', size: [3, 2], gray: true },
+  {
+    id: 'furnace', name: '용해로', size: [3, 2], gray: true,
+    ents: [['mini', 18, 9, { k: 'ladle', x1: 1, x2: 34, top: 4 }], ['door', 34, 3, { w: 1, h: 28, key: 'ladle', open: 1 }], ['scarf', 18, 3, { key: 'a', by: 'ladle' }]],
+  },
   { id: 'mag', name: '자기화 제단', size: [3, 2], gray: true, ents: [['ability', 58, 3, { a: 'mag' }]] },
   { id: 'press', name: '압연실', size: [2, 2], gray: true, ents: [['deck', 30, 3]] },
   {

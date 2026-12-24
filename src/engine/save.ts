@@ -1,7 +1,7 @@
 /** 저장 형식. 모양을 바꿀 때는 SAVE_VERSION을 올리고 migrate에 옮기는 법을 적는다. */
 import type { AbilityId, Save, SongId } from './types.ts';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export const newSave = (): Save => ({
   v: SAVE_VERSION,
@@ -63,7 +63,12 @@ export function migrate(raw: any): Save {
   const base = newSave();
   if (!raw || typeof raw !== 'object') return base;
   // v2 -> v3: 정비, 소포, 가슴속 녹음이 새로 생겼다. 나머지는 그대로다
-  if (raw.v === 2 || raw.v === SAVE_VERSION) return { ...base, ...raw, v: SAVE_VERSION, mix: { ...base.mix, ...raw.mix } };
+  // v3 -> v4: 덱 이동이 보상이 됐다. 이미 덱 사이를 오가던 저장은 그대로 쓰게 둔다
+  if (raw.v === 2 || raw.v === 3 || raw.v === SAVE_VERSION) {
+    const s: Save = { ...base, ...raw, v: SAVE_VERSION, mix: { ...base.mix, ...raw.mix }, mods: { ...raw.mods } };
+    if (raw.v === 3 && Object.keys(s.visited).filter(r => /^deck|^archive$|^tunnel$/.test(r)).length > 1) s.mods.travel = 1;
+    return s;
+  }
 
   const s = base;
   for (const k of [

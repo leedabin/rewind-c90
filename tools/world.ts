@@ -9,8 +9,9 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import type { AbilityId, Room } from '../src/engine/types.ts';
+import { ENEMIES } from '../src/zones/index.ts';
 import { buildWorld } from '../src/world/build.ts';
-import { LINKS } from '../src/world/map.ts';
+import { LINKS, POWER } from '../src/world/map.ts';
 import { type Abil, explore, type Memo, type Target } from './solve.ts';
 
 const FILE = fileURLToPath(new URL('./world-matrix.json', import.meta.url));
@@ -26,11 +27,12 @@ const LEVELS: Abil[] = [
 const LABEL = ['기본', '되감기', '빨리감기', '더블 덱', '와이어', '더블 덱+와이어'];
 const within = (a: Abil, has: (k: string) => boolean) => Object.keys(a).every(has);
 /** 닿는 데 필요한 능력 단계들. 여럿이면 그중 하나만 있으면 된다 */
-type RoomResult = { hash: string; reach: Record<string, Record<string, number[]>> };
+type RoomResult = { hash: string; at: Record<string, string>; reach: Record<string, Record<string, number[]>> };
 type Matrix = Record<string, RoomResult>;
 
+const matrix: Matrix = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
 const W = buildWorld();
-const KEYS = new Set(['ability', 'log', 'cell', 'track', 'mod', 'spool', 'scarf', 'deck', 'parcel']);
+const KEYS = new Set(['ability', 'log', 'cell', 'track', 'mod', 'spool', 'scarf', 'deck', 'parcel', 'breaker']);
 const doorId = (d: Room['doors'][number]) => '>' + d.to;
 
 function nodes(r: Room) {
@@ -57,17 +59,28 @@ function nodes(r: Room) {
   }
   return { from, targets };
 }
+/** 지형의 지문. 문의 열쇠와 물건의 자리는 따로 본다: 물건을 빼거나 열쇠만 바꾸면 다시 풀 필요가 없다 */
 const hashOf = (r: Room) => {
   const h = createHash('sha1');
   for (let y = 0; y < r.H; y++) h.update(W.tiles.subarray((r.y + y) * W.W + r.x, (r.y + y) * W.W + r.x + r.W));
   h.update(
     JSON.stringify([
-      r.doors,
+      r.doors.map(d => [d.to, d.side, d.at]),
       r.gravity,
-      r.ents.filter(e => !['crate', 'tnt', 'walker', 'gate', 'mini', 'rubble'].includes(e.type)).map(e => ({ ...e, room: 0 })),
+      r.ents
+        .filter(
+          e => !KEYS.has(e.type) && !['crate', 'tnt', 'gate', 'mini', 'rubble', 'arena', 'boss'].includes(e.type) && !(e.type in ENEMIES),
+        )
+        .map(e => ({ ...e, room: 0 })),
     ]),
   );
   return h.digest('hex').slice(0, 12);
+};
+/** 물건마다의 자리 */
+const spots = (r: Room) => Object.fromEntries(r.ents.filter(e => KEYS.has(e.type)).map(e => [e.id, `${e.x - r.x},${e.y - r.y}`]));
+const fresh = (r: Room) => {
+  const m = matrix[r.id];
+  return m?.hash === hashOf(r) && Object.entries(spots(r)).every(([id, at]) => m.at[id] === at);
 };
 function solveRoom(r: Room): RoomResult {
   const hash = hashOf(r); // 풀이가 물체를 건드리기 전에 떠 둔다
@@ -87,7 +100,7 @@ function solveRoom(r: Room): RoomResult {
       for (const id of res.hit.keys()) if (id !== src && !known(id)) (got[id] ??= []).push(gated || lv !== 1 ? lv : 0);
     });
   }
-  return { hash, reach };
+  return { hash, at: spots(r), reach };
 }
 
 if (process.argv[2] === '--worker') {
@@ -96,9 +109,8 @@ if (process.argv[2] === '--worker') {
 }
 
 // ---------------------------------------------------------------- 1) 방
-const matrix: Matrix = existsSync(FILE) ? JSON.parse(readFileSync(FILE, 'utf8')) : {};
 const only = process.argv.slice(2);
-const todo = W.list.filter(r => (only.length ? only.includes(r.id) : matrix[r.id]?.hash !== hashOf(r))).map(r => r.id);
+const todo = W.list.filter(r => (only.length ? only.includes(r.id) : !fresh(r))).map(r => r.id);
 if (todo.length) {
   console.log(`방 ${todo.length}개를 다시 계산한다`);
   const queue = [...todo];
@@ -143,6 +155,8 @@ const check = (name: string, ok: boolean, more = '') => {
 };
 const can = (need: number[], h: Set<string>) => need.some(q => within(LEVELS[q], k => h.has(k)));
 
+/** 문의 열쇠. 전원 격벽은 차단기를 모두 올려야 열린다 */
+const opens = (q: string, have: Set<string>) => (q in POWER ? POWER[q as 'power1'].on.every(r => have.has('breaker:' + r)) : have.has(q));
 /** 능력을 정해 두고 어디까지 가는지. grab이면 닿는 능력을 주우며 계속 간다. 도중에 주운 능력은 skip에 있으면 무시한다. */
 function walk(start: string, have: Set<string>, grab = true, skip: string[] = []) {
   const seen = new Set([start]),
@@ -170,12 +184,18 @@ function walk(start: string, have: Set<string>, grab = true, skip: string[] = []
             order.push(a);
             grew = true;
           }
-        } else go(`${room}|${t}`);
+        } else {
+          go(`${room}|${t}`);
+          if (t.startsWith('breaker:') && !have.has(t)) {
+            have.add(t);
+            grew = true;
+          }
+        }
       }
       if (at.startsWith('>')) {
         const to = at.slice(1),
           l = LINKS.find(q => (q.a === room && q.b === to) || (q.b === room && q.a === to))!;
-        if (l.need.every(q => have.has(q))) go(`${to}|>${room}`);
+        if (l.need.every(q => opens(q, have))) go(`${to}|>${room}`);
       }
     }
   }
@@ -216,7 +236,81 @@ check('세 능력 없이는 메탈 코어에 못 들어간다', !early.rooms.has
 const none = walk(START, new Set<string>(), true, ['dash']);
 check('빨리감기 전에는 바깥 구역에 못 나간다', !['wetlock', 'quiet', 'winder'].some(r => none.rooms.has(r)), [...none.rooms].join(' '));
 
-// 갇힘: 어떤 시점에 어디에 있든 가운데 통로로 돌아올 수 있어야 한다
+// 능력 사이의 거리: 한 능력에서 다음 능력까지 방을 몇 번이나 옮겨 다니는가 (가장 짧은 길로)
+function trip(from: string, to: string, have: Set<string>): [number, string] {
+  const at = new Map([[from, 0]]),
+    q = [from];
+  for (const n of q) {
+    const [room, spot] = n.split('|'),
+      d = at.get(n)!;
+    if (n === to) return [d, n];
+    const add = (m: string, c: number) => {
+      if (at.has(m)) return;
+      at.set(m, d + c);
+      q.push(m);
+    };
+    for (const [t, need] of Object.entries(matrix[room].reach[spot] ?? {})) if (can(need, have)) add(`${room}|${t}`, 0);
+    if (spot.startsWith('>')) {
+      const l = LINKS.find(k => (k.a === room && k.b === spot.slice(1)) || (k.b === room && k.a === spot.slice(1)))!;
+      if (l.need.every(k => opens(k, have))) add(`${spot.slice(1)}|>${room}`, 1);
+    }
+  }
+  return [Infinity, from];
+}
+/** 차단기에 닿은 뒤에는 그 방의 아무 문으로나 나갈 수 있다고 본다 */
+const legs = (name: string, stops: [string, string][], from: string, have: string[], least: number) => {
+  const h = new Set(have);
+  let at = from,
+    n = 0;
+  for (const [room, what] of stops) {
+    n += trip(at, `${room}|${what}`, h)[0];
+    h.add(what.replace('ability:', ''));
+    const exits = Object.keys(matrix[room].reach).filter(k => k.startsWith('>'));
+    // 다음 목적지에 가장 가까운 문
+    const next = stops[stops.findIndex(s => s[1] === what) + 1];
+    at = next
+      ? exits.map(k => `${room}|${k}`).sort((a, b) => trip(a, `${next[0]}|${next[1]}`, h)[0] - trip(b, `${next[0]}|${next[1]}`, h)[0])[0]
+      : at;
+  }
+  check(`${name}까지 방을 ${least}번 넘게 옮긴다`, n > least && n < 99, `${n}번`);
+};
+legs(
+  '되감기',
+  [
+    ['manifest', 'breaker:manifest'],
+    ['archive', 'ability:rew'],
+  ],
+  START,
+  [],
+  6,
+);
+legs(
+  '빨리감기',
+  [
+    ['tunnel', 'breaker:tunnel'],
+    ['coolant', 'breaker:coolant'],
+    ['arena', 'ability:dash'],
+  ],
+  'archive|ability:rew',
+  ['rew', 'breaker:manifest'],
+  7,
+);
+legs(
+  '더블 덱',
+  [['twin', 'ability:dbl']],
+  'arena|ability:dash',
+  ['rew', 'dash', 'breaker:manifest', 'breaker:tunnel', 'breaker:coolant'],
+  7,
+);
+legs(
+  '와이어',
+  [['tangle', 'ability:wire']],
+  'arena|ability:dash',
+  ['rew', 'dash', 'breaker:manifest', 'breaker:tunnel', 'breaker:coolant'],
+  7,
+);
+
+// 갇힘(그 자리에서 닿는 능력은 주울 수 있다고 본다): 어떤 시점에 어디에 있든 가운데 통로로 돌아올 수 있어야 한다
 const stages: [string, string[]][] = [
   ['빨리감기 뒤', mid],
   ...mid.map(a => [a + '만 얻고', mid.filter(q => q !== a)] as [string, string[]]),
@@ -225,7 +319,7 @@ const stages: [string, string[]][] = [
 for (const [name, skip] of stages) {
   const have = new Set<string>(),
     w = walk(START, have, true, skip);
-  const stuck = [...w.seen].filter(n => /\|(>|ability)/.test(n) && ![...walk(n, new Set(have), true, skip).rooms].includes('shaft'));
+  const stuck = [...w.seen].filter(n => /\|(>|ability)/.test(n) && ![...walk(n, new Set(have)).rooms].includes('shaft'));
   check(`갇히는 곳 없음 (${name})`, !stuck.length, stuck.join(' '));
 }
 // 능력마다 이미 지나온 구역의 길이 몇 군데 열리는지 (직선화 방지)
@@ -243,7 +337,7 @@ for (const a of ['dash', ...mid, 'mag']) {
       ),
   );
   for (const l of LINKS)
-    if (l.need.includes(a as AbilityId) && l.need.every(q => have.has(q)))
+    if (l.need.includes(a as AbilityId) && l.need.every(q => opens(q, have)))
       for (const r of [l.a, l.b]) if (before.rooms.has(r)) opened.add(r);
   const zones = new Set([...opened].map(r => W.rooms[r].zone));
   check(`${a}: 지나온 방 ${opened.size}곳에서 새 길`, zones.size >= 2, [...zones].join(' '));

@@ -1,9 +1,16 @@
-/** 중간보스 목록. 화면 쪽은 views.ts */
+/** 중간보스 목록. 화면 쪽은 minis.view.ts */
 import type { MiniDef } from '../../engine/mini.ts';
 import { dub } from './dub.ts';
+import { fan } from './fan.ts';
 import { grip } from './grip.ts';
 import { keeper } from './keeper.ts';
+import { ladle } from './ladle.ts';
+import { meter } from './meter.ts';
+import { projector } from './projector.ts';
+import { shredder } from './shredder.ts';
+import { sorter } from './sorter.ts';
 import { stereo } from './stereo.ts';
 import { tension } from './tension.ts';
 
-export const MINIS: Record<string, MiniDef> = { grip, dub, tension, keeper, stereo };
+/** 만나게 되는 순서 */
+export const MINIS: Record<string, MiniDef> = { grip, sorter, fan, dub, shredder, tension, keeper, meter, stereo, projector, ladle };

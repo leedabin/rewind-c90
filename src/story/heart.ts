@@ -13,4 +13,4 @@ export const HEART: string[] = [
 ];
 /** 지금 들을 수 있는 줄의 수 */
 export const heartOpen = (s: Save) =>
-  Math.min(HEART.length, 1 + Object.keys(s.abil).length + Object.keys(s.got).filter(k => k.startsWith('mini:')).length);
+  Math.min(HEART.length, 1 + Math.floor((Object.keys(s.abil).length + Object.keys(s.got).filter(k => k.startsWith('mini:')).length) / 2));

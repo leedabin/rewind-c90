@@ -33,10 +33,10 @@ export const flutterView: View = ({ e, g, sim }) => {
     g.visible = !e.dead;
     g.position.set(e.x + e.w / 2, e.y + e.h / 2, 0);
     wg.forEach((w, i) => {
-      const a = Math.sin(t * (e.st === 2 ? 40 : 24)) * 0.8;
+      const a = e.st === 3 ? -0.9 + Math.sin(t * 30) * 0.12 : Math.sin(t * (e.st === 2 ? 40 : 24)) * 0.8;
       w.rotation.z = (i ? 1 : -1) * a;
     });
     bd.rotation.y = e.dir * 0.4;
-    bd.rotation.z = e.st === 1 ? Math.sin(t * 50) * 0.12 : e.st === 2 ? -e.vx * 0.04 : 0;
+    bd.rotation.z = e.st === 1 ? Math.sin(t * 50) * 0.12 : e.st === 2 ? -e.vx * 0.04 : e.st === 3 ? 0.5 + Math.sin(t * 22) * 0.1 : 0;
   };
 };

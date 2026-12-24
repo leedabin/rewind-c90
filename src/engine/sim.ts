@@ -7,6 +7,7 @@ import { ENEMIES } from '../zones/index.ts';
 import { hitBoss, resetBoss, stepBoss } from '../zones/core/boss.ts';
 import { UPGRADES } from '../items/upgrades.ts';
 import { buildWorld } from '../world/build.ts';
+import { POWER } from '../world/map.ts';
 import { FLOW, K, MASTERY, PH, T } from './constants.ts';
 import {
   bodyBox,
@@ -114,6 +115,10 @@ export class Sim {
   histMax() {
     return K.hist + this.save.scarf * 60;
   }
+  /** 중간보스가 쥐고 있는 물건. 쓰러뜨려야 나타난다 */
+  hidden(e: Ent) {
+    return !!e.by && !this.got('mini:' + e.by);
+  }
   count(type: string) {
     let n = 0;
     for (const r of this.W.list) for (const e of r.ents) if (e.type === type && this.got(e.id)) n++;
@@ -124,7 +129,9 @@ export class Sim {
     return e.need === 'wire' ? this.got('open:' + e.pair) : this.passes(e.need);
   }
   passes(need: Need) {
-    return need === 'null' ? this.save.done : !!this.abil[need];
+    if (need === 'null') return this.save.done;
+    if (need === 'power1' || need === 'power2') return !!this.abil[POWER[need].had] || POWER[need].on.every(r => this.got('breaker:' + r));
+    return !!this.abil[need];
   }
   /** 지금 싸우고 있는 중간보스 */
   get mini(): Ent | null {
@@ -423,7 +430,7 @@ export class Sim {
     if (!first) this.ev('respawn');
     this.ev('room', { room: this.room });
   }
-  /** 녹음: 체력이 차고 여기서 다시 시작한다. 대신 처치한 적이 모두 돌아온다 */
+  /** 녹음: 체력이 차고 여기서 다시 시작한다. 처치한 적은 모두 돌아온다 */
   record() {
     const e = this.deck,
       p = this.p;
@@ -437,30 +444,38 @@ export class Sim {
     this.ev('deck', { x: e.x + 1, y: e.y + 1 });
     return true;
   }
-  /** 가 본 덱. 녹음하지 않고도 오갈 수 있고, 처치한 적은 그대로 쓰러져 있다 */
+  /** 가 본 덱 */
   get decks() {
     return this.W.list.filter(r => this.save.visited[r.id] && r.ents.some(e => e.type === 'deck'));
   }
+  /** 다른 덱으로 옮겨 가서 바로 녹음한다 */
   travel(id: string) {
     const r = this.W.rooms[id],
       d = r?.ents.find(e => e.type === 'deck');
-    if (!d || !this.deck || r === this.room || this.fighting) return false;
-    Object.assign(this.p, { x: d.x + 1, y: d.y, vx: 0, vy: 0, safe: [d.x + 1, d.y], state: 'cut', st: 0.45, on: null, hook: null, sit: 0 });
+    if (!d || !this.save.mods.travel || !this.deck || r === this.room || this.fighting) return false;
+    Object.assign(this.p, { x: d.x + 1, y: d.y, vx: 0, vy: 0, safe: [d.x + 1, d.y], on: null, hook: null, sit: 0 });
     this.hist = [];
     this.enterRoom(r);
+    d.near = true;
     this.ev('travel', { x: d.x + 1, y: d.y + 1 });
-    return true;
+    return this.record();
   }
   /** 정비: 모은 릴을 쓴다 */
   canBuy(k: keyof typeof UPGRADES): 'ok' | 'max' | 'reels' | 'stamps' {
     const n = this.save.up[k] ?? 0,
       u = UPGRADES[k].steps[n];
+    if (u && this.gift(k)) return 'ok';
     return !u ? 'max' : this.stamps < u.stamps ? 'stamps' : this.purse < u.cost ? 'reels' : 'ok';
+  }
+  /** 정비사가 내주는 첫 부품. 가벼운 것 둘 가운데 하나를 고른다 */
+  gift(k: keyof typeof UPGRADES) {
+    return !!this.save.seen.gift && !this.save.seen.gifted && (k === 'lens' || k === 'oil') && !this.save.up[k];
   }
   buy(k: keyof typeof UPGRADES) {
     const s = this.save;
     if (this.canBuy(k) !== 'ok') return false;
-    s.spent += UPGRADES[k].steps[s.up[k] ?? 0].cost;
+    if (this.gift(k)) s.seen.gifted = 1;
+    else s.spent += UPGRADES[k].steps[s.up[k] ?? 0].cost;
     s.up[k] = (s.up[k] ?? 0) + 1;
     if (k === 'cell') {
       s.cells++;
@@ -1063,7 +1078,7 @@ export class Sim {
           this.ev('press', { x: e.x + 1, y: e.y });
         }
         if (k < 0.5) e.dn = 0;
-        if (!ghost && hit(pressBox(e, this.t), body)) this.hazard('press');
+        if (!ghost) this.stepPress(e, body);
         break;
       }
       case 'door':
@@ -1083,6 +1098,14 @@ export class Sim {
           d.openT = e.t = e.time;
           this.save.used.switch = 1;
           this.ev('switch', { x: e.x, y: e.y, time: e.time });
+        }
+        break;
+      case 'breaker':
+        if (spin && !this.got(e.id) && !this.fighting && hit(spin, { x: e.x, y: e.y, w: 1, h: 1.8 })) {
+          this.save.got[e.id] = 1;
+          const k = (Object.keys(POWER) as (keyof typeof POWER)[]).find(q => POWER[q].on.includes(r.id))!,
+            on = POWER[k].on.filter(q => this.got('breaker:' + q)).length;
+          this.ev('breaker', { x: e.x + 0.5, y: e.y + 1, k, on, of: POWER[k].on.length });
         }
         break;
       case 'ability': {
@@ -1111,10 +1134,29 @@ export class Sim {
         break;
     }
   }
+  /** 프레스: 내려찍는 머리에 깔릴 때만 다친다. 기둥은 옆에서 막기만 한다 */
+  private stepPress(e: Ent, body: Box) {
+    const p = this.p,
+      q = pressBox(e, this.t);
+    if (!hit(q, body)) return;
+    const left = body.x + body.w - q.x, // 왼쪽으로 밀어낼 거리
+      right = q.x + q.w - body.x,
+      side = Math.min(left, right),
+      falling = pressY(e, this.t) > pressY(e, this.t - 1 / 60);
+    if (falling && side > 0.2 && body.y < q.y + 0.9) return this.hazard('press');
+    // 올라가는 머리에 아래에서 부딪히면 고개만 숙인다
+    if (body.y + body.h - q.y < 0.35 && body.y < q.y) {
+      p.vy = Math.min(p.vy, 0);
+      p.y = q.y - body.h - 0.01;
+      return;
+    }
+    p.x += left < right ? -left : right;
+    if ((left < right ? 1 : -1) * p.vx > 0) p.vx = 0;
+  }
   private pickUp(e: Ent) {
     const p = this.p,
       s = this.save;
-    if (this.got(e.id) || Math.abs(p.x - e.x - 0.4) >= 0.9 || Math.abs(p.y - e.y) >= 1.3) return;
+    if (this.got(e.id) || this.hidden(e) || Math.abs(p.x - e.x - 0.4) >= 0.9 || Math.abs(p.y - e.y) >= 1.3) return;
     s.got[e.id] = 1;
     if (e.type === 'cell') {
       s.cells++;
@@ -1124,7 +1166,7 @@ export class Sim {
       s.mix.own[e.k as SongId] = 1;
       if (!this.has(e.k)) this.mixToggle(e.k);
     }
-    if (e.type === 'spool') s.mix.cap += 15;
+    if (e.type === 'spool') s.mix.cap = Math.min(90, s.mix.cap + 30);
     if (e.type === 'scarf') s.scarf++;
     if (e.type === 'mod') {
       s.mods[e.k as 'map'] = 1;
