@@ -1,7 +1,7 @@
 /** 저장 형식. 모양을 바꿀 때는 SAVE_VERSION을 올리고 migrate에 옮기는 법을 적는다. */
 import type { AbilityId, Save, SongId } from './types.ts';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export const newSave = (): Save => ({
   v: SAVE_VERSION,
@@ -25,6 +25,10 @@ export const newSave = (): Save => ({
   skill: {},
   hard: {},
   scarf: 0,
+  spent: 0,
+  up: {},
+  sent: {},
+  heard: 0,
 });
 
 /** v1은 물건의 위치가 곧 이름이었다. 중요한 물건은 뜻으로 이름을 바꾸고, 상자와 릴은 새 지도에서 다시 놓인다. */
@@ -58,7 +62,8 @@ const V1_ITEMS: Record<string, string> = {
 export function migrate(raw: any): Save {
   const base = newSave();
   if (!raw || typeof raw !== 'object') return base;
-  if (raw.v === SAVE_VERSION) return { ...base, ...raw, mix: { ...base.mix, ...raw.mix } };
+  // v2 -> v3: 정비, 소포, 가슴속 녹음이 새로 생겼다. 나머지는 그대로다
+  if (raw.v === 2 || raw.v === SAVE_VERSION) return { ...base, ...raw, v: SAVE_VERSION, mix: { ...base.mix, ...raw.mix } };
 
   const s = base;
   for (const k of [

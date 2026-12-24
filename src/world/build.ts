@@ -9,7 +9,10 @@ import { LINKS, PLACE } from './map.ts';
 export function entId(room: string, [type, x, y, o = {}]: EntDef): string {
   switch (type) {
     case 'log':
-      return `log:${o.n}`;
+    case 'parcel':
+      return `${type}:${o.n}`;
+    case 'mini':
+      return `mini:${o.k}`;
     case 'track':
     case 'mod':
       return `${type}:${o.k}`;

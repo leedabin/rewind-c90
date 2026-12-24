@@ -1,5 +1,6 @@
 import type { ZoneDef } from '../../engine/types.ts';
 import { rooms } from './rooms.ts';
+import { song } from './song.ts';
 
 export const hub: ZoneDef = {
   id: 'hub',
@@ -25,16 +26,5 @@ export const hub: ZoneDef = {
     sun: 2.5,
     hemi: 1.1,
   },
-  song: {
-    bpm: 96,
-    ch: [
-      [43, 58, 62, 65],
-      [43, 58, 62, 65],
-      [48, 55, 60, 63],
-      [41, 57, 60, 65],
-    ],
-    drums: 1,
-    arp: 1,
-    mel: [70, , , 69, , , 67, , 65, , , 62, , , , , 67, , , 65, , , 63, , 62, , , , , , , ,],
-  },
+  song,
 };

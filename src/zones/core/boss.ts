@@ -41,7 +41,7 @@ export function resetBoss(sim: Sim) {
 export function hitBoss(sim: Sim, n: number) {
   const b = sim.boss;
   if (b.flash > 0 || b.dead || !b.on) return;
-  b.hp -= n;
+  b.hp -= n + (sim.save.up.head ?? 0);
   b.flash = 0.28;
   sim.ev('bossHit', { x: b.x, y: b.y });
   sim.p.tape = Math.min(100, sim.p.tape + 5);

@@ -5,6 +5,7 @@
 import { SONGS } from '../items/songs.ts';
 import { ENEMIES } from '../zones/index.ts';
 import { hitBoss, resetBoss, stepBoss } from '../zones/core/boss.ts';
+import { UPGRADES } from '../items/upgrades.ts';
 import { buildWorld } from '../world/build.ts';
 import { FLOW, K, MASTERY, PH, T } from './constants.ts';
 import {
@@ -22,6 +23,7 @@ import {
   pressBox,
   pressY,
 } from './physics.ts';
+import { blastMini, hitMini, resetMini, startMini, stepMini } from './mini.ts';
 import { newSave } from './save.ts';
 import type { AbilityId, Box, Ent, GameEvent, Input, MoveHooks, Need, Player, Room, Save, Shot, SongId, World } from './types.ts';
 
@@ -38,7 +40,7 @@ export interface ActiveDrop {
 
 const SIZE: Record<string, [number, number]> = { crate: [1, 1], tnt: [1, 1], bounce: [1, 1], bouncepad: [1, 1] };
 const STOMPABLE = ['crate', 'tnt', 'bounce', 'bouncepad'];
-const ITEMS = new Set(['log', 'cell', 'track', 'spool', 'mod', 'scarf']);
+const ITEMS = new Set(['log', 'cell', 'track', 'spool', 'mod', 'scarf', 'parcel']);
 const dist = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 
 export class Sim {
@@ -53,7 +55,12 @@ export class Sim {
   /** 전투방에서 불려 나온 적 */
   live: Ent[] = [];
   hist: Frame[] = [];
-  totals = { crates: 0, reels: 0, logs: 0, cells: 0, rooms: 0 };
+  totals = { crates: 0, reels: 0, logs: 0, cells: 0, rooms: 0, parcels: 0 };
+  /** 이번 녹음 뒤로 처치한 적. 다시 녹음하거나 쓰러질 때까지 돌아오지 않는다 */
+  slain = new Set<string>();
+  /** 상자를 잇달아 부순 횟수 */
+  combo = 0;
+  private comboT = 0;
 
   /** 녹음 레벨 0~100 */
   flow = 0;
@@ -85,6 +92,7 @@ export class Sim {
         if (e.type === 'crate') this.totals.crates++;
         if (e.type === 'log') this.totals.logs++;
         if (e.type === 'cell') this.totals.cells++;
+        if (e.type === 'parcel') this.totals.parcels++;
       }
     }
     this.respawn(true);
@@ -117,6 +125,24 @@ export class Sim {
   }
   passes(need: Need) {
     return need === 'null' ? this.save.done : !!this.abil[need];
+  }
+  /** 지금 싸우고 있는 중간보스 */
+  get mini(): Ent | null {
+    return this.room.ents.find(e => e.type === 'mini' && e.on && !e.dead) ?? null;
+  }
+  get fighting() {
+    return this.inBossFight || !!this.mini;
+  }
+  /** 쓸 수 있는 릴 */
+  get purse() {
+    return this.save.reels - this.save.spent;
+  }
+  /** 상자를 전부 부순 방의 수 */
+  get stamps() {
+    return Object.keys(this.save.got).filter(k => k.startsWith('stamp:')).length;
+  }
+  get deck() {
+    return this.room.ents.find(e => e.type === 'deck' && e.near) ?? null;
   }
   get inBossFight() {
     return this.room === this.boss.room && this.boss.on;
@@ -232,6 +258,7 @@ export class Sim {
           else this.kill(e);
         }
       if (this.inBossFight && hit(b, this.bossBox())) hitBoss(this, 1);
+      if (this.mini && this.mini.flash <= 0) blastMini(this, h[0], h[1] + 0.6, 1.4, 1);
     }
     if (d.t >= d.dur) {
       this.drop = null;
@@ -257,6 +284,7 @@ export class Sim {
       else if (e.type === 'tnt') this.arm(e);
     }
     if (this.inBossFight && dist(this.boss.x, this.boss.y, x, y) < r + 2) hitBoss(this, bossDmg);
+    blastMini(this, x, y, r, bossDmg);
   }
   private stepPassives(dt: number) {
     if (this.has('cancel')) {
@@ -290,6 +318,8 @@ export class Sim {
       else if (ENEMIES[e.type] && !ENEMIES[e.type].armored) this.kill(e);
     }
     if (this.inBossFight && this.boss.mode === 'slam' && this.boss.k && hit(b, this.bossBox())) hitBoss(this, 1);
+    const m = this.mini;
+    if (m?.parts.some((k: Box & { open?: boolean }) => k.open && hit(b, k))) hitMini(this, m, 1);
   }
 
   // ---------------------------------------------------------------- 방과 부활
@@ -313,6 +343,7 @@ export class Sim {
       st: 0,
       flash: 0,
       fuse: 0,
+      kv: 0,
       sat: null,
       real: null,
       g: null,
@@ -341,10 +372,12 @@ export class Sim {
   }
   resetRoom(r: Room) {
     for (const e of r.ents) {
+      if (e.type === 'mini') resetMini(this, e);
       if (ENEMIES[e.type] || e.type === 'tnt' || e.type === 'fall' || e.type === 'strap') {
         e.x = e.x0;
         e.y = e.y0;
         this.initEnt(e, r);
+        if (ENEMIES[e.type] && this.slain.has(e.id)) e.dead = true;
       }
       if (e.type === 'switch') e.t = 0;
       if (e.type === 'arena') {
@@ -352,7 +385,7 @@ export class Sim {
         e.wave = -1;
         e.mobs = [];
       }
-      if (e.type === 'door') {
+      if (e.type === 'door' && !r.ents.some(q => q.type === 'mini' && q.k === e.key)) {
         e.closed = !e.open;
         e.openT = 0;
       }
@@ -376,7 +409,8 @@ export class Sim {
   respawn(first = false) {
     const d = this.save.deck ? this.W.rooms[this.save.deck]?.ents.find(e => e.type === 'deck') : null;
     const [x, y] = d ? [d.x + 1, d.y] : this.start;
-    this.p = { ...newBody(x, y), hp: this.maxHp, tape: 100, inv: 1, state: 'play', st: 0, safe: [x, y], safeT: 0 };
+    this.slain.clear();
+    this.p = { ...newBody(x, y), hp: this.maxHp, tape: 100, inv: 1, state: 'play', st: 0, safe: [x, y], safeT: 0, sit: 0 };
     this.hist = [];
     this.shots = [];
     this.flow = 0;
@@ -389,9 +423,60 @@ export class Sim {
     if (!first) this.ev('respawn');
     this.ev('room', { room: this.room });
   }
+  /** 녹음: 체력이 차고 여기서 다시 시작한다. 대신 처치한 적이 모두 돌아온다 */
+  record() {
+    const e = this.deck,
+      p = this.p;
+    if (!e || this.fighting) return false;
+    this.save.deck = this.room.id;
+    this.slain.clear();
+    for (const q of this.W.list) this.resetRoom(q);
+    e.near = true;
+    Object.assign(p, { state: 'cut', st: 0.9, vx: 0, tape: 100, hp: this.maxHp });
+    this.save.seen['deck:' + this.room.id] = 1;
+    this.ev('deck', { x: e.x + 1, y: e.y + 1 });
+    return true;
+  }
+  /** 가 본 덱. 녹음하지 않고도 오갈 수 있고, 처치한 적은 그대로 쓰러져 있다 */
+  get decks() {
+    return this.W.list.filter(r => this.save.visited[r.id] && r.ents.some(e => e.type === 'deck'));
+  }
+  travel(id: string) {
+    const r = this.W.rooms[id],
+      d = r?.ents.find(e => e.type === 'deck');
+    if (!d || !this.deck || r === this.room || this.fighting) return false;
+    Object.assign(this.p, { x: d.x + 1, y: d.y, vx: 0, vy: 0, safe: [d.x + 1, d.y], state: 'cut', st: 0.45, on: null, hook: null, sit: 0 });
+    this.hist = [];
+    this.enterRoom(r);
+    this.ev('travel', { x: d.x + 1, y: d.y + 1 });
+    return true;
+  }
+  /** 정비: 모은 릴을 쓴다 */
+  canBuy(k: keyof typeof UPGRADES): 'ok' | 'max' | 'reels' | 'stamps' {
+    const n = this.save.up[k] ?? 0,
+      u = UPGRADES[k].steps[n];
+    return !u ? 'max' : this.stamps < u.stamps ? 'stamps' : this.purse < u.cost ? 'reels' : 'ok';
+  }
+  buy(k: keyof typeof UPGRADES) {
+    const s = this.save;
+    if (this.canBuy(k) !== 'ok') return false;
+    s.spent += UPGRADES[k].steps[s.up[k] ?? 0].cost;
+    s.up[k] = (s.up[k] ?? 0) + 1;
+    if (k === 'cell') {
+      s.cells++;
+      this.p.hp = this.maxHp;
+    }
+    this.ev('upgrade', { k, x: this.p.x, y: this.p.y + 0.6 });
+    return true;
+  }
   solids(r: Room) {
     return r.ents.filter(
-      e => !e.dead && ((e.stomp && !this.got(e.id)) || (e.type === 'door' && e.closed) || (e.type === 'gate' && !this.gateOpen(e))),
+      e =>
+        !e.dead &&
+        ((e.stomp && !this.got(e.id)) ||
+          (e.type === 'door' && e.closed) ||
+          (e.type === 'gate' && !this.gateOpen(e)) ||
+          (e.type === 'rubble' && !this.got(e.id))),
     );
   }
   plats(r: Room) {
@@ -430,6 +515,8 @@ export class Sim {
     const near = this.room;
     this.updateMovers(near, wdt);
     this.stepHint(dt);
+    this.stepSit(inp, dt);
+    if (this.combo && (this.comboT -= dt) <= 0) this.combo = 0;
     this.stepPassives(dt);
     this.stepDrop(dt);
 
@@ -530,6 +617,23 @@ export class Sim {
     );
   }
 
+  /** 아래를 누르고 가만히 있으면 앉아서 가슴속 테이프를 듣는다. 듣는 동안 되감기 테이프가 끝까지 찬다 */
+  private stepSit(inp: Input, dt: number) {
+    const p = this.p,
+      ok = inp.d && !inp.l && !inp.r && !inp.jump && p.ground && !p.on && p.spinT <= 0 && !this.fighting && Math.abs(p.vx) < 0.2;
+    if (!ok || this.foes().some(e => dist(e.x, e.y, p.x, p.y) < 8)) {
+      if (p.sit >= 1) this.ev('stand');
+      p.sit = 0;
+      return;
+    }
+    const was = p.sit;
+    p.sit += dt;
+    if (was < 1 && p.sit >= 1) this.ev('sit');
+    if (p.sit < 1) return;
+    p.tape = Math.min(100, p.tape + 26 * dt);
+    if (was < 7 && p.sit >= 7) this.ev('heard');
+  }
+
   /** 막혔을 때만: 그 동작을 한 번도 안 썼고 그 자리에서 시간을 보내면 데키의 머리 위에 버튼이 뜬다. */
   private stepHint(dt: number) {
     const u = this.save.used,
@@ -600,7 +704,7 @@ export class Sim {
     return !!this.abil.rew && this.rewReady && this.hist.length > 4 && this.p.tape >= 14;
   }
   private get rewDiscount() {
-    return this.has('blank') ? 0.65 : 1;
+    return (this.has('blank') ? 0.65 : 1) * (1 - 0.18 * (this.save.up.oil ?? 0));
   }
   private startRew() {
     const p = this.p;
@@ -705,10 +809,22 @@ export class Sim {
   // ---------------------------------------------------------------- 상자와 보상
   breakCrate(c: Ent) {
     if (this.got(c.id)) return;
-    this.save.got[c.id] = 1;
-    this.ev('crate', { x: c.x + 0.5, y: c.y + 0.5 });
-    this.gain(2 + (Math.abs(Math.floor(c.x * 7 + c.y * 3)) % 3), c.x + 0.5, c.y + 0.6);
+    const s = this.save,
+      r = c.room;
+    s.got[c.id] = 1;
+    // 잇달아 부술수록 릴이 많이 나온다
+    this.combo++;
+    this.comboT = 1.5;
+    const n = 2 + (Math.abs(Math.floor(c.x * 7 + c.y * 3)) % 3) + Math.min(6, this.combo - 1);
+    this.ev('crate', { x: c.x + 0.5, y: c.y + 0.5, n: this.combo });
+    this.gain(n, c.x + 0.5, c.y + 0.6);
     this.addFlow(FLOW.crate, 'crate');
+    // 방의 상자를 전부 부수면 배송 완료 도장을 찍는다. 도장은 정비의 다음 단계를 연다
+    const all = r.ents.filter(e => e.type === 'crate');
+    if (all.length < 3 || s.got['stamp:' + r.id] || !all.every(e => this.got(e.id))) return;
+    s.got['stamp:' + r.id] = 1;
+    this.gain(15, this.p.x, this.p.y + 1);
+    this.ev('stamp', { x: this.p.x, y: this.p.y + 1.2, n: this.stamps });
   }
   /** 받침이 사라진 상자는 떨어진다 */
   private dropCrate(c: Ent, r: Room, dt: number) {
@@ -718,6 +834,9 @@ export class Sim {
     for (const q of r.ents)
       if (q !== c && q.stomp && !q.dead && !this.got(q.id) && Math.abs(q.x - c.x) < 0.9 && q.y < c.y - 0.4)
         floor = Math.max(floor, q.y + 1);
+    for (const q of r.ents)
+      if (q.type === 'rubble' && !this.got(q.id) && c.x + 0.5 > q.x && c.x + 0.5 < q.x + q.w && q.y < c.y - 0.4)
+        floor = Math.max(floor, q.y + q.h);
     if (c.y <= floor + 0.001) {
       c.y = Math.max(c.y, floor);
       c.vy = c.dy = 0;
@@ -733,6 +852,30 @@ export class Sim {
     c.y = ny;
     c.dy = c.y - y0;
     if (c.vy === 0) this.ev('land', { v: 6 });
+  }
+  /** 스핀으로 친 폭발 상자는 불이 붙은 채 굴러간다. 적이나 금 간 벽 쪽으로 차 보낸다 */
+  private kick(c: Ent) {
+    c.fuse = c.fuse > 0 ? Math.min(c.fuse, 1.5) : 1.5;
+    c.kv = this.p.face * 13;
+    c.flash = 0.4;
+    this.addFlow(FLOW.dash, 'kick');
+    this.save.used.kick = 1;
+    this.ev('kick', { x: c.x + 0.5, y: c.y + 0.5 });
+  }
+  private rollTnt(c: Ent, dt: number) {
+    const nx = c.x + c.kv * dt,
+      fx = c.kv > 0 ? nx + 1 : nx,
+      box = { x: nx + 0.05, y: c.y + 0.1, w: 0.9, h: 0.8 };
+    for (const q of c.room.ents) if (q.type === 'crate' && !this.got(q.id) && hit(box, q)) this.breakCrate(q);
+    if (this.foes().some(q => hit(box, q))) return this.explode(c);
+    const wall = this.W.at(fx, c.y + 0.4) !== T.AIR && this.W.at(fx, c.y + 0.4) !== T.ONEWAY && this.W.at(fx, c.y + 0.4) !== T.NOISE;
+    if (wall || this.solids(c.room).some(q => q !== c && q.type !== 'crate' && hit(box, q))) {
+      c.kv = 0;
+      this.ev('land', { v: 7 });
+      return;
+    }
+    c.x = nx;
+    if (!c.vy) c.kv *= 1 - 1.4 * dt;
   }
   private arm(c: Ent) {
     if (!c.fuse && !c.dead) {
@@ -767,7 +910,13 @@ export class Sim {
       else if (e.type === 'tnt') e.fuse = Math.min(e.fuse || 9, 0.12);
       else if (ENEMIES[e.type]) this.kill(e);
     }
+    for (const e of this.room.ents)
+      if (e.type === 'rubble' && !this.got(e.id) && Math.hypot(x - clamp(x, e.x, e.x + e.w), y - clamp(y, e.y, e.y + e.h)) < 2.6) {
+        this.save.got[e.id] = 1;
+        this.ev('rubble', { x: e.x + e.w / 2, y: e.y + e.h / 2, w: e.w, h: e.h });
+      }
     if (dist(p.x, p.y + 0.6, x, y) < 2.4) this.hurt(x);
+    blastMini(this, x, y, 2.9, 3, 1.3);
     if (this.inBossFight && dist(this.boss.x, this.boss.y, x, y) < 4) hitBoss(this, 2);
   }
   gain(n: number, x: number, y: number) {
@@ -791,6 +940,7 @@ export class Sim {
   kill(e: Ent) {
     if (e.dead) return;
     e.dead = true;
+    if (!e.id.startsWith('wave:')) this.slain.add(e.id);
     const s = this.save;
     s.kills++;
     s.skill[e.type] = (s.skill[e.type] ?? 0) + 1;
@@ -894,8 +1044,9 @@ export class Sim {
         break;
       case 'tnt': {
         this.dropCrate(e, r, dt);
-        if (spin && hit(spin, e) && !e.fuse) this.explode(e);
-        if (e.fuse <= 0) break;
+        if (spin && hit(spin, e) && e.flash <= 0) this.kick(e);
+        if (e.kv) this.rollTnt(e, dt);
+        if (e.dead || e.fuse <= 0) break;
         const o = Math.ceil(e.fuse);
         e.fuse -= dt;
         if (e.fuse <= 0) this.explode(e);
@@ -947,15 +1098,13 @@ export class Sim {
       }
       case 'deck':
         e.near = Math.abs(p.x - e.x - 1) < 1.8 && Math.abs(p.y - e.y) < 1.5 && !this.inBossFight;
-        if (e.near && !ghost && inp.useP && p.ground) {
-          this.save.deck = r.id;
-          for (const q of this.W.list) if (q !== r) this.resetRoom(q);
-          Object.assign(p, { state: 'cut', st: 0.9, vx: 0, tape: 100, hp: this.maxHp });
-          this.ev('deck', { x: e.x + 1, y: e.y + 1 });
-        }
+        if (e.near && !ghost && inp.useP && p.ground) this.ev('deckMenu');
         break;
       case 'arena':
         this.stepArena(e, r);
+        break;
+      case 'mini':
+        stepMini(this, e, dt, body, spin, ghost);
         break;
       case 'boss':
         stepBoss(this, e, dt, body, spin, ghost);
@@ -988,6 +1137,7 @@ export class Sim {
   }
   private stepShots(r: Room, dt: number, body: Box, spin: Box | null, ghost: boolean) {
     const p = this.p,
+      m = this.mini,
       b = this.boss;
     for (const s of this.shots) {
       s.x += s.vx * dt;
@@ -995,7 +1145,7 @@ export class Sim {
       s.life -= dt;
       if (this.W.at(s.x, s.y) === T.SOLID) s.life = 0;
       if (spin && !s.ref && dist(s.x, s.y, p.x, p.y + 0.6) < 1.6) {
-        const [tx, ty] = this.inBossFight ? [b.x, b.y] : [s.ox, s.oy],
+        const [tx, ty] = this.inBossFight ? [b.x, b.y] : m ? [m.x, m.y + 1] : [s.ox, s.oy],
           d = dist(tx, ty, s.x, s.y) || 1;
         Object.assign(s, { vx: ((tx - s.x) / d) * 17, vy: ((ty - s.y) / d) * 17, ref: 1, life: 2 });
         this.addFlow(FLOW.deflect, 'deflect');
@@ -1003,6 +1153,7 @@ export class Sim {
       } else if (!s.ref && !ghost && hit({ x: s.x - 0.25, y: s.y - 0.25, w: 0.5, h: 0.5 }, body)) {
         if (this.dropping('cancel') || this.hurt(s.x)) s.life = 0;
       }
+      if (s.ref && s.life > 0 && blastMini(this, s.x, s.y, 0.7, 1)) s.life = 0;
       if (s.ref) {
         const q = this.foes().find(e => hit({ x: s.x - 0.4, y: s.y - 0.4, w: 0.8, h: 0.8 }, e));
         if (q) {
@@ -1093,7 +1244,9 @@ export class Sim {
       p = this.p;
     if (!a.on) {
       if (p.x > r.x + a.x1 && p.x < r.x + a.x2 && p.ground) {
-        Object.assign(a, { on: true, wave: -1, mobs: [] });
+        // 중간보스를 한 번 본 뒤로는 앞의 결함들을 다시 치우지 않아도 된다
+        const m = r.ents.find(q => q.type === 'mini' && q.arena === a.key);
+        Object.assign(a, { on: true, wave: m && this.save.seen['mini:' + m.k] ? a.waves.length - 1 : -1, mobs: [] });
         for (const d of doors) {
           d.closed = true;
           d.openT = 0;
@@ -1105,6 +1258,13 @@ export class Sim {
     if (!a.mobs.every((m: Ent) => m.dead)) return;
     a.wave++;
     if (a.wave >= a.waves.length) {
+      // 마지막은 중간보스. 쓰러뜨려야 격벽이 열린다
+      const m = r.ents.find(q => q.type === 'mini' && q.arena === a.key);
+      if (m && !m.dead) {
+        a.wave = a.waves.length - 1;
+        startMini(this, m);
+        return;
+      }
       this.save.got['arena:' + a.key] = 1;
       a.on = false;
       this.live = [];

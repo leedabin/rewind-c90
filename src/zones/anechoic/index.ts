@@ -1,5 +1,6 @@
 import type { ZoneDef } from '../../engine/types.ts';
 import { rooms } from './rooms.ts';
+import { song } from './song.ts';
 
 export const anechoic: ZoneDef = {
   id: 'anechoic',
@@ -25,16 +26,5 @@ export const anechoic: ZoneDef = {
     sun: 1.9,
     hemi: 1.0,
   },
-  song: {
-    bpm: 60,
-    ch: [
-      [33, 57, 60, 64],
-      [33, 57, 60, 64],
-      [29, 57, 60, 65],
-      [31, 55, 59, 62],
-    ],
-    drums: 0,
-    arp: 0,
-    mel: [76, , , , , , , , , , , , , , , , 72, , , , , , , , , , , , , , , ,],
-  },
+  song,
 };

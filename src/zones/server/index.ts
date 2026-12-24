@@ -3,6 +3,7 @@ import { feedback } from './enemies/feedback.ts';
 import { flutter } from './enemies/flutter.ts';
 import { hiss } from './enemies/hiss.ts';
 import { rooms } from './rooms.ts';
+import { song } from './song.ts';
 
 export const server: ZoneDef = {
   id: 'server',
@@ -29,16 +30,5 @@ export const server: ZoneDef = {
     sun: 2.2,
     hemi: 1.0,
   },
-  song: {
-    bpm: 112,
-    ch: [
-      [38, 57, 60, 65],
-      [46, 58, 62, 65],
-      [36, 55, 60, 64],
-      [45, 57, 61, 64],
-    ],
-    drums: 1,
-    arp: 2,
-    mel: [, , 77, , 76, , , 74, , , 69, , , , 72, , , , 74, , 70, , , , , , , , , , , ,],
-  },
+  song,
 };

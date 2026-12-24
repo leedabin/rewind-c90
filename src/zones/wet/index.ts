@@ -3,6 +3,7 @@ import { chewed } from './enemies/chewed.ts';
 import { puff } from './enemies/puff.ts';
 import { shed } from './enemies/shed.ts';
 import { rooms } from './rooms.ts';
+import { song } from './song.ts';
 
 export const wet: ZoneDef = {
   id: 'wet',
@@ -28,16 +29,5 @@ export const wet: ZoneDef = {
     sun: 2.0,
     hemi: 1.1,
   },
-  song: {
-    bpm: 80,
-    ch: [
-      [38, 53, 57, 60],
-      [38, 53, 57, 60],
-      [34, 53, 58, 62],
-      [36, 52, 55, 60],
-    ],
-    drums: 0,
-    arp: 1,
-    mel: [69, , , , , , 65, , , , , , , , , , 67, , , , , , 64, , , , , , , , , ,],
-  },
+  song,
 };

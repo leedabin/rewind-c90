@@ -52,7 +52,9 @@ function footholds(W: World, r: Room) {
 
 export function explore(W: World, room: Room, from: [number, number], targets: Target[], abil: Abil, memo?: Memo): Result {
   const E = room.ents;
-  const sol = E.filter(e => e.type === 'bounce' || e.type === 'bouncepad' || (e.type === 'door' && !e.open && !abil.rew)) as Ent[];
+  const sol = E.filter(
+    e => e.type === 'bounce' || e.type === 'bouncepad' || (e.type === 'door' && (e.after || (!e.open && !abil.rew))),
+  ) as Ent[];
   for (const s of sol)
     if (s.type !== 'door') {
       s.w = s.h = 1;

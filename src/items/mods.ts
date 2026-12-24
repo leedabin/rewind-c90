@@ -22,4 +22,10 @@ export const MODS: Record<ModId, { name: string; gives: string; desc: string; ac
     desc: '지나온 장면을 한 장씩 비춘다. 녹음을 찾을수록 빈 칸이 채워진다.',
     act: 'pause',
   },
+  diary: {
+    name: '배달 일지',
+    gives: '일지',
+    desc: '데키가 쓰던 공책. 비뚤비뚤한 글씨로 첫 줄이 적혀 있다. 겪은 일이 생기면 한 줄씩 늘어난다.',
+    act: 'pause',
+  },
 };

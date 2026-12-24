@@ -5,7 +5,7 @@ export type AbilityId = 'rew' | 'dash' | 'dbl' | 'wire' | 'pause' | 'mag';
 /** 문을 막는 조건. 'null'은 보스를 쓰러뜨려야 열린다. */
 export type Need = AbilityId | 'null';
 export type SongId = 'up' | 'bass' | 'magnet' | 'cancel' | 'echo' | 'lull' | 'blank';
-export type ModId = 'map' | 'mixer' | 'scope' | 'manual' | 'slides';
+export type ModId = 'map' | 'mixer' | 'scope' | 'manual' | 'slides' | 'diary';
 
 export type Rect = [x: number, y: number, w: number, h: number];
 export interface Box {
@@ -163,6 +163,8 @@ export interface Player extends Body {
   st: number;
   safe: [number, number];
   safeT: number;
+  /** 아래를 누르고 가만히 있던 시간. 1초가 넘으면 앉는다 */
+  sit: number;
 }
 
 export interface MoveEnv {
@@ -225,12 +227,44 @@ export interface Palette {
   hemi: number;
   spike?: string;
 }
+/** 곡의 한 층. 무늬(p)는 한 칸이 16분음표이고, 읽는 법은 view/music.ts에 있다 */
+export interface SongPart {
+  inst: string;
+  p: string;
+  g?: number;
+  oct?: number;
+  /** 메아리와 잔향으로 보내는 양 */
+  echo?: number;
+  wet?: number;
+  /** 선율을 이만큼(칸) 늦게 따라 한다 */
+  lag?: number;
+  /** 좌우 위치 -1~1 */
+  pan?: number;
+  /** 덱이 있는 조용한 방에서도 남는 층 */
+  calm?: 1;
+}
+/** 곡의 한 도막: 화음 이름, 선율 이름, 빼는 층들 */
+export interface SongForm {
+  c: string;
+  m?: string;
+  off?: string[];
+}
 export interface SongScore {
   bpm: number;
-  ch: number[][];
-  drums: number;
-  arp: number;
-  mel: (number | undefined)[];
+  /** 한 마디의 칸 수. 16은 4박자, 12는 왈츠 */
+  steps?: number;
+  /** 짝수 박을 늦추는 정도 0~0.33 */
+  swing?: number;
+  /** 잔향의 크기 0~1. 무향 녹음실만 0이다 */
+  room: number;
+  /** 화음: 마디마다 [베이스, 음, 음, …] */
+  ch: Record<string, number[][]>;
+  /** 선율: 'E5/4 r/2 …' 음이름/칸 수. 길이는 화음과 같아야 한다 */
+  mel: Record<string, string>;
+  /** 선율을 맡은 악기들 */
+  lead: SongPart[];
+  parts: Record<string, SongPart>;
+  form: SongForm[];
 }
 export interface ZoneDef {
   id: ZoneId;
@@ -267,6 +301,14 @@ export interface Save {
   skill: Record<string, number>;
   hard: Record<string, 1>;
   scarf: number;
+  /** 정비에 쓴 릴. 남은 릴은 reels - spent */
+  spent: number;
+  /** 정비 단계 */
+  up: Partial<Record<'cell' | 'head' | 'oil' | 'lens', number>>;
+  /** 부친 소포 */
+  sent: Record<string, 1>;
+  /** 앉아서 끝까지 들은 가슴속 녹음 */
+  heard: number;
 }
 export interface GameEvent {
   type: string;

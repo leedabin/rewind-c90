@@ -2,6 +2,7 @@ import type { ZoneDef } from '../../engine/types.ts';
 import { hum } from './enemies/hum.ts';
 import { click } from './enemies/click.ts';
 import { rooms } from './rooms.ts';
+import { song } from './song.ts';
 
 export const core: ZoneDef = {
   id: 'core',
@@ -27,16 +28,5 @@ export const core: ZoneDef = {
     sun: 1.7,
     hemi: 1.35,
   },
-  song: {
-    bpm: 126,
-    ch: [
-      [40, 52, 55, 59],
-      [40, 52, 55, 59],
-      [36, 52, 55, 60],
-      [39, 51, 54, 59],
-    ],
-    drums: 2,
-    arp: 2,
-    mel: [76, , 75, , 76, , , , 71, , , , , , 67, , 66, , 67, , 71, , , , , , , , , , , ,],
-  },
+  song,
 };

@@ -30,7 +30,7 @@ type RoomResult = { hash: string; reach: Record<string, Record<string, number[]>
 type Matrix = Record<string, RoomResult>;
 
 const W = buildWorld();
-const KEYS = new Set(['ability', 'log', 'cell', 'track', 'mod', 'spool', 'scarf', 'deck']);
+const KEYS = new Set(['ability', 'log', 'cell', 'track', 'mod', 'spool', 'scarf', 'deck', 'parcel']);
 const doorId = (d: Room['doors'][number]) => '>' + d.to;
 
 function nodes(r: Room) {
@@ -64,7 +64,7 @@ const hashOf = (r: Room) => {
     JSON.stringify([
       r.doors,
       r.gravity,
-      r.ents.filter(e => !['crate', 'tnt', 'walker', 'gate'].includes(e.type)).map(e => ({ ...e, room: 0 })),
+      r.ents.filter(e => !['crate', 'tnt', 'walker', 'gate', 'mini', 'rubble'].includes(e.type)).map(e => ({ ...e, room: 0 })),
     ]),
   );
   return h.digest('hex').slice(0, 12);

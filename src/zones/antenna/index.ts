@@ -2,6 +2,7 @@ import type { ZoneDef } from '../../engine/types.ts';
 import { crosstalk } from './enemies/crosstalk.ts';
 import { preecho } from './enemies/preecho.ts';
 import { rooms } from './rooms.ts';
+import { song } from './song.ts';
 
 export const antenna: ZoneDef = {
   id: 'antenna',
@@ -28,16 +29,5 @@ export const antenna: ZoneDef = {
     hemi: 0.7,
     spike: '#ff5a2c',
   },
-  song: {
-    bpm: 72,
-    ch: [
-      [36, 55, 62, 66],
-      [38, 57, 62, 69],
-      [33, 55, 60, 67],
-      [40, 59, 64, 66],
-    ],
-    drums: 0,
-    arp: 1,
-    mel: [78, , , , , , 74, , , , , , , , , , 81, , , , , , 79, , , , 74, , , , , ,],
-  },
+  song,
 };

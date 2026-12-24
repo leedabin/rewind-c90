@@ -1,9 +1,15 @@
 /** 규칙 검사: npm test. 몇 초 안에 끝난다. 지형이 통과 가능한지는 npm run world가 본다. */
 import { DOOR_CLEAR } from '../src/engine/constants.ts';
+import { hitMini, startMini } from '../src/engine/mini.ts';
 import { migrate } from '../src/engine/save.ts';
 import { Sim } from '../src/engine/sim.ts';
+import { readMel } from '../src/engine/score.ts';
 import type { AbilityId, Ent, Input, SongId } from '../src/engine/types.ts';
+import { HEART, heartOpen } from '../src/story/heart.ts';
+import { PARCELS } from '../src/story/parcels.ts';
+import { STORY_SONGS } from '../src/story/songs.ts';
 import { ENEMIES, ZONES } from '../src/zones/index.ts';
+import { MINIS } from '../src/zones/minis/index.ts';
 import { quickest } from '../tools/solve.ts';
 
 let bad = 0;
@@ -73,6 +79,8 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   ok('쓰러지면 부활', sim.save.deaths === 1 && sim.p.hp === 4);
   go('deck1', 21, 3);
   run({ useP: 1 });
+  ok('덱에서는 먼저 물어본다', log.deckMenu === 1 && !sim.save.deck);
+  sim.record();
   run({}, 70);
   ok('재생 덱 저장', sim.save.deck === 'deck1');
   sim.respawn();
@@ -142,9 +150,11 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
     sim.p.hp = 4;
     const m = sim.live.find(e => !e.dead);
     if (t % 30 === 0 && m) sim.kill(m);
+    // 마지막에 더빙 데크가 나온다. 열릴 때마다 친다
+    if (t % 20 === 0 && sim.mini) hitMini(sim, sim.mini, 2);
     run();
   }
-  ok('전투방 클리어', sim.got('arena:ff'));
+  ok('전투방 클리어', sim.got('arena:ff') && sim.got('mini:dub'));
   run({}, 30);
   const r = go('arena', 36, 3);
   run({}, 40);
@@ -462,6 +472,128 @@ function game(abil: AbilityId[] = [], songs: SongId[] = []) {
   ok('망가진 저장은 새 게임으로', new Sim(migrate('??')).save.cells === 4);
   const again = new Sim(migrate(JSON.parse(JSON.stringify(s.save))));
   ok('새 저장 왕복', JSON.stringify(again.save.got) === JSON.stringify(s.save.got));
+}
+// ---------------------------------------------------------------- 녹음하고 갈지, 그냥 갈지
+{
+  const { sim, log, run, go, foe } = game();
+  const w0 = (go('dock', 28, 3), foe('walker'));
+  sim.kill(w0);
+  go('belt', 5, 3);
+  run({}, 5);
+  go('dock', 28, 3);
+  ok('녹음하지 않으면 처치한 적은 쓰러진 채로 남는다', w0.dead);
+  sim.save.visited.deck1 = 1;
+  const d = sim.W.rooms.deck1.ents.find(e => e.type === 'deck')!;
+  go('deck1', d.x - sim.W.rooms.deck1.x + 1, d.y - sim.W.rooms.deck1.y);
+  run({}, 3);
+  run({ useP: 1 });
+  ok('덱에서는 먼저 물어본다', log.deckMenu === 1 && sim.save.deck !== 'deck1');
+  sim.p.hp = 1;
+  sim.record();
+  ok('녹음하면 체력이 차고 적이 돌아온다', sim.p.hp === sim.maxHp && sim.save.deck === 'deck1' && sim.slain.size === 0);
+  go('dock', 28, 3);
+  ok('돌아온 적', !w0.dead);
+  sim.kill(w0);
+  sim.save.visited.hull = 1;
+  const other = sim.decks.find(r => r.id !== 'deck1');
+  if (other) {
+    sim.travel(other.id);
+    ok('덱 이동은 녹음하지 않는다', sim.room === other && sim.save.deck === 'deck1' && sim.slain.size === 1);
+  }
+}
+// ---------------------------------------------------------------- 상자와 폭발
+{
+  const { sim, log, run, go } = game();
+  const r = go('dock', 28, 3),
+    cs = r.ents.filter(e => e.type === 'crate'),
+    before = sim.save.reels;
+  for (const c of cs) sim.breakCrate(c);
+  const told = sim.events.some(e => e.type === 'stamp');
+  run({}, 2);
+  ok('방의 상자를 다 부수면 도장', sim.stamps === 1 && told && sim.save.reels > before, `상자 ${cs.length}, 콤보 ${sim.combo}`);
+  sim.save.reels += 500;
+  const cap = sim.maxHp;
+  ok('도장과 릴로 정비한다', sim.canBuy('oil') === 'ok' && sim.buy('oil') && sim.canBuy('oil') === 'stamps' && sim.maxHp === cap);
+  const wall = r.ents.find(e => e.type === 'rubble')!;
+  ok('금 간 벽이 있다', !!wall && !sim.got(wall.id));
+  const t = r.ents.find(e => e.type === 'tnt')!;
+  sim.p.x = r.x + 5;
+  Object.assign(t, { x: wall.x - 0.5, y: wall.y, fuse: 0.02, dead: false });
+  run({}, 20);
+  ok('폭발 상자가 금 간 벽을 무너뜨린다', sim.got(wall.id) && log.rubble === 1);
+}
+// ---------------------------------------------------------------- 중간보스
+{
+  const at: Record<string, [string, number, number]> = {
+    grip: ['lift', 50, 3],
+    tension: ['winder', 34, 3],
+    keeper: ['mold', 26, 3],
+    stereo: ['twin', 20, 3],
+    dub: ['arena', 30, 3],
+  };
+  for (const k in MINIS) {
+    const { sim, run, go } = game(['rew', 'dash']),
+      [room, x, y] = at[k];
+    go(room, x, y);
+    const e = sim.room.ents.find(q => q.type === 'mini' && q.k === k)!;
+    startMini(sim, e);
+    const seen = new Set<string>();
+    let open = 0,
+      harm = 0;
+    for (let i = 0; i < 60 * 40; i++) {
+      sim.p.inv = 9;
+      run();
+      seen.add(e.mode);
+      if (e.parts.some((q: { open?: boolean }) => q.open)) open++;
+      else harm++;
+    }
+    ok(
+      `${MINIS[k].text.name}: 여러 패턴, 빈틈은 일부 시간만`,
+      seen.size >= 4 && open > 60 && harm > open * 0.6,
+      `${[...seen].join(' ')} / 열림 ${Math.round((open / (open + harm)) * 100)}%`,
+    );
+    for (let i = 0; i < 6000 && !e.dead; i++) {
+      sim.p.inv = 9;
+      run();
+      if (i % 25 === 0) hitMini(sim, e, 2);
+    }
+    ok(
+      `${MINIS[k].text.name}: 쓰러뜨리면 기록되고 문이 열린다`,
+      sim.got('mini:' + k) && !sim.fighting && sim.room.ents.every(q => q.type !== 'door' || q.key !== k || !!q.closed === !!q.after),
+    );
+  }
+}
+// ---------------------------------------------------------------- 소포와 가슴속 목소리
+{
+  const { sim } = game(),
+    all = sim.W.list.flatMap(r => r.ents.filter(e => e.type === 'parcel').map(e => e.n));
+  ok('소포는 빠짐없이 하나씩', all.length === PARCELS.length && new Set(all).size === PARCELS.length, String(all.length));
+  ok('처음에는 목소리가 조금만 들린다', heartOpen(sim.save) >= 1 && heartOpen(sim.save) < HEART.length);
+}
+// ---------------------------------------------------------------- 악보: 길이가 맞고, 마디 첫 음이 화음과 부딪히지 않는다
+{
+  const book = { ...Object.fromEntries(Object.values(ZONES).map(z => [z.id, z.song])), ...STORY_SONGS },
+    wrong: string[] = [];
+  for (const id in book) {
+    const s = book[id],
+      st = s.steps ?? 16;
+    for (const f of s.form) {
+      if (!s.ch[f.c]) wrong.push(`${id}: 화음 ${f.c} 없음`);
+      for (const o of f.off ?? []) if (!s.parts[o]) wrong.push(`${id}: 층 ${o} 없음`);
+      if (!f.m) continue;
+      const m = readMel(s.mel[f.m]);
+      if (m.len !== s.ch[f.c].length * st) wrong.push(`${id}.${f.m}: ${m.len}칸, 화음은 ${s.ch[f.c].length * st}칸`);
+      for (const n of m.notes) {
+        const c = s.ch[f.c][Math.floor(n.at / st)];
+        if (n.len >= 6 && c?.some(q => (n.n - q + 120) % 12 === 1))
+          wrong.push(`${id}.${f.m} ${Math.floor(n.at / st) + 1}마디: 긴 음 ${n.n}이 화음과 반음으로 부딪힌다`);
+      }
+    }
+    for (const k in s.parts)
+      for (const b of s.parts[k].inst === 'morse' ? [] : s.parts[k].p.split('|'))
+        if (b !== '-' && b.length !== st) wrong.push(`${id}.${k}: 무늬 ${b.length}칸`);
+  }
+  ok('악보가 맞아떨어진다', !wrong.length, wrong.join(' / '));
 }
 console.log(bad ? `실패 ${bad}건` : '모두 통과');
 process.exitCode = bad ? 1 : 0;

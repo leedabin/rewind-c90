@@ -4,8 +4,8 @@ import type { RoomDef } from '../../engine/types.ts';
 export const rooms: RoomDef[] = [
   {
     id: 'deck3', name: '중계 덱 C', size: [2, 1],
-    solids: [...shell(60, 17), [34, 7, 11, 1]],
-    ents: [['deck', 20, 3], ['crate', 35, 8], ['crate', 36, 8], ['crate', 37, 8], ['log', 43, 8, { n: 3 }], ['track', 40, 8, { k: 'lull' }]],
+    solids: [...shell(60, 17), [34, 7, 11, 1]], carve: [[49, 1, 4, 2]],
+    ents: [['deck', 20, 3], ['crate', 35, 8], ['crate', 36, 8], ['crate', 37, 8], ['log', 43, 8, { n: 3 }], ['track', 40, 8, { k: 'lull' }], ['rubble', 49, 2, { w: 4, h: 1 }], ['tnt', 50, 3], ['parcel', 51, 1, { n: 8 }]],
     reels: [[35, 10, 8, 1, 0]],
   },
   {
