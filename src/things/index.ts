@@ -10,6 +10,7 @@ import { crate } from './crate.ts';
 import { deck } from './deck.ts';
 import { door } from './door.ts';
 import { drip } from './drip.ts';
+import { duo } from './duo.ts';
 import { fall } from './fall.ts';
 import { gate } from './gate.ts';
 import { hook } from './hook.ts';
@@ -32,6 +33,7 @@ export const THINGS = {
   deck,
   mover,
   fall,
+  duo,
   strap,
   hook,
   horn,

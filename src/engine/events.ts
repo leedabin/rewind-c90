@@ -46,6 +46,10 @@ export interface GameEvents {
   roll: None;
   /** 멈춘 소리를 디뎠다 */
   perch: Pt;
+  /** 더블 데크의 도는 쪽이 바뀌었다 */
+  swap: { side: 0 | 1 };
+  /** 두 덱이 함께 돌아 문이 열렸다 */
+  dub: Pt;
   /** 돌아가던 문이 멎어 열렸다 */
   jam: Pt;
 

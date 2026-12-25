@@ -3,11 +3,20 @@ import type { Sim } from '../game/sim.ts';
 import type { Ent, Need } from '../engine/types.ts';
 import type { ThingDef } from './thing.ts';
 
+/** 이 거리 안에서 능력을 써야 열린다 */
+const NEAR = 9;
+const reach = (sim: Sim, e: Ent) => Math.hypot(sim.p.x - e.x - e.w / 2, sim.p.y + 0.7 - e.y - e.h / 2) < NEAR;
+/** 덱이 둘인 문은 한쪽만 돌고 있다. 곁에서 두 번 뛰면 나머지 하나도 돌기 시작한다 */
+function both(sim: Sim, e: Ent & { need: Need; pair: string }) {
+  if (sim.gateOpen(e) || !reach(sim, e) || !sim.events.some(q => q.type === 'djump')) return;
+  sim.save.got['open:' + e.pair] = 1;
+  sim.ev('dub', { x: e.x + e.w / 2, y: e.y + e.h / 2 });
+}
 /** 쉬지 않고 도는 문은 곁에서 한 번 멈추면 날이 걸려 다시 돌지 않는다 */
 function halt(sim: Sim, e: Ent & { need: Need; pair: string }) {
   if (sim.still <= 0 || sim.gateOpen(e)) return;
+  if (!reach(sim, e)) return;
   const at = { x: e.x + e.w / 2, y: e.y + e.h / 2 };
-  if (Math.hypot(sim.p.x - at.x, sim.p.y + 0.7 - at.y) > 9) return;
   sim.save.got['open:' + e.pair] = 1;
   sim.ev('jam', at);
 }
@@ -18,6 +27,7 @@ export const gate: ThingDef<{ w: number; h: number; need: Need; pair: string }> 
   /** 와이어 셔터: 손잡이에 목도리를 걸어 감아올린다 */
   step({ sim, e, spin }) {
     if (e.need === 'pause') return halt(sim, e);
+    if (e.need === 'dbl') return both(sim, e);
     if (e.need !== 'wire' || !spin || sim.gateOpen(e) || e.flash > 0) return;
     const p = sim.p,
       near = Math.hypot(p.x - clamp(p.x, e.x, e.x + e.w), p.y + 0.7 - clamp(p.y + 0.7, e.y, e.y + e.h));

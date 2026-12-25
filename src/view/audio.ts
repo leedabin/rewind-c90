@@ -515,6 +515,14 @@ const SFX: { [K in EventName]: (d?: GameEvents[K]) => void } & Record<UiSound, (
   cell() {
     [55, 62, 67, 71, 74, 79].forEach((m, i) => tone({ f: mf(m + 5), t: 0.7, g: 0.13, type: 'triangle', at: i * 0.1, wet: 1 }));
   },
+  swap({ side }) {
+    noise({ f: side ? 2100 : 1500, t: 0.025, g: 0.12, q: 4 });
+    tone({ f: side ? 392 : 294, t: 0.07, type: 'triangle', g: 0.07 });
+  },
+  dub() {
+    for (const [i, f] of [262, 392, 523, 784].entries()) tone({ f, t: 0.28, type: 'triangle', g: 0.12, at: i * 0.07 });
+    clunk(0, 0.5);
+  },
   /** 테이프가 멎는다. 끌리듯 내려가다 뚝 끊기고, 그 뒤로는 아무 소리도 없다 */
   halt() {
     tone({ f: 420, f2: 34, t: 0.16, type: 'sawtooth', g: 0.2, lp: 2200, lp2: 180 });

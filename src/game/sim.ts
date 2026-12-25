@@ -73,6 +73,8 @@ export class Sim {
 
   /** 일시정지가 풀릴 때까지 남은 초. 0보다 크면 데키만 움직인다 */
   still = 0;
+  /** 더블 데크에서 지금 도는 쪽. 발을 구를 때마다 바뀐다 */
+  side: 0 | 1 = 0;
 
   rewBack = 0;
   rewMax = 0;
@@ -517,6 +519,7 @@ export class Sim {
     ev: (t, ...d) => {
       this.ev(t, ...d);
       const u = this.save.used;
+      if (t === 'jump' || t === 'djump') this.swap();
       if (t === 'jump') u.jump = 1;
       if (t === 'djump') {
         u.dbl = 1;
@@ -545,6 +548,10 @@ export class Sim {
       thingOf(s.type)?.land?.(this, s);
     },
   };
+  private swap() {
+    this.side = this.side ? 0 : 1;
+    if (one(this.room, 'duo')) this.ev('swap', { side: this.side });
+  }
   private stepDown(inp: Input, dt: number) {
     const p = this.p;
     p.st -= dt;

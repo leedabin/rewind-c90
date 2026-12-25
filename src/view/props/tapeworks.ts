@@ -262,3 +262,80 @@ export const whirlView: View<Of<'gate'>> = ({ e, g, sim }) => {
     (blur.material as THREE.MeshBasicMaterial).opacity = 0.13 + Math.sin(t * 9) * 0.04;
   };
 };
+
+/** 덱의 색. A는 주황, B는 청록이고, 모양으로도 갈린다: A는 가로줄, B는 점 */
+const DECK = ['#ff8a3c', '#3fe0cf'] as const;
+/** 더블 데크의 발판. 도는 쪽은 단단하고, 쉬는 쪽은 테두리만 남는다 */
+export const duoView: View<Of<'duo'>> = ({ e, g }) => {
+  const col = DECK[e.k],
+    b = B(),
+    lit = B(),
+    line = B();
+  b.box(0, 0, 0, e.w, 0.44, 2, '#efe6d2', 0.08).box(0, -0.02, 1.0, e.w - 0.3, 0.26, 0.06, '#2a1f24', 0.03);
+  lit.box(0, 0.2, 0, e.w - 0.1, 0.08, 1.7, col, 0.02);
+  if (e.k) for (let i = 0; i < 5; i++) lit.ball(((i - 2) * (e.w - 0.9)) / 5, -0.02, 1.04, 0.07, 0.07, 0.04, col, 10);
+  else for (const y of [-0.08, 0.04]) lit.box(0, y, 1.04, e.w - 0.7, 0.05, 0.03, col, 0);
+  for (const y of [-0.22, 0.22]) line.box(0, y, 1, e.w, 0.05, 0.05, col, 0);
+  for (const x of [-e.w / 2, e.w / 2]) line.box(x, 0, 1, 0.05, 0.48, 0.05, col, 0);
+  for (let x = -e.w / 2 + 0.5; x < e.w / 2; x += 0.5) line.box(x, 0.22, 0, 0.04, 0.04, 2, col, 0);
+  const body = grp(mesh(b), mesh(lit, MAT.glow, false)),
+    ghost = new THREE.Mesh(line.geo(), addMat(col, 0.4));
+  // 두 릴은 자기 덱이 돌 때만 돈다
+  const reels = [-1, 1].map(s => {
+    const m = deckReel(0.17, '#efe0c0', col);
+    m.position.set(s * (e.w / 2 - 0.32), -0.02, 1.06);
+    body.add(m);
+    return m;
+  });
+  g.add(body, ghost);
+  let k = e.on ? 1 : 0;
+  return (t, dt) => {
+    g.position.set(e.x + e.w / 2, e.y + e.h / 2 + 0.03, 0);
+    k += ((e.on ? 1 : 0) - k) * Math.min(1, dt * 22);
+    body.visible = k > 0.08;
+    body.scale.set(1, Math.max(0.05, k), 0.5 + k * 0.5);
+    ghost.visible = k < 0.9;
+    (ghost.material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - k) * (0.8 + Math.sin(t * 3 + e.x) * 0.2);
+    if (e.on) for (const m of reels) m.rotation.z = -t * 5;
+  };
+};
+
+/** 덱이 둘인 문. 한쪽 릴만 돌고 있다. 앞에서 두 번 뛰면 나머지도 돌며 말려 올라간다 */
+export const dubView: View<Of<'gate'>> = ({ e, g, sim }) => {
+  const flat = e.w > e.h,
+    L = flat ? e.w : e.h,
+    b = B(),
+    glow = B();
+  for (const s of [0, 1]) {
+    const y = L * (0.25 + s * 0.5);
+    b.box(0, y, 0, 0.7, L / 2 - 0.08, 2.5, '#e9dfe6', 0.1).box(0, y, 1.24, 0.5, L / 2 - 0.4, 0.08, '#2a1a26', 0.08);
+    glow.box(0, y + L / 4 - 0.14, 1.27, 0.4, 0.07, 0.04, '#ff8adf', 0);
+  }
+  const door = grp(mesh(b), mesh(glow, MAT.glow, false)),
+    reels = [0, 1].map(s => {
+      const m = deckReel(0.26, '#fff4da', '#8c2f6a'),
+        q = glowSprite('#ff8adf', 1.7, 0.5);
+      m.position.set(0, L * (0.25 + s * 0.5), 1.34);
+      m.scale.setScalar(1.2);
+      q.position.set(0, L * (0.25 + s * 0.5), 1.5);
+      door.add(m, q);
+      return { m, q };
+    }),
+    all = grp(door);
+  if (flat) all.rotation.z = -Math.PI / 2;
+  g.add(all);
+  let k = sim.gateOpen(e) ? 1 : 0;
+  return (t, dt) => {
+    g.position.set(e.x + (flat ? 0 : e.w / 2), e.y + (flat ? e.h / 2 : 0), 0);
+    const open = sim.gateOpen(e);
+    k += ((open ? 1 : 0) - k) * Math.min(1, dt * 4);
+    door.visible = k < 0.96;
+    door.scale.y = Math.max(0.02, 1 - k);
+    door.position.y = L * k;
+    reels.forEach(({ m, q }, i) => {
+      const on = i === 1 || open;
+      if (on) m.rotation.z = -t * (open ? 16 : 4);
+      q.material.opacity = on ? 0.6 : sim.abil.dbl ? 0.2 + Math.sin(t * 6) * 0.2 : 0;
+    });
+  };
+};

@@ -29,6 +29,7 @@ export const HAPTICS: Partial<Record<EventName, [Step[], number]>> = {
   slam: [hit(140, 0.3, 0.12), 2],
   halt: [[[60, 0.22, 0.05]], 2],
   roll: [[[35, 0, 0.14]], 1],
+  dub: [hit(160, 0.15, 0.2), 2],
   jam: [hit(180, 0.2, 0.2), 2],
   winch: [hit(160, 0.15, 0.2), 2],
   breaker: [hit(200, 0.25, 0.2), 2],

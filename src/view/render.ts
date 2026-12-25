@@ -574,6 +574,10 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       case 'perch':
         this.ring(x, y, '#cfe6ff', 1.3, 0.25);
         break;
+      case 'dub':
+        this.ring(x, y, '#ff8adf', 4, 0.5);
+        this.burst(x, y, 24, ['#ff8adf', '#fff', '#ffcf5a'], 8, { up: 3, life: 0.7, hot: 1.5 });
+        break;
       case 'jam':
         this.ring(x, y, '#9fd0ff', 4, 0.5);
         this.burst(x, y, 26, ['#9fd0ff', '#cfd8e8', '#fff'], 9, { up: 3, life: 0.7, hot: 1.5 });

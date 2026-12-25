@@ -16,9 +16,10 @@ import { hazardTile, hit, hookNear, laserOn, moverPos, movePlayer, newBody, pres
 import { thingOf } from '../src/things/index.ts';
 import type { Blink } from '../src/things/laser.ts';
 import type { Route } from '../src/things/mover.ts';
+import type { Deck } from '../src/things/duo.ts';
 import { crestAt, laneOf } from '../src/things/horn.ts';
 import { all, is } from '../src/engine/find.ts';
-import type { AbilityId, Body, Box, Ent, Input, Room, World } from '../src/engine/types.ts';
+import type { AbilityId, Body, Box, Ent, Input, MoveHooks, Room, World } from '../src/engine/types.ts';
 
 export interface Target {
   id: string;
@@ -32,6 +33,8 @@ interface Node {
   p: Body;
   t: number;
   act: Input | null;
+  /** 더블 데크에서 도는 쪽 */
+  side?: Deck;
 }
 /** 한 발판에서 할 수 있는 모든 것: 내려설 수 있는 발판(과 내려서는 순간), 닿는 것 */
 interface Note {
@@ -175,7 +178,7 @@ export class RoomSolver {
       this.rides.set(c.id, this.feet.length - 1);
     }
     for (const e of r.ents)
-      if (['mover', 'fall', 'strap', 'bounce', 'bouncepad', 'door'].includes(e.type)) {
+      if (['mover', 'fall', 'duo', 'strap', 'bounce', 'bouncepad', 'door'].includes(e.type)) {
         this.feet.push({ y: e.y, x0: e.x, x1: e.x + (e.w || 1), on: e.id });
         this.rides.set(e.id, this.feet.length - 1);
       }
@@ -205,6 +208,7 @@ export class RoomSolver {
     });
     const movers = all(r, 'mover').map(e => riding(e, 0.5)),
       falls = all(r, 'fall').map(e => ({ ...e, h: 0.5, dx: 0, dy: 0 })),
+      duos = all(r, 'duo').map(e => ({ ...e, dx: 0, dy: 0 })),
       // 테이프 다리는 팽팽할 때를 발판으로 둔다. 조이고 기다리는 것은 언제든 할 수 있다
       straps = all(r, 'strap').map(e => ({ ...e, y: (e.y0 ?? e.y) - 0.3, h: 0.3, dx: 0, dy: 0 })),
       crests = abil.pause ? all(r, 'horn').flatMap(lane) : [],
@@ -224,7 +228,9 @@ export class RoomSolver {
       drips: abil.wire ? all(r, 'drip') : [],
       hooks,
       crests,
-      env: { W, abil, sol, plats: [...movers, ...falls, ...straps, ...crests], hooks },
+      env: { W, abil, sol, plats: [...movers, ...falls, ...straps, ...crests, ...duos], hooks },
+      /** 덱마다의 발판. 덱이 없는 방이면 비운다 */
+      decks: duos.length ? ([0, 1] as const).map(k => [...movers, ...falls, ...straps, ...crests, ...duos.filter(e => e.k === k)]) : null,
     };
   }
   /** 이 물건이 움직이거나 닿는 범위 */
@@ -237,14 +243,17 @@ export class RoomSolver {
   // ---------------------------------------------------------------- 발판 하나를 푼다
   private solve(lv: number, home: number, start: Node[]): Note {
     const { W, r } = this,
-      { abil, acts, moving, drips, hooks, env } = this.envs[lv],
+      { abil, acts, moving, drips, hooks, env, decks } = this.envs[lv],
       lasers = all(r, 'laser'),
       presses = all(r, 'press'),
       light = r.gravity < 1,
       note: Note = { feet: new Map(), hits: new Set(), box: [1e9, 1e9, -1e9, -1e9] },
       box = note.box,
       seen = new Seen(),
-      stack = start.slice(),
+      // 제자리에서 한 번 구르면 덱이 바뀐다. 그래서 붙박이 발판에서는 어느 쪽으로도 시작할 수 있고, 덱 발판 위에서는 그 덱이 돌고 있다
+      stack = decks
+        ? start.flatMap(s => (s.p.on && is(s.p.on, 'duo') ? [{ ...s, side: s.p.on.k }] : [0 as const, 1 as const].map(side => ({ ...s, side }))))
+        : start.slice(),
       t0 = Math.min(...stack.map(s => s.t)),
       base = stack[0].p.y,
       f0 = home > 0 ? this.feet[home] : { y: base, x0: stack[0].p.x, x1: stack[0].p.x };
@@ -294,7 +303,9 @@ export class RoomSolver {
         if (A.dashP && (s.p.dashCd > 0 || (!s.p.ground && !s.p.airDash))) continue;
         const p = clone(s.p);
         let t = s.t,
-          ok = true;
+          ok = true,
+          side = s.side;
+        const flip = decks && { ev: (q: string) => (q === 'jump' || q === 'djump') && (side = side ? 0 : 1) };
         // 서서 때를 기다릴 때는 길게 쉰다. 짧게 끊으면 같은 상태로 보여 걸러진다
         const wait = timed && p.ground && !A.r && !A.l && !A.jump && !A.dashP && Math.abs(p.vx) < 0.1;
         for (let k = 0; k < (wait ? 30 : FRAMES) && ok; k++) {
@@ -310,7 +321,8 @@ export class RoomSolver {
               m.y = y;
             }
           }
-          movePlayer(env, p, k ? held : now, 1 / 60, null);
+          if (decks) env.plats = decks[side!];
+          movePlayer(env, p, k ? held : now, 1 / 60, flip as MoveHooks | null);
           for (const q of this.targets) if (Math.abs(q.x - p.x) < 3 && !note.hits.has(q.id) && q.test(p)) note.hits.add(q.id);
           if (p.x < box[0]) box[0] = p.x;
           if (p.x > box[2]) box[2] = p.x;
@@ -321,7 +333,7 @@ export class RoomSolver {
           if (p.wet > 0) p.hook = null;
         }
         if (!ok) continue;
-        const next: Node = { p, t, act: A },
+        const next: Node = { p, t, act: A, side },
           f = p.ground ? this.footOf(p) : undefined;
         if (f !== undefined && f !== home) {
           if (!note.feet.has(f)) note.feet.set(f, next);
@@ -333,6 +345,7 @@ export class RoomSolver {
         let key = Math.round((p.x - r.x + 4) * 1.5) * 512 + Math.round((p.y - r.y + 4) * (light ? 4 : 1.5));
         key = ((key * 8 + Math.round(p.vx / K.run) + 3) * 16 + Math.round(p.vy / (light ? 3 : 7)) + 8) * 128 + flags;
         key = key * 12 + (timed ? Math.floor(t * (p.ground ? 2 : 1)) % 12 : 0);
+        if (decks) key = key * 2 + side!;
         if (seen.add(key)) stack.push(next);
       }
     }
@@ -503,7 +516,9 @@ export class RoomSolver {
       if (lv < 0 || f === undefined || this.print(lv, at) !== print) continue;
       const note: Note = { box: at, hits: new Set(hits), feet: new Map() };
       for (const [x, y, vx, t, dashCd, on] of feet) {
-        const plat = on ? [...this.envs[lv].env.plats, ...this.envs[lv].env.sol].find(e => e.id === on) : null,
+        const plat = on
+            ? [...(this.envs[lv].decks?.flat() ?? this.envs[lv].env.plats), ...this.envs[lv].env.sol].find(e => e.id === on)
+            : null,
           p = { ...newBody(x + r.x, y + r.y), vx, dashCd, on: plat ?? null, oneway: !!plat && !plat.stomp },
           g = this.footOf(p);
         if (g) note.feet.set(g, { p, t, act: null });

@@ -556,6 +556,38 @@ for (const [name, pass, why] of report) ok(name, pass, why);
   run({}, 20);
   ok('폭발 상자가 금 간 벽을 무너뜨린다', sim.got(wall.id) && log.rubble === 1);
 }
+// ---------------------------------------------------------------- 더블 덱
+{
+  const g = game(['rew', 'dash', 'dbl']);
+  g.go('airlock', 24, 3);
+  g.run({}, 20);
+  const decks = all(g.sim.room, 'duo'),
+    on = () => decks.filter(e => e.on).map(e => e.k),
+    first = on()[0];
+  ok('한쪽 덱의 발판만 서 있다', new Set(on()).size === 1 && on().length < decks.length);
+  g.run({ dashP: 1, r: 1 });
+  g.run({}, 40);
+  ok('달리거나 돌진해서는 바뀌지 않는다', on()[0] === first);
+  g.go('airlock', 24, 3);
+  g.run({}, 10);
+  g.run({ jump: 1, jumpP: 1 });
+  g.run({ jump: 1 }, 8);
+  ok('한 번 뛰면 다른 덱이 돈다', on()[0] !== first && new Set(on()).size === 1);
+  g.run({ jump: 1, jumpP: 1 });
+  g.run({ jump: 1 }, 4);
+  ok('두 번 뛰면 처음 덱으로 돌아온다', on()[0] === first);
+
+  const d = game(['rew', 'dash', 'dbl']);
+  d.go('deck6', 54, 3);
+  const door = one(d.sim.room, 'gate', e => e.need === 'dbl')!;
+  d.run({}, 20);
+  d.run({ jump: 1, jumpP: 1 });
+  d.run({ jump: 1 }, 14);
+  const shut = !d.sim.gateOpen(door);
+  d.run({ jump: 1, jumpP: 1 });
+  d.run({}, 2);
+  ok('덱이 둘인 문은 앞에서 두 번 뛰어야 열린다', shut && d.sim.gateOpen(door) && d.log.dub === 1);
+}
 // ---------------------------------------------------------------- 일시정지
 {
   const tap = (g: ReturnType<typeof game>, n = 4) => {
