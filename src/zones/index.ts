@@ -14,7 +14,8 @@ import { wet } from './wet/index.ts';
 export const ZONES: Record<ZoneId, ZoneDef> = { dock, server, hub, wet, anechoic, antenna, core };
 export const ENEMIES: Record<string, EnemyDef> = Object.assign({}, ...Object.values(ZONES).map(z => z.enemies));
 /** 적의 이름은 구역의 enemies/index.ts에서 나온다 */
-export type EnemyName = keyof (typeof import('./antenna/enemies/index.ts').enemies &
+export type EnemyName = keyof (typeof import('./anechoic/enemies/index.ts').enemies &
+  typeof import('./antenna/enemies/index.ts').enemies &
   typeof import('./core/enemies/index.ts').enemies &
   typeof import('./dock/enemies/index.ts').enemies &
   typeof import('./server/enemies/index.ts').enemies &

@@ -26,6 +26,18 @@
 2. 그 구역의 `enemies/index.ts`에 한 줄. 여기 적은 이름이 방과 도감과 저장에서 쓰는 이름이다.
 3. 방 정의에 놓는다. 모델은 파일을 보고 저절로 실린다.
 
+## 능력
+
+1. `src/abilities/index.ts`에서 `planned`를 지우고 글을 채운다. 화면의 버튼 표시(`mark`), 짧게 누르는 능력(`tap`), 문 앞에서 직접 써야 열리는 능력(`latch`)도 여기에 적는다. HUD, 도감, 획득 카드, 문은 이것만 보고 바뀐다.
+2. 움직임이면 `src/engine/physics.ts`, 세상에 거는 것이면 `src/game/sim.ts`. 조작감 수치는 `constants.ts`의 `K`.
+3. 그 능력에만 반응하는 것은 물건(`src/things`)으로 만든다. 일시정지의 확성기, 와이어의 캡스턴이 그렇다.
+4. 지나갈 수 있는 길이 달라지면 `tools/solve.ts`의 `makeEnv`와 `tools/world.ts`의 `LEVELS`에 알려 준다.
+5. `tools/trace.ts`의 `KIT`에 넣고, `tests/rules.ts`에 그 능력으로 실제로 건너 보는 검사를 더한다.
+
+## 멈추면 딛는 것
+
+물건은 `ThingDef.crests`, 중간보스는 `MiniDef.crests`, 적이 쏘는 탄은 `Shot.crest`로 내놓는다. 모습은 `src/view/crest.ts` 하나를 함께 쓴다. 어디서든 같은 모양이어야 멈춰 볼 생각이 난다.
+
 ## 믹스테이프 곡
 
 1. `src/songs/<이름>.ts`: 글, 늘 주는 효과(`give`), 터뜨린 동안의 효과(`burst`), 특별한 행동(`start`, `step`), 소리.

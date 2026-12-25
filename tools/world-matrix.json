@@ -469,11 +469,12 @@
   }
  },
  "server": {
-  "hash": "0a4e60eff29d",
+  "hash": "9b0b6fd63f8a",
   "at": {
    "parcel:3": "3,13",
    "track:cancel": "46.19999999999999,6",
-   "log:2": "25,9"
+   "log:2": "25,9",
+   "cell:e": "6,28"
   },
   "reach": {
    ">deck2": {
@@ -491,6 +492,9 @@
     ],
     "parcel:3": [
      3
+    ],
+    "cell:e": [
+     7
     ]
    },
    ">arena": {
@@ -508,6 +512,9 @@
     ],
     "parcel:3": [
      3
+    ],
+    "cell:e": [
+     7
     ]
    },
    ">coolant": {
@@ -525,6 +532,9 @@
     ],
     "parcel:3": [
      3
+    ],
+    "cell:e": [
+     7
     ]
    }
   },
@@ -602,10 +612,11 @@
   }
  },
  "belt": {
-  "hash": "a37bca16fb0b",
+  "hash": "cedc84c0cf5a",
   "at": {
    "track:bass": "35,10",
    "parcel:2": "4,27",
+   "parcel:11": "86,22",
    "mod:mixer": "32,20"
   },
   "reach": {
@@ -621,6 +632,10 @@
     ],
     ">crane": [
      0
+    ],
+    "parcel:11": [
+     3,
+     6
     ],
     "parcel:2": [
      4
@@ -639,6 +654,10 @@
     ">deck1": [
      0
     ],
+    "parcel:11": [
+     3,
+     6
+    ],
     "parcel:2": [
      4
     ]
@@ -655,6 +674,10 @@
     ],
     ">deck1": [
      0
+    ],
+    "parcel:11": [
+     3,
+     6
     ],
     "parcel:2": [
      4
@@ -1439,7 +1462,7 @@
   }
  },
  "quiet": {
-  "hash": "d2f1233c2a79",
+  "hash": "cde03527e85a",
   "at": {},
   "reach": {
    ">shaft": {
@@ -1450,36 +1473,36 @@
      0
     ],
     ">console": [
-     0
+     6
     ]
    },
    ">wedge": {
     ">deck5": [
      0
     ],
-    ">console": [
-     0
-    ],
     ">shaft": [
      0
+    ],
+    ">console": [
+     6
     ]
    },
    ">deck5": {
-    ">console": [
-     0
-    ],
     ">shaft": [
      0
     ],
     ">wedge": [
      0
+    ],
+    ">console": [
+     6
     ]
    },
    ">console": {
-    ">shaft": [
+    ">wedge": [
      0
     ],
-    ">wedge": [
+    ">shaft": [
      0
     ],
     ">deck5": [
@@ -1487,10 +1510,19 @@
     ]
    }
   },
-  "look": {}
+  "look": {
+   "1": {
+    "near": [],
+    "trap": []
+   },
+   "2": {
+    "near": [],
+    "trap": []
+   }
+  }
  },
  "wedge": {
-  "hash": "d015701837e2",
+  "hash": "34e828ebce7e",
   "at": {},
   "reach": {
    ">quiet": {
@@ -1504,54 +1536,73 @@
     ]
    }
   },
-  "look": {}
+  "look": {
+   "1": {
+    "near": [],
+    "trap": []
+   },
+   "2": {
+    "near": [],
+    "trap": []
+   }
+  }
  },
  "hall": {
-  "hash": "3ae258af13a6",
+  "hash": "0d9cea3f83d7",
   "at": {
-   "mod:scope": "36,3"
+   "mod:scope": "36,3",
+   "log:10": "55,23"
   },
   "reach": {
    ">deck4": {
     "mod:scope": [
      0
     ],
-    ">wedge": [
-     0
-    ],
     ">deck5": [
      0
     ],
     ">mics": [
      0
+    ],
+    ">wedge": [
+     0
+    ],
+    "log:10": [
+     6
     ]
    },
    ">wedge": {
+    ">mics": [
+     0
+    ],
+    "mod:scope": [
+     0
+    ],
+    ">deck4": [
+     0
+    ],
     ">deck5": [
      0
     ],
-    ">mics": [
-     0
-    ],
-    "mod:scope": [
-     0
-    ],
-    ">deck4": [
-     0
+    "log:10": [
+     6
     ]
    },
    ">deck5": {
-    ">wedge": [
-     0
-    ],
-    ">mics": [
-     0
-    ],
     "mod:scope": [
      0
     ],
     ">deck4": [
      0
+    ],
+    ">mics": [
+     0
+    ],
+    ">wedge": [
+     0
+    ],
+    "log:10": [
+     6
     ]
    },
    ">mics": {
@@ -1566,13 +1617,25 @@
     ],
     ">deck4": [
      0
+    ],
+    "log:10": [
+     6
     ]
    }
   },
-  "look": {}
+  "look": {
+   "1": {
+    "near": [],
+    "trap": []
+   },
+   "2": {
+    "near": [],
+    "trap": []
+   }
+  }
  },
  "deck5": {
-  "hash": "c76409a626f0",
+  "hash": "84f575e19e0f",
   "at": {
    "deck5:deck@28,3": "28,3"
   },
@@ -1594,10 +1657,19 @@
     ]
    }
   },
-  "look": {}
+  "look": {
+   "1": {
+    "near": [],
+    "trap": []
+   },
+   "2": {
+    "near": [],
+    "trap": []
+   }
+  }
  },
  "mics": {
-  "hash": "c52a08a583d2",
+  "hash": "972bb7271e41",
   "at": {},
   "reach": {
    ">hall": {
@@ -1605,15 +1677,15 @@
      0
     ],
     ">dish": [
-     0
+     6
     ]
    },
    ">still": {
     ">hall": [
-     0
+     6
     ],
     ">dish": [
-     0
+     6
     ]
    },
    ">dish": {
@@ -1625,12 +1697,22 @@
     ]
    }
   },
-  "look": {}
+  "look": {
+   "1": {
+    "near": [],
+    "trap": []
+   },
+   "2": {
+    "near": [],
+    "trap": []
+   }
+  }
  },
  "still": {
-  "hash": "020109887520",
+  "hash": "65ae00805153",
   "at": {
-   "ability:pause": "28,3"
+   "ability:pause": "30,3",
+   "parcel:10": "18,20"
   },
   "reach": {
    ">mics": {
@@ -1638,58 +1720,113 @@
      0
     ],
     ">console": [
-     0
+     3,
+     6
+    ],
+    "parcel:10": [
+     6
     ]
    },
    ">console": {
     "ability:pause": [
-     0
+     3,
+     6
     ],
     ">mics": [
-     0
+     6
+    ],
+    "parcel:10": [
+     6
     ]
    },
    "ability:pause": {
     ">console": [
-     0
+     3,
+     6
     ],
     ">mics": [
-     0
+     6
+    ],
+    "parcel:10": [
+     6
     ]
    }
   },
-  "look": {}
+  "look": {
+   "1": {
+    "near": [],
+    "trap": [
+     "22~42,3"
+    ]
+   },
+   "2": {
+    "near": [],
+    "trap": [
+     "22~42,3"
+    ]
+   }
+  }
  },
  "console": {
-  "hash": "c891d2c94f43",
-  "at": {},
+  "hash": "d52f884276f7",
+  "at": {
+   "spool:b": "25,3",
+   "log:11": "3,25"
+  },
   "reach": {
    ">still": {
     ">quiet": [
      0
     ],
+    "spool:b": [
+     0
+    ],
     ">winder": [
      0
+    ],
+    "log:11": [
+     6
     ]
    },
    ">quiet": {
+    "spool:b": [
+     0
+    ],
     ">winder": [
      0
     ],
     ">still": [
      0
+    ],
+    "log:11": [
+     6
     ]
    },
    ">winder": {
+    "spool:b": [
+     0
+    ],
     ">quiet": [
      0
     ],
     ">still": [
      0
+    ],
+    "log:11": [
+     6
     ]
    }
   },
-  "look": {}
+  "look": {
+   "1": {
+    "near": [],
+    "trap": []
+   },
+   "2": {
+    "near": [],
+    "trap": []
+   }
+  }
  },
  "airlock": {
   "hash": "04cd8e3a6bb6",

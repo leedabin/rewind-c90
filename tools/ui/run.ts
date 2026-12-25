@@ -205,6 +205,23 @@ test('차단기', { q: '?room=manifest&at=9.6,12', play: true }, async t => {
   t.ok('몇 개째인지 알려 준다', await t.until(() => /차단기|전원/.test(document.querySelector('#toast')!.textContent!)));
   await t.shot('올린 뒤');
 });
+test('일시정지', { q: '?room=still&at=34,3&abil=rew,dash', play: true }, async t => {
+  await t.page.keyboard.down('ArrowLeft');
+  t.ok('집으면 카드가 뜬다', await t.until(() => document.querySelector<HTMLElement>('.card')?.innerText.includes('일시정지')));
+  await t.page.keyboard.up('ArrowLeft');
+  await t.shot('카드');
+  await t.wait(500);
+  await t.key('Enter');
+  await t.until(() => !window.game.app.overlay && window.game.sim.p.state === 'play');
+  t.ok('화면에 버튼이 생긴다', await t.until(() => !!document.querySelector('#ab-pause')));
+  t.ok('써 보지 않으면 데키가 버튼을 떠올린다', await t.until(() => window.game.sim.hint === 'tap', undefined, 20000));
+  await t.shot('힌트');
+  await t.key('KeyV');
+  t.ok('짧게 누르면 멈춘다', await t.until(() => window.game.sim.still > 0 && window.game.sim.p.state === 'play'));
+  await t.shot('멈춤');
+  t.ok('힌트가 사라진다', await t.until(() => window.game.sim.hint !== 'tap'));
+  t.ok('저절로 다시 돌아간다', await t.until(() => window.game.sim.still === 0, undefined, 20000));
+});
 test('중간보스', { q: '?room=lift&at=55,3&abil=rew,dash', play: true }, async t => {
   t.ok('이름과 체력이 뜬다', await t.until(() => !document.querySelector<HTMLElement>('#boss')!.hidden));
   await t.shot('싸움');

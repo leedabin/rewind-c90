@@ -90,6 +90,36 @@ const SMART: Record<string, (c: Ctl) => void> = {
     for (const w of e.wave ?? []) if ((p.x - w.x) * w.d > 0 && (p.x - w.x) * w.d < 2.8) jump();
     void F;
   },
+  fader(c) {
+    const { s, e, p, o, F, go, jump, t } = c;
+    if (e.mode === 'clip') return e.parts[0]?.open ? smash(c) : go(e.x, 1);
+    if (s.still > 0) {
+      // 굳은 소리를 밟고 올라 속을 친다
+      const q = e.waves.filter((w: any) => w.hi).sort((a: any, b: any) => Math.abs(a.x - e.x) - Math.abs(b.x - e.x))[0];
+      if (!q) return;
+      const up = p.y > F + 3;
+      go(up ? e.x : q.x, 0.5);
+      if ((up && p.ground && Math.abs(e.x - p.x) < 2.6) || (p.ground && !up && Math.abs(q.x - p.x) < 1.6)) jump();
+      if (!p.ground) o.jump = 1;
+      if (p.y > F + 5 && p.spinCd <= 0) o.spinP = 1;
+      return;
+    }
+    if (e.mode === 'eq') {
+      const w = (c.R - c.L) / 7;
+      go(c.mid, 0.6);
+      for (let i = 0; i < 7; i++) {
+        const x = c.L + (i + 0.5) * w;
+        if (e.lane[i] > -0.17 && e.lane[i] < 0.1 && Math.abs(x - p.x) < w * 0.52) jump();
+      }
+      if (!p.ground) o.jump = 1;
+      return;
+    }
+    go(e.x, 0.8);
+    for (const w of e.waves) if (!w.hi && (p.x - w.x) * w.d > 0 && (p.x - w.x) * w.d < 3.4) jump();
+    if (!p.ground && p.y < F + 1) o.jump = 1;
+    const near = e.waves.some((w: any) => w.hi && Math.abs(w.x - e.x) < 1.2);
+    if (near && p.ground && Math.abs(p.x - e.x) < 2 && p.tape >= 15 && t % 2) o.rew = 1;
+  },
   projector(c) {
     const { e, p, F, L, R, go } = c;
     if (e.mode === 'cool') return e.parts[0]?.open ? smash(c) : undefined;
@@ -312,6 +342,7 @@ export const SET: [string, string, [number, number], any, number][] = [
   ['tension', 'winder', [34, 3], { dash: 1 }, 5],
   ['keeper', 'mold', [26, 3], { dash: 1 }, 5],
   ['meter', 'hall', [32, 3], { dash: 1 }, 5],
+  ['fader', 'console', [22, 3], { rew: 1, dash: 1, pause: 1 }, 5],
   ['stereo', 'twin', [20, 3], { dash: 1 }, 5],
   ['projector', 'dish', [15, 3], { dash: 1 }, 5],
   ['ladle', 'furnace', [18, 3], { dash: 1, dbl: 1 }, 6],

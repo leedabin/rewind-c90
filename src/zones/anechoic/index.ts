@@ -1,4 +1,5 @@
 import type { ZoneDef } from '../../engine/types.ts';
+import { enemies } from './enemies/index.ts';
 import { rooms } from './rooms.ts';
 import { song } from './song.ts';
 
@@ -7,7 +8,7 @@ export const anechoic: ZoneDef = {
   name: '무향 녹음실',
   tag: 'DEAD ROOM',
   mapColor: '#54658f',
-  enemies: {},
+  enemies,
   rooms,
   palette: {
     wall: '#7d86a0',

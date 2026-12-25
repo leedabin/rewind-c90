@@ -1,6 +1,6 @@
 /** 규칙 검사: npm test. 몇 초 안에 끝난다. 지형이 통과 가능한지는 npm run world가 본다. */
 import { readdirSync, readFileSync } from 'node:fs';
-import { DOOR_CLEAR } from '../src/engine/constants.ts';
+import { DOOR_CLEAR, K } from '../src/engine/constants.ts';
 import { hitMini, startMini } from '../src/zones/minis/rules.ts';
 import { SAVE_VERSION, migrate } from '../src/game/save.ts';
 import { Sim } from '../src/game/sim.ts';
@@ -10,6 +10,7 @@ import { HEART, heartOpen } from '../src/story/heart.ts';
 import { PARCELS } from '../src/story/parcels.ts';
 import { STORY_SONGS } from '../src/story/songs.ts';
 import { ENEMIES, ZONES } from '../src/zones/index.ts';
+import { horn, laneOf } from '../src/things/horn.ts';
 import { breakCrate } from '../src/things/crate.ts';
 import { all, one } from '../src/engine/find.ts';
 import { MINIS, type MiniName } from '../src/zones/minis/index.ts';
@@ -555,6 +556,109 @@ for (const [name, pass, why] of report) ok(name, pass, why);
   run({}, 20);
   ok('폭발 상자가 금 간 벽을 무너뜨린다', sim.got(wall.id) && log.rubble === 1);
 }
+// ---------------------------------------------------------------- 일시정지
+{
+  const tap = (g: ReturnType<typeof game>, n = 4) => {
+    g.run({ rew: 1 }, n);
+    g.run();
+  };
+  const a = game(['rew']);
+  a.run({ r: 1 }, 60);
+  a.run({ rew: 1 });
+  ok('일시정지를 얻기 전에는 누르는 즉시 되감는다', a.sim.p.state === 'rew');
+  const g = game(['rew', 'dash', 'pause']);
+  g.run({ r: 1 }, 60);
+  tap(g);
+  ok('짧게 누르면 멈춘다', g.sim.still > 0 && g.log.halt === 1 && !g.log.rewStart);
+  tap(g);
+  ok('한 번 더 누르면 풀린다', g.sim.still === 0 && g.log.roll === 1);
+  g.run({ rew: 1 }, 20);
+  ok('길게 누르면 되감는다', g.sim.p.state === 'rew' && g.log.halt === 1);
+
+  const c = game(['rew', 'dash', 'pause']);
+  c.go('crane', 10, 3);
+  c.run({}, 30);
+  const m = one(c.sim.room, 'mover')!,
+    w = c.foe('walker');
+  tap(c);
+  const at = [m.x, w.x];
+  c.run({}, 60);
+  ok('멈춘 동안 발판도 적도 움직이지 않는다', m.x === at[0] && w.x === at[1]);
+  Object.assign(c.sim.p, { x: w.x + 0.5, y: w.y, inv: 0 });
+  c.run({}, 5);
+  ok('멈춘 적에게는 다치지 않는다', !c.log.hurt);
+  c.run({}, 60 * 4);
+  ok('시간이 지나면 저절로 풀린다', c.sim.still === 0 && m.x !== at[0]);
+  c.sim.p.tape = K.pauseCost - 1;
+  tap(c);
+  ok('테이프가 모자라면 멈추지 않는다', c.sim.still === 0);
+  ok('멈추는 데 드는 테이프는 가만히 있어도 다시 찬다', K.regenTo >= K.pauseCost * 2);
+
+  const d = game(['rew', 'dash', 'pause']);
+  d.go('lift', 114, 3);
+  const door = one(d.sim.room, 'gate', e => e.need === 'pause')!;
+  d.run({}, 30);
+  const shut = !d.sim.gateOpen(door);
+  tap(d);
+  d.run();
+  ok('쉬지 않고 도는 문은 곁에서 멈춰야 열리고, 그 뒤로는 열려 있다', shut && d.sim.gateOpen(door) && d.log.jam === 1);
+
+  // 멈춘 소리를 밟고 실제로 시간 안에 건널 수 있는가. 멈추는 순간은 고를 수 있으므로 가장 좋은 때를 찾는다
+  const { sim } = game(['rew', 'dash', 'pause']);
+  const ways: [room: string, horn: number, from: [number, number], to: [number, number]][] = [
+    ['quiet', 0, [44, 18], [46, 32]],
+    ['hall', 0, [20, 23], [42, 23]],
+    ['mics', 0, [5, 3], [3, 13]],
+    ['mics', 0, [3, 13], [10, 23]],
+    ['mics', 1, [31, 20], [32, 32]],
+    ['still', 0, [23, 3], [5.5, 3]],
+    ['still', 1, [38, 3], [43, 10]],
+    ['still', 2, [44, 10], [44, 20]],
+    ['still', 3, [44, 20], [28, 20]],
+    ['console', 0, [53, 3], [51, 19]],
+    ['console', 1, [42, 19], [20, 25]],
+    ['belt', 0, [60, 20], [80, 22]],
+    ['server', 0, [16, 17], [12, 28]],
+  ];
+  const slow: string[] = [],
+    told = new Set<string>();
+  for (const [id, n, from, to] of ways) {
+    const r = sim.W.rooms[id],
+      h = all(r, 'horn')[n],
+      { gap, v } = laneOf(h);
+    told.add(id + n);
+    let best = Infinity;
+    for (let k = 0; k < 6; k++) {
+      sim.t = (k * gap) / v / 6;
+      horn.carry!(sim, h, 0);
+      const cr = h.cr.filter(q => !q.dead).map(q => ({ ...q })),
+        first = id === 'still' && n === 3 ? cr.sort((p, q) => q.x - p.x)[0] : null,
+        s = quickest(
+          sim.W,
+          r,
+          first ? [first.x + 1, first.y + first.h] : [r.x + from[0], r.y + from[1]],
+          p =>
+            (to[1] === 20 && id === 'still' && n === 2 ? p.y >= r.y + 19 : p.ground && !p.on) &&
+            Math.abs(p.x - r.x - to[0]) < 2 &&
+            p.y > r.y + to[1] - 0.5,
+          K.pause - 0.35,
+          1,
+          { rew: 1, dash: 1 },
+          cr,
+          r.y + from[1] - 1,
+          2,
+        );
+      if (s !== null) {
+        best = s;
+        break;
+      }
+    }
+    if (best > K.pause) slow.push(`${id}#${n}`);
+  }
+  ok(`멈춘 소리의 길 ${ways.length}곳을 한 번에 건널 수 있다`, !slow.length, slow.join(' '));
+  const untold = sim.W.list.flatMap(r => all(r, 'horn').map((_, i) => r.id + i)).filter(k => !told.has(k));
+  ok('모든 확성기의 길을 검사한다', !untold.length, untold.join(' '));
+}
 // ---------------------------------------------------------------- 중간보스
 {
   const at: Record<MiniName, [string, number, number]> = {
@@ -566,6 +670,7 @@ for (const [name, pass, why] of report) ok(name, pass, why);
     tension: ['winder', 34, 3],
     keeper: ['mold', 26, 3],
     meter: ['hall', 36, 3],
+    fader: ['console', 25, 3],
     stereo: ['twin', 20, 3],
     projector: ['dish', 22, 3],
     ladle: ['furnace', 20, 3],
@@ -588,8 +693,8 @@ for (const [name, pass, why] of report) ok(name, pass, why);
     }
     ok(
       `${MINIS[k].text.name}: 여러 패턴, 빈틈은 일부 시간만`,
-      // 분류기와 국자는 플레이어가 무언가 해야만 열리고, 소음계는 늘 열려 있지만 소리를 내면 닫힌다
-      seen.size >= 4 && (k === 'sorter' || k === 'ladle' ? open === 0 : k === 'meter' || (open > 60 && harm > open * 0.6)),
+      // 분류기와 국자와 콘솔은 플레이어가 무언가 해야만 열리고, 소음계는 늘 열려 있지만 소리를 내면 닫힌다
+      seen.size >= 4 && (k === 'sorter' || k === 'ladle' || k === 'fader' ? open === 0 : k === 'meter' || (open > 60 && harm > open * 0.6)),
       `${[...seen].join(' ')} / 열림 ${Math.round((open / (open + harm)) * 100)}%`,
     );
     for (let i = 0; i < 6000 && !e.dead; i++) {
