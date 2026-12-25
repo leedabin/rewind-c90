@@ -515,6 +515,25 @@ const SFX: { [K in EventName]: (d?: GameEvents[K]) => void } & Record<UiSound, (
   cell() {
     [55, 62, 67, 71, 74, 79].forEach((m, i) => tone({ f: mf(m + 5), t: 0.7, g: 0.13, type: 'triangle', at: i * 0.1, wet: 1 }));
   },
+  /** 테이프가 멎는다. 끌리듯 내려가다 뚝 끊기고, 그 뒤로는 아무 소리도 없다 */
+  halt() {
+    tone({ f: 420, f2: 34, t: 0.16, type: 'sawtooth', g: 0.2, lp: 2200, lp2: 180 });
+    clunk(0.1, 0.5);
+  },
+  roll() {
+    clunk(0, 0.35);
+    tone({ f: 40, f2: 440, t: 0.2, type: 'sawtooth', g: 0.12, lp: 300, lp2: 2600, at: 0.03 });
+  },
+  perch({ x }) {
+    const f = [523, 587, 659, 784, 880][Math.abs(Math.round(x)) % 5];
+    tone({ f, t: 0.3, type: 'sine', g: 0.14 });
+    tone({ f: f * 2.01, t: 0.12, type: 'sine', g: 0.05 });
+  },
+  jam() {
+    for (let i = 0; i < 6; i++) noise({ f: 2600 - i * 330, t: 0.05, g: 0.26, at: i * 0.045 + i * i * 0.008, q: 5 });
+    tone({ f: 150, f2: 60, t: 0.3, type: 'square', g: 0.14, lp: 700, at: 0.42 });
+    clunk(0.44, 0.5);
+  },
   rewStart() {
     if (rewNodes) return;
     clunk(0, 0.25);

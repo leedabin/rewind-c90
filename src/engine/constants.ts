@@ -53,6 +53,11 @@ export const K = {
   rewWorld: 3.6,
   rewCost: 11,
   rewBase: 7,
+  /** 일시정지: 이보다 짧게 누르면 멈춘다. 멈춰 있는 시간과 드는 테이프. 큰 적과 싸울 때는 짧다 */
+  tap: 0.17,
+  pause: 3.4,
+  pauseFight: 1.6,
+  pauseCost: 15,
   regenTo: 48,
   regen: 7,
   reelsPerCell: 40,

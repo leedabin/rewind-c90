@@ -152,6 +152,7 @@ function onEvent(ev: GameEvent) {
             body: a.planned ? a.desc : a.quote,
             act: a.planned ? undefined : a.act,
             twice: ev.a === 'dbl',
+            tap: a.tap,
           }),
         420,
       );
@@ -292,7 +293,7 @@ function loop(now: number) {
     idle = !!app.overlay && app.mode === 'play';
   last = now;
   readPad();
-  holdMusic(idle && !app.overlay?.card);
+  holdMusic((idle && !app.overlay?.card) || (playing && app.sim.still > 0)); // 멈춘 동안에는 음악도 멎는다
   if (!idle) clock += dt;
   if (playing) {
     calm = Math.max(0, calm - dt); // 되감은 직후 잠깐 느리게 움직여 자세를 잡을 틈을 준다

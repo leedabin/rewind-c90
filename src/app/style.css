@@ -569,6 +569,20 @@ h1 b {
 .card p {
   font-size: 17px;
 }
+.tap > .kg {
+  display: inline-block;
+  animation: tap 1.1s infinite;
+}
+@keyframes tap {
+  0%,
+  16%,
+  100% {
+    transform: none;
+  }
+  8% {
+    transform: translateY(5px) scale(0.86);
+  }
+}
 .kk kbd {
   font-size: 20px;
   padding: 5px 20px;

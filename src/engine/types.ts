@@ -44,7 +44,7 @@ export type ReelRow = [x: number, y: number, n: number, dx: number, dy: number];
 
 /** 막힌 사람에게만 띄우는 버튼. 그 동작을 한 번이라도 쓰면(until) 다시 나오지 않는다 */
 export interface RoomHint {
-  show: 'jump' | 'spin' | 'dash' | 'rew';
+  show: 'jump' | 'spin' | 'dash' | 'rew' | 'tap';
   until: string;
   /** 이 자리에서 이만큼 머물렀을 때(초) */
   wait: number;
@@ -389,4 +389,6 @@ export interface Shot extends Pt {
   oy: number;
   life: number;
   ref?: number;
+  /** 소리로 된 탄. 멈추면 딛고 설 수 있다 */
+  crest?: Ent;
 }

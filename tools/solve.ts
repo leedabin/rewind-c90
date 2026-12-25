@@ -2,11 +2,12 @@
  * 방 하나 안에서 실제 물리로 움직여 보며 어디에 닿는지 찾는다. 적과 상자는 없는 셈 친다.
  * 발판마다 “여기서 뛰어 어디에 내릴 수 있는가”를 한 번씩만 풀어 쪽지(Note)로 남기고, 길은 쪽지를 이어서 찾는다.
  *
- * 방을 고쳐도 오래 걸리지 않게 하는 네 가지:
+ * 방을 고쳐도 오래 걸리지 않게 하는 다섯 가지:
  * 1) 쪽지마다 몸이 지나간 범위와 그 안의 지형 지문을 함께 남긴다. 고친 곳이 범위 밖이면 다시 풀지 않는다 (tools/.cache)
  * 2) 약한 능력으로 찾은 길은 강한 능력에서도 길이다. 다시 찾지 않는다
  * 3) 찾던 것을 다 찾으면 멈춘다. 찾는 것에 가까운 발판부터 푼다
  * 4) 박자는 움직이는 장치 가까이에서만 따진다
+ * 5) 일시정지는 확성기 가까이에서만 뜻이 있다. 소리에 닿지 않는 발판은 일시정지 없이 푼 쪽지를 그대로 쓴다
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -15,6 +16,7 @@ import { hazardTile, hit, hookNear, laserOn, moverPos, movePlayer, newBody, pres
 import { thingOf } from '../src/things/index.ts';
 import type { Blink } from '../src/things/laser.ts';
 import type { Route } from '../src/things/mover.ts';
+import { crestAt, laneOf } from '../src/things/horn.ts';
 import { all, is } from '../src/engine/find.ts';
 import type { AbilityId, Body, Box, Ent, Input, Room, World } from '../src/engine/types.ts';
 
@@ -106,6 +108,16 @@ const clone = (p: Body): Body => ({
 });
 if (Object.keys(clone(newBody(0, 0))).join() !== Object.keys(newBody(0, 0)).join()) throw new Error('solve.ts의 clone에 빠진 칸이 있다');
 
+/**
+ * 멈춘 소리의 발판. 언제든 원하는 순간에 멈출 수 있으므로, 옆으로 흐르는 길은 통째로 이어진 바닥으로,
+ * 위아래로 흐르는 길은 끝에서부터 간격마다 놓인 계단으로 본다. 멈춰 있는 시간이 모자라지 않은지는 tests/rules.ts의 봇이 본다
+ */
+const lane = (e: Ent & { type: 'horn' } & Parameters<typeof laneOf>[0]) => {
+  const { len, gap, cw, ux, uy } = laneOf(e);
+  if (Math.abs(ux) > Math.abs(uy)) return [crestAt(e.id + '~', (e.x + e.x2) / 2, (e.y + e.y2) / 2, Math.abs(e.x2 - e.x) + cw)];
+  return Array.from({ length: Math.ceil(len / gap) }, (_, i) => crestAt(`${e.id}~${i}`, e.x2 - ux * i * gap, e.y2 - uy * i * gap, cw));
+};
+
 export class RoomSolver {
   private W: World;
   private r: Room;
@@ -158,6 +170,10 @@ export class RoomSolver {
         this.at.set(y * W.W + x, this.feet.length - 1);
       }
     }
+    for (const c of all(r, 'horn').flatMap(lane)) {
+      this.feet.push({ y: c.y + c.h, x0: c.x, x1: c.x + c.w, on: c.id });
+      this.rides.set(c.id, this.feet.length - 1);
+    }
     for (const e of r.ents)
       if (['mover', 'fall', 'strap', 'bounce', 'bouncepad', 'door'].includes(e.type)) {
         this.feet.push({ y: e.y, x0: e.x, x1: e.x + (e.w || 1), on: e.id });
@@ -191,6 +207,7 @@ export class RoomSolver {
       falls = all(r, 'fall').map(e => ({ ...e, h: 0.5, dx: 0, dy: 0 })),
       // 테이프 다리는 팽팽할 때를 발판으로 둔다. 조이고 기다리는 것은 언제든 할 수 있다
       straps = all(r, 'strap').map(e => ({ ...e, y: (e.y0 ?? e.y) - 0.3, h: 0.3, dx: 0, dy: 0 })),
+      crests = abil.pause ? all(r, 'horn').flatMap(lane) : [],
       hooks = abil.wire ? all(r, 'hook').map(e => riding(e)) : [],
       acts: Input[] = [];
     for (const dir of [0, 1, -1]) for (const jump of [0, 1]) acts.push({ r: dir > 0, l: dir < 0, jump });
@@ -206,7 +223,8 @@ export class RoomSolver {
       moving: [...movers, ...hooks.filter(h => h.per)],
       drips: abil.wire ? all(r, 'drip') : [],
       hooks,
-      env: { W, abil, sol, plats: [...movers, ...falls, ...straps], hooks },
+      crests,
+      env: { W, abil, sol, plats: [...movers, ...falls, ...straps, ...crests], hooks },
     };
   }
   /** 이 물건이 움직이거나 닿는 범위 */
@@ -321,6 +339,23 @@ export class RoomSolver {
     return note;
   }
 
+  private note(lv: number, f: number, start: Node[]) {
+    const { pause: on, ...rest } = this.levels[lv],
+      key = JSON.stringify(rest),
+      bare = on ? this.levels.findIndex(a => JSON.stringify(a) === key) : -1;
+    if (bare >= 0) {
+      let n = this.notes[bare].get(f);
+      if (!n && !this.feet[f].on?.includes('~')) {
+        this.notes[bare].set(f, (n = this.solve(bare, f, start)));
+        this.fresh++;
+      }
+      const far = (c: Box) => n && (c.x > n.box[2] + 1 || c.x + c.w < n.box[0] - 1 || c.y > n.box[3] + 1 || c.y + c.h < n.box[1] - 1);
+      if (n && this.envs[lv].crests.every(far)) return n;
+    }
+    this.fresh++;
+    return this.solve(lv, f, start);
+  }
+
   // ---------------------------------------------------------------- 쪽지를 이어 길을 찾는다
   /** from에서 갈 수 있는 것. want를 다 찾으면 멈춘다. want가 없으면 끝까지 푼다 */
   reach(lv: number, from: [number, number], want?: Set<string>): Set<string> {
@@ -369,10 +404,9 @@ export class RoomSolver {
         }
         if (d < score) [best, score] = [f, d];
       }
-      const n = this.solve(lv, best, open.get(best)!);
+      const n = this.note(lv, best, open.get(best)!);
       open.delete(best);
       this.notes[lv].set(best, n);
-      this.fresh++;
       take(n);
     }
     return hits;
@@ -547,8 +581,13 @@ export function quickest(
   limit: number,
   run = 1,
   abil: Abil = { rew: 1 },
+  plats: Ent[] = [],
+  /** 이보다 아래로 떨어지면 틀린 길로 친다 */
+  low = -Infinity,
+  /** 자리를 얼마나 촘촘히 나눠 보는가 */
+  fine = 5,
 ) {
-  const env = { W, abil, sol: [] as Ent[], plats: [] as Ent[], mod: { run } },
+  const env = { W, abil, sol: [] as Ent[], plats, mod: { run } },
     seen = new Set<string>(),
     STEP = 3;
   let layer: Body[] = [{ ...newBody(...from) }];
@@ -563,10 +602,10 @@ export function quickest(
             movePlayer(env, p, { r: dir > 0, l: dir < 0, jump, jumpP: jump && s.vy <= 0 && k === 0 }, 1 / 60, null);
             if (goal(p)) return (f + k + 1) / 60;
           }
-          if (hazardTile(W, p) || p.x < room.x + 0.4 || p.x > room.x + room.W - 0.4) continue;
+          if (hazardTile(W, p) || p.y < low || p.x < room.x + 0.4 || p.x > room.x + room.W - 0.4) continue;
           const key = [
-            Math.round(p.x * 5),
-            Math.round(p.y * 5),
+            Math.round(p.x * fine),
+            Math.round(p.y * fine),
             Math.round(p.vx / 2),
             Math.round(p.vy / 2),
             +p.ground,

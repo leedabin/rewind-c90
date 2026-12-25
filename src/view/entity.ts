@@ -12,7 +12,7 @@ import { breakerView, gateView } from './props/gate.ts';
 import { abilityView, cellView, logView, modView, scarfView, spoolView, trackView } from './props/items.ts';
 import { deckView, doorView, fallView, laserView, moverView, pressView, switchView } from './props/machines.ts';
 import { parcelView, rubbleView } from './props/cargo.ts';
-import { dripView, hookView, shutterView, strapView } from './props/tapeworks.ts';
+import { dripView, hookView, hornView, shutterView, strapView, whirlView } from './props/tapeworks.ts';
 
 export interface ViewCtx<E extends Ent = Loose> {
   e: E;
@@ -49,12 +49,13 @@ const PICTURES: { [K in ThingType]: View<Of<K>> | null } = {
   press: pressView,
   mover: moverView,
   fall: fallView,
-  gate: c => (c.e.need === 'wire' ? shutterView(c) : gateView(c)),
+  gate: c => (c.e.need === 'wire' ? shutterView(c) : c.e.need === 'pause' ? whirlView(c) : gateView(c)),
   breaker: breakerView,
   mini: c => MINI_VIEWS[c.e.k](c),
   parcel: parcelView,
   rubble: rubbleView,
   hook: hookView,
+  horn: hornView,
   strap: strapView,
   drip: dripView,
 };

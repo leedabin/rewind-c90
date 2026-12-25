@@ -1,4 +1,4 @@
-import { type MiniState, resetMini, stepMini } from '../zones/minis/rules.ts';
+import { type MiniState, miniCrests, resetMini, stepMini } from '../zones/minis/rules.ts';
 import type { MiniName } from '../zones/minis/index.ts';
 import type { ThingDef } from './thing.ts';
 
@@ -21,5 +21,6 @@ export const mini: ThingDef<MiniOpts, MiniState> = {
   check: 'soft',
   id: o => `mini:${o.k}`,
   enter: resetMini,
+  crests: (_, e) => miniCrests(e),
   step: ({ sim, e, dt, body, spin, ghost }) => stepMini(sim, e, dt, body, spin, ghost),
 };

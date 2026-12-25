@@ -1,10 +1,16 @@
 /** 플레이 중 화면 위에 겹치는 정보 */
+import { ABILITIES, type Ability } from '../abilities/index.ts';
 import { one } from '../engine/find.ts';
 import { SONGS } from '../songs/index.ts';
 import { MINIS } from '../zones/minis/index.ts';
 import { setCalm, setFlow, setMix } from '../view/audio.ts';
+import type { AbilityId } from '../engine/types.ts';
+import { kg } from '../view/glyph.ts';
 import { $, app } from './state.ts';
 
+/** 얻은 능력의 버튼과 기호 */
+const MARKS = (Object.entries(ABILITIES) as [AbilityId, Ability][]).filter(([, a]) => a.mark);
+let shown = '-';
 let toastTimer = 0;
 export function toast(a: string, b = '', cls = '') {
   const e = $('#toast');
@@ -36,7 +42,11 @@ export function drawHud() {
   $('#tape').classList.toggle('low', p.tape < 14);
   $('#reels').textContent = String(sim.purse);
   width('#hdrop', s.bank / sim.reelsPerCell);
-  for (const a of ['rew', 'dash', 'dbl', 'wire'] as const) $('#ab-' + a).hidden = !sim.abil[a];
+  const own = MARKS.filter(([k]) => sim.abil[k]);
+  if (own.join() !== shown) {
+    shown = own.join();
+    $('#abil').innerHTML = own.map(([k, a]) => `<span id="ab-${k}">${kg(a.act)}${a.mark}</span>`).join('');
+  }
 
   // 녹음 레벨. 타이틀곡이 있으면 가득 찼을 때 터뜨릴 버튼이 켜진다
   const k = sim.drop?.k ?? sim.title,

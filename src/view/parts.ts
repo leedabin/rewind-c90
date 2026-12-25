@@ -106,8 +106,9 @@ export const signTex = (lines: string[], col?: string, bg?: string) => {
   const k = textTex(lines, col, bg);
   return [k, lines.some(l => l.includes('{')) ? textTex(lines, col, bg, true) : k];
 };
-export const holoTex = k =>
-  tex(
+export const holoTex = k => {
+  const label = k === 'tap' ? '{rew}❚❚' : `{${k}}`;
+  return tex(
     canvas(240, 150, (g, w, h) => {
       g.fillStyle = 'rgba(6,20,14,.88)';
       g.beginPath();
@@ -117,10 +118,11 @@ export const holoTex = k =>
       g.lineWidth = 5;
       g.stroke();
       let z = 92;
-      while (z > 30 && drawLine(g, `{${k}}`, G.pad, null, 0, z, '#7dffbe', '#06140e') > w - 44) z -= 4;
-      drawLine(g, `{${k}}`, G.pad, w / 2, h / 2, z, '#7dffbe', '#06140e');
+      while (z > 30 && drawLine(g, label, G.pad, null, 0, z, '#7dffbe', '#06140e') > w - 44) z -= 4;
+      drawLine(g, label, G.pad, w / 2, h / 2, z, '#7dffbe', '#06140e');
     }),
   );
+};
 let lt;
 export function laserTex() {
   return (lt ??= tex(

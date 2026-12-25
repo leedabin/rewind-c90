@@ -28,6 +28,7 @@ const KIT = [
   { abil: {}, songs: [] },
   { abil: { rew: 1, dash: 1 }, songs: ['up', 'echo'] },
   { abil: { rew: 1, dash: 1, dbl: 1, wire: 1 }, songs: ['bass', 'magnet', 'cancel'] },
+  { abil: { rew: 1, dash: 1, pause: 1 }, songs: [] },
   // 곡마다 한 번씩 타이틀곡이 되어 자주 터진다
   ...(['up', 'bass', 'magnet', 'cancel', 'echo', 'lull', 'blank'] as const).map(k => ({ abil: { rew: 1, dash: 1 }, songs: [k] })),
 ];
@@ -37,7 +38,7 @@ for (const id of Object.keys(new Sim().W.rooms)) {
   const h = createHash('sha1');
   // 뒤쪽 묶음은 방을 번갈아 맡는다
   for (let kit = 0; kit < KIT.length; kit++) {
-    if (kit > 2 && (kit + Object.keys(out).length) % 3) continue;
+    if (kit > 3 && (kit + Object.keys(out).length) % 3) continue;
     const sim = new Sim(),
       r = sim.W.rooms[id],
       rnd = dice(id.length * 7919 + id.charCodeAt(0) * 31 + kit);
@@ -74,7 +75,7 @@ for (const id of Object.keys(new Sim().W.rooms)) {
             jumpP: +(b < 0.35),
             spinP: +(rnd() < 0.5),
             dashP: +(rnd() < 0.15),
-            dropP: +(rnd() < (kit > 2 ? 0.4 : 0.05)),
+            dropP: +(rnd() < (kit > 3 ? 0.4 : 0.05)),
             useP: +(rnd() < 0.1),
           });
         } else inp = { ...inp, jumpP: 0, spinP: 0, dashP: 0, dropP: 0, useP: 0 };

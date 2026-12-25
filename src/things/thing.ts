@@ -44,6 +44,8 @@ export interface ThingDef<O extends object = None, S extends object = None> {
   solid?(sim: Sim, e: Ent & O & S): boolean;
   /** 지금 위에 설 수 있는 발판인지. 아래에서는 뚫고 올라온다 */
   plat?(e: Ent & O & S): boolean;
+  /** 일시정지로 멈췄을 때만 딛고 설 수 있는 것. 돌아가는 동안에는 몸을 그대로 지나간다 */
+  crests?(sim: Sim, e: Ent & O & S): Ent[];
   /** 이 안에서는 안전한 자리를 기억하지 않는다 */
   danger?(e: Ent & O & S): Box;
   /** 위에서 밟았을 때. 튀어 오르는 빠르기를 돌려준다 */

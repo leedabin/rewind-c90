@@ -14,6 +14,7 @@ import { fall } from './fall.ts';
 import { gate } from './gate.ts';
 import { hook } from './hook.ts';
 import { cell, log, mod, parcel, scarf, spool, track } from './items.ts';
+import { horn } from './horn.ts';
 import { laser } from './laser.ts';
 import { mini } from './mini.ts';
 import { mover } from './mover.ts';
@@ -33,6 +34,7 @@ export const THINGS = {
   fall,
   strap,
   hook,
+  horn,
   bounce,
   bouncepad,
   // 문과 장치

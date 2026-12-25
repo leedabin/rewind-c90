@@ -3,7 +3,9 @@ import type { Of } from '../../things/index.ts';
 import type { Blink } from '../../things/laser.ts';
 import * as THREE from 'three';
 import { laserOn } from '../../engine/physics.ts';
+import { laneOf } from '../../things/horn.ts';
 import { K } from '../../engine/constants.ts';
+import { crestPool } from '../crest.ts';
 import type { View } from '../entity.ts';
 import { MAT, mesh } from '../kit.ts';
 import { B, addMat, deckReel, glowSprite, grp } from '../parts.ts';
@@ -188,5 +190,75 @@ export const shutterView: View<Of<'gate'>> = ({ e, g, sim }) => {
     knob.rotation.z = k * 14 + Math.sin(t * 2) * 0.1;
     knob.visible = k < 0.6;
     glow.material.opacity = (1 - k) * (sim.abil.wire ? 0.55 + Math.sin(t * 5) * 0.2 : 0.2);
+  };
+};
+
+/** 확성기와, 거기서 흘러나오는 소리의 마루. 흐를 때는 비치는 파형이고, 멈추면 윗면이 가지런한 덩어리가 된다 */
+export const hornView: View<Of<'horn'>> = ({ e, g, sim, P }) => {
+  const { ux, uy, cw } = laneOf(e),
+    body = B();
+  body
+    .box(-0.35, 0, -0.2, 0.7, 1.1, 1.1, '#2c2f3a', 0.12)
+    .cyl(0.1, 0, -0.2, 0.42, 0.3, 'x', '#454a5a', 26, 0.52)
+    .cyl(0.42, 0, -0.2, 0.56, 0.4, 'x', '#aab2c8', 30, 0.74)
+    .cyl(0.63, 0, -0.2, 0.7, 0.03, 'x', '#14161e', 30)
+    .ball(0.58, 0, -0.2, 0.16, 0.24, 0.24, '#e8eefc', 16);
+  const box = grp(mesh(body)),
+    lamp = glowSprite(P.acc, 2.4, 0.4);
+  box.rotation.z = Math.atan2(uy, ux);
+  // 옆으로 부는 것은 벽에서 뻗은 팔에 달리고, 위로 부는 것은 바닥에 선다
+  const cy = Math.abs(ux) > Math.abs(uy) ? -0.3 : 0.55;
+  box.position.set(-ux * 0.6, cy, 0);
+  lamp.position.set(ux * 0.2, cy + uy * 0.7, 0.4);
+  if (cy < 0) {
+    const arm = B();
+    arm.box(-ux * 1.1, cy, -2.4, 0.3, 0.3, 4.2, '#2c2f3a', 0.04);
+    g.add(mesh(arm));
+  }
+  g.add(box, lamp);
+  const draw = crestPool(g, e.cr.length, cw, P.acc);
+  return t => {
+    g.position.set(e.x, e.y, 0);
+    const still = sim.still > 0;
+    lamp.material.opacity = still ? 0.9 : 0.3 + Math.max(0, Math.sin(t * 9)) * 0.35;
+    box.scale.setScalar(still ? 1 : 1 + Math.max(0, Math.sin(t * 18)) * 0.05);
+    draw(e.cr, still, t, e.x, e.y);
+  };
+};
+
+/** 쉬지 않고 도는 문. 곁에서 멈추면 날이 걸려 뒤로 접힌다 */
+export const whirlView: View<Of<'gate'>> = ({ e, g, sim }) => {
+  const flat = e.w > e.h,
+    L = flat ? e.w : e.h,
+    axle = B(),
+    ends = B(),
+    n = 7;
+  axle.cyl(0, L / 2, 0, 0.09, L, 'y', '#6d7690', 12);
+  for (let i = 0; i < n; i++) {
+    const y = (i + 0.5) * (L / n),
+      a = (i / n) * Math.PI;
+    for (const s of [1, -1]) {
+      const c = Math.cos(a) * s,
+        d = Math.sin(a) * s;
+      for (let k = 1; k <= 5; k++) axle.box(c * k * 0.22, y, d * k * 0.22, 0.2, 0.09, 0.2, k > 3 ? '#9fd0ff' : '#cfd8e8', 0.02);
+    }
+  }
+  for (const y of [0.1, L - 0.1]) ends.box(0, y, 0, 1, 0.2, 2.7, '#2c3248', 0.05).cyl(0, y, 0, 0.3, 0.3, 'y', '#c3cfee', 20);
+  const rotor = grp(mesh(axle, MAT.metal)),
+    blur = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.05, L - 0.3, 28, 1, true), addMat('#9fd0ff', 0.16)),
+    all = grp(mesh(ends), rotor, blur);
+  blur.position.y = L / 2;
+  if (flat) all.rotation.z = -Math.PI / 2;
+  g.add(all);
+  let k = sim.gateOpen(e) ? 1 : 0;
+  return (t, dt) => {
+    g.position.set(e.x + (flat ? 0 : e.w / 2), e.y + (flat ? e.h / 2 : 0), 0);
+    const open = sim.gateOpen(e);
+    k += ((open ? 1 : 0) - k) * Math.min(1, dt * 7);
+    rotor.rotation.y = open ? 0.35 : t * 26;
+    rotor.position.z = -1.5 * k;
+    rotor.scale.set(1 - k * 0.55, 1, 1 - k * 0.55);
+    blur.visible = !open && sim.still <= 0;
+    (blur.material as THREE.MeshBasicMaterial).opacity = 0.13 + Math.sin(t * 9) * 0.04;
   };
 };

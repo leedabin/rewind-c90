@@ -10,9 +10,10 @@ import { ENEMIES, ZONES } from '../zones/index.ts';
 import { Dekki } from './dekki.ts';
 import { makeEnt } from './entity.ts';
 import { Builder, MAT, mesh, rng, screens } from './kit.ts';
-import { glowSprite, reelB } from './parts.ts';
+import { addMat, glowSprite, reelB } from './parts.ts';
 import { initWorldMats, mats } from './mats.ts';
 import { buildRoom } from './room.ts';
+import { K } from '../engine/constants.ts';
 import { buildSpace, LOOK } from './sky.ts';
 import { MINIS } from '../zones/minis/index.ts';
 /** 동시에 들고 있을 방의 수 */
@@ -35,7 +36,7 @@ export class Renderer {
     this.cy = sim.p.y + 2;
     this.zoom = 1;
     this.shake = 0;
-    this.fxs = { rew: 0, hurt: 0, flash: 0, low: 0 };
+    this.fxs = { rew: 0, hold: 0, hurt: 0, flash: 0, low: 0 };
     const pm = new THREE.PMREMGenerator(R);
     this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     this.scene.environmentIntensity = 0.32;
@@ -178,11 +179,11 @@ export class Renderer {
       { t: { value: null }, d: { value: new THREE.Vector2() } },
     );
     this.mOut = M(
-      `uniform sampler2D t,b,b2;uniform float T,rew,hurt,flash,low,tn;uniform vec3 tc,gt;uniform float gs,gc;uniform vec2 res;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+      `uniform sampler2D t,b,b2;uniform float T,rew,hold,hurt,flash,low,tn;uniform vec3 tc,gt;uniform float gs,gc;uniform vec2 res;float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 aces(vec3 x){x*=1.0;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){vec2 u=v;float ln=floor(u.y*res.y/3.);if(rew>0.){float bd=smoothstep(.06,0.,abs(fract(u.y*1.3+T*1.7)-.5)-.02)+smoothstep(.03,0.,abs(fract(u.y*.9-T*2.3)-.5));u.x+=rew*(bd*.02*(h(vec2(ln,floor(T*40.)))-.3)+(h(vec2(ln,floor(T*60.)))-.5)*.0018);}
-vec2 c=u-.5;float ca=.0011+rew*.0032+hurt*.006;vec3 o;o.r=texture2D(t,u+c*ca*2.).r;o.g=texture2D(t,u).g;o.b=texture2D(t,u-c*ca*2.).b;o+=texture2D(b,u).rgb*.24+texture2D(b2,u).rgb*.13;
-o*=1.-dot(c,c)*.6;o*=gt;o=aces(o);{float g0=dot(o,vec3(.3,.59,.11));o=mix(vec3(g0),o,gs);o=clamp((o-.18)*gc+.18,0.,1.);}if(rew>0.){float g=dot(o,vec3(.3,.59,.11));o=mix(o,g*vec3(1.18,.92,.62),rew*.55);o+=rew*step(.9965,h(vec2(floor(u.x*res.x/14.),ln+floor(T*30.))))*.5;}
+if(hold>0.){float tb=smoothstep(.05,0.,abs(u.y-.085));u.x+=hold*tb*(h(vec2(ln,floor(T*24.)))-.5)*.03;}vec2 c=u-.5;float ca=.0011+rew*.0032+hurt*.006;vec3 o;o.r=texture2D(t,u+c*ca*2.).r;o.g=texture2D(t,u).g;o.b=texture2D(t,u-c*ca*2.).b;o+=texture2D(b,u).rgb*.24+texture2D(b2,u).rgb*.13;
+o*=1.-dot(c,c)*.6;o*=gt;o=aces(o);{float g0=dot(o,vec3(.3,.59,.11));o=mix(vec3(g0),o,gs);o=clamp((o-.18)*gc+.18,0.,1.);}if(hold>0.){float g=dot(o,vec3(.3,.59,.11));o=mix(o,g*vec3(.82,.97,1.22),hold*.62);float tb=smoothstep(.045,0.,abs(u.y-.085));o+=hold*tb*step(.72,h(vec2(floor(u.x*res.x/22.),ln+floor(T*24.))))*.35;o*=1.-hold*.06*mod(ln,2.);}if(rew>0.){float g=dot(o,vec3(.3,.59,.11));o=mix(o,g*vec3(1.18,.92,.62),rew*.55);o+=rew*step(.9965,h(vec2(floor(u.x*res.x/14.),ln+floor(T*30.))))*.5;}
 o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(o,o*tc*1.7+tc*.05*smoothstep(.1,.7,length(c)),tn);o+=flash;o=pow(o,vec3(1./2.2));o*=.965+.035*sin(v.y*res.y*1.5708);o+=(h(v+fract(T))-.5)*.022;gl_FragColor=vec4(o,1.);}`,
       {
         t: { value: null },
@@ -190,6 +191,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
         b2: { value: null },
         T: { value: 0 },
         rew: { value: 0 },
+        hold: { value: 0 },
         hurt: { value: 0 },
         flash: { value: 0 },
         low: { value: 0 },
@@ -562,6 +564,21 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
         this.fxs.flash = 0.12;
         this.ring(p.x, p.y + 0.6, '#ffb23c', 2, 0.4);
         break;
+      case 'halt':
+        this.ring(x, y, '#cfe6ff', 9, 0.45);
+        this.shake = Math.max(this.shake, 0.1);
+        break;
+      case 'roll':
+        this.ring(p.x, p.y + 0.6, '#9fd0ff', 2.6, 0.3);
+        break;
+      case 'perch':
+        this.ring(x, y, '#cfe6ff', 1.3, 0.25);
+        break;
+      case 'jam':
+        this.ring(x, y, '#9fd0ff', 4, 0.5);
+        this.burst(x, y, 26, ['#9fd0ff', '#cfd8e8', '#fff'], 9, { up: 3, life: 0.7, hot: 1.5 });
+        this.shake = Math.max(this.shake, 0.35);
+        break;
       case 'rewEnd':
         this.ring(p.x, p.y + 0.6, '#ffb23c', 2.4, 0.35);
         break;
@@ -793,6 +810,18 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     Object.assign(bo, bs);
     return u;
   }
+  /** 멈춘 시간이 얼마나 남았는지 데키 둘레의 테이프 고리로 보인다 */
+  drawStill(S: Sim, x: number, y: number) {
+    this.stillM ??= (() => {
+      const m = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.27, 72, 1, Math.PI / 2, Math.PI * 2), addMat('#cfe6ff', 0.9));
+      this.scene.add(m);
+      return m;
+    })();
+    const k = S.still / (S.fighting ? K.pauseFight : K.pause);
+    this.stillM.visible = k > 0;
+    this.stillM.position.set(x, y + 0.62, 0.9);
+    this.stillM.geometry.setDrawRange(0, Math.ceil(Math.min(1, k) * 72) * 6);
+  }
   frame(alpha: number, dt: number, t: number, o: any = {}) {
     const S = this.sim,
       p = S.p,
@@ -802,6 +831,10 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       y = far ? p.y : pv.y + (p.y - pv.y) * alpha,
       r = S.room,
       Z = ZONES[r.zone].palette;
+    // 멈춘 동안 세상의 시계는 가지 않는다. 데키와 화면 효과만 t를 쓴다
+    if (S.still > 0) this.lag = (this.lag ?? 0) + dt;
+    const wt = t - (this.lag ?? 0),
+      wdt = S.still > 0 ? 0 : dt;
     if (this.zoneSet !== r.zone) {
       const k = this.zoneSet ? Math.min(1, dt * 3) : 1;
       for (const [c, h] of [
@@ -890,8 +923,8 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     this.sun.position.set(this.cx - 9, this.cy + 15, 19);
     this.space.position.set(this.cx * 0.94, this.cy * 0.92 + 1, -20);
     this.space.userData.show(r.zone);
-    this.space.userData.up(t);
-    this.air(r.zone, t);
+    this.space.userData.up(wt);
+    this.air(r.zone, wt);
     this.dustP.position.set(this.cx, this.cy, 0);
     // 보이는 방만
     const vis = q => q.x < this.cx + hw + 5 && q.x + q.W > this.cx - hw - 5 && q.y < this.cy + hh + 4 && q.y + q.H > this.cy - hh - 4;
@@ -903,7 +936,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       const g = this.rooms[id],
         v = vis(g.userData.room);
       g.visible = v;
-      if (v) for (const [m, s] of g.userData.anim) m.rotation.z = -t * s * (p.state === 'rew' ? -3 : 1);
+      if (v) for (const [m, s] of g.userData.anim) m.rotation.z = -wt * s * (p.state === 'rew' ? -3 : 1);
     }
     for (const e of S.live) if (!this.ents.has(e)) this.addEnt(e);
     for (const [e, g] of this.ents) {
@@ -917,28 +950,28 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
       if (v) {
         const q = g.userData;
         g.visible = true;
-        q.up(t, dt);
+        q.up(wt, dt);
       }
     }
     const m = this.mt;
     this.reels.forEach((q, i) => {
       const on = !S.got(q.id) && vis(q.room);
       if (on) {
-        this.eu.set(0, t * 2.6 + q.x * 0.7, 0);
-        m.compose(this.v.set(q.x, q.y + Math.sin(t * 3 + q.x) * 0.07, 0), this.q.setFromEuler(this.eu), this.sv.set(1, 1, 1));
+        this.eu.set(0, wt * 2.6 + q.x * 0.7, 0);
+        m.compose(this.v.set(q.x, q.y + Math.sin(wt * 3 + q.x) * 0.07, 0), this.q.setFromEuler(this.eu), this.sv.set(1, 1, 1));
       } else m.makeScale(0, 0, 0);
       this.reelM.setMatrixAt(i, m);
     });
     this.reelM.instanceMatrix.needsUpdate = true;
     this.ps.forEach((q, i) => {
       if (q.l > 0) {
-        q.l -= dt;
-        q.vy -= q.g * dt;
-        q.x += q.vx * dt;
-        q.y += q.vy * dt;
-        q.z += q.vz * dt;
+        q.l -= wdt;
+        q.vy -= q.g * wdt;
+        q.x += q.vx * wdt;
+        q.y += q.vy * wdt;
+        q.z += q.vz * wdt;
         const s = q.s * Math.min(1, (q.l / q.m) * 2);
-        this.eu.set(q.r + t * 5, q.r, t * 7);
+        this.eu.set(q.r + wt * 5, q.r, wt * 7);
         m.compose(this.v.set(q.x, q.y, q.z), this.q.setFromEuler(this.eu), this.sv.set(s, s, s));
       } else m.makeScale(0, 0, 0);
       this.pm.setMatrixAt(i, m);
@@ -946,7 +979,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     this.pm.instanceMatrix.needsUpdate = true;
     this.orbs.forEach((g, i) => {
       const s = S.shots[i];
-      g.visible = !!s;
+      g.visible = !!s && !s.crest; // 소리로 된 탄은 쏜 쪽이 그린다
       if (s) {
         g.position.set(s.x, s.y, 0.2);
         g.rotation.z = t * 9;
@@ -975,12 +1008,13 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     this.trail.instanceMatrix.needsUpdate = true;
     this.dekki.update(p, x, y, dt, t, S);
     mats.noise.map.offset.set(Math.random(), Math.random());
-    mats.fall.map.offset.y = t * 1.7;
-    mats.water.map.offset.x = t * 0.05;
+    mats.fall.map.offset.y = wt * 1.7;
+    mats.water.map.offset.x = wt * 0.05;
+    this.drawStill(S, x, y);
     if (p.wet > 0 && Math.random() < dt * 26)
       this.burst(x + (Math.random() - 0.5) * 0.7, y + 0.8, 1, ['#bfeee0', '#7fd0b8'], 1.5, { g: 16, life: 0.5, size: 0.1 });
-    mats.conv[1].map.offset.x = -t * 1.4;
-    mats.conv[-1].map.offset.x = -t * 1.4;
+    mats.conv[1].map.offset.x = -wt * 1.4;
+    mats.conv[-1].map.offset.x = -wt * 1.4;
     this.scT = (this.scT || 0) + dt;
     if (this.scT > 0.05) {
       this.scT = 0;
@@ -989,6 +1023,8 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     const f = this.fxs;
     f.rew += ((p.state === 'rew' ? 0.5 : 0) - f.rew) * Math.min(1, dt * 18);
     if (f.rew < 0.01) f.rew = 0;
+    f.hold += ((S.still > 0 ? 1 : 0) - f.hold) * Math.min(1, dt * (S.still > 0 ? 30 : 9));
+    if (f.hold < 0.01) f.hold = 0;
     f.hurt = Math.max(0, f.hurt - dt * 2.6);
     f.flash = Math.max(0, f.flash - dt * 1.6);
     f.low = p.hp === 1 && p.state === 'play' ? 0.5 + 0.4 * Math.sin(t * 5) : 0;
@@ -1031,6 +1067,7 @@ o=mix(o,vec3(1.,.16,.08),(hurt*.38+low*.3)*smoothstep(.18,.62,length(c)));o=mix(
     }
     u.T.value = t % 100;
     u.rew.value = f.rew;
+    u.hold.value = f.hold;
     u.hurt.value = Math.min(1, f.hurt);
     u.flash.value = f.flash;
     u.low.value = f.low;

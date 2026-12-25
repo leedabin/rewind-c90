@@ -191,6 +191,8 @@ export class Dekki {
               [0.25, 0.19, 0.225],
               [-0.25, -0.18, 0.225],
               [0.25, -0.18, 0.225],
+              [-0.25, 0, 0.225],
+              [0.25, 0, 0.225],
             ][i - 6]
           : spots[i];
       b.cyl(x, y, z, 0.052, 0.012, 'z', '#fff4da', 14).cyl(x, y, z + 0.006, 0.04, 0.012, 'z', q.col, i % 2 ? 5 : 14);
@@ -307,6 +309,8 @@ export class Dekki {
       h.material.opacity += ((k ? 0.92 : 0) - h.material.opacity) * Math.min(1, dt * 5);
       h.visible = h.material.opacity > 0.02;
       h.rotation.z = -this.g.rotation.z;
+      // 짧게 누르는 버튼은 톡톡 눌리는 것처럼 보인다
+      h.scale.setScalar(k === 'tap' && t % 1.1 < 0.12 ? 0.8 : 1);
       h.position.y = 2.35 + Math.sin(t * 3) * 0.05;
     }
     const g = this.g,

@@ -59,6 +59,8 @@ export interface MiniDef {
   cry: string;
   init(e: Loose & Mini, L: number, R: number, F: number): void;
   step(c: MiniCtx): Part[];
+  /** 일시정지로 멈췄을 때 딛고 설 수 있는 것 */
+  crests?(e: Loose & Mini): Ent[];
   /** 도감 사진에서 취할 자세 */
   pose?(e: Loose & Mini): object;
   /** 싸우는 동안 카메라를 물리는 정도. 비우면 싸움터 너비에 맞춘다 */
@@ -94,6 +96,7 @@ export function resetMini(sim: Sim, e: Mini) {
   def.init(e, ...bounds(e));
   doors(e, false);
 }
+export const miniCrests = (e: Mini) => (e.on ? (MINIS[e.k].crests?.(e) ?? []) : []);
 export function startMini(sim: Sim, e: Mini) {
   if (e.on || e.dead) return;
   Object.assign(e, { on: true, mode: 'intro', mt: 0 });

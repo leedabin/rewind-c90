@@ -57,13 +57,13 @@ export const quit = () => {
 /** Esc는 닫고, 나머지 키는 고른 버튼을 누른다 */
 export const panelKeys = (c: string) => (c === 'Escape' ? quit() : pressFocused());
 
-export function card(d: { kind: string; title: string; sub: string; body: string; act?: string; twice?: boolean }) {
+export function card(d: { kind: string; title: string; sub: string; body: string; act?: string; twice?: boolean; tap?: boolean }) {
   const t0 = performance.now(),
     done = () => {
       if (performance.now() - t0 > 450) quit();
     };
   const o = show(
-    `<div class="card k-${d.kind}"><div class="lab"><h2>${esc(d.title)}</h2><em>${esc(d.sub)}</em></div><div class="win"><u></u><u></u></div><p>${esc(d.body)}</p>${d.act ? `<div class="kk">${kg(d.act)}${d.twice ? kg(d.act) : ''}</div>` : ''}<button>계속</button></div>`,
+    `<div class="card k-${d.kind}"><div class="lab"><h2>${esc(d.title)}</h2><em>${esc(d.sub)}</em></div><div class="win"><u></u><u></u></div><p>${esc(d.body)}</p>${d.act ? `<div class="kk${d.tap ? ' tap' : ''}">${kg(d.act)}${d.twice ? kg(d.act) : ''}</div>` : ''}<button>계속</button></div>`,
     done,
   );
   app.overlay!.card = true; // 아이템 카드는 잠깐이라 음악을 끊지 않는다
@@ -424,7 +424,7 @@ export function openArchive(tab?: Tab, sel = 0) {
             name: a.name,
             open: a.open,
             body: () =>
-              `<div class="big">${kg(a.act)}</div><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p>${a.tips.length ? `<p class="def">여백의 메모</p><ul>${a.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`,
+              `<div class="big${'tap' in a && a.tap ? ' tap' : ''}">${kg(a.act)}</div><h3>${esc(a.name)}</h3><p>${esc(a.desc)}</p>${a.tips.length ? `<p class="def">여백의 메모</p><ul>${a.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}`,
           }))
         : cur === 'diary'
           ? [

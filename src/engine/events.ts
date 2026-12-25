@@ -41,6 +41,13 @@ export interface GameEvents {
   shield: None;
   rewStart: None;
   rewEnd: None;
+  /** 일시정지로 세상이 멈췄다가 다시 돌아간다 */
+  halt: Pt;
+  roll: None;
+  /** 멈춘 소리를 디뎠다 */
+  perch: Pt;
+  /** 돌아가던 문이 멎어 열렸다 */
+  jam: Pt;
 
   // ---- 녹음 레벨과 드롭
   flow: { v: number };

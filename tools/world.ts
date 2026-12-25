@@ -23,8 +23,23 @@ const LEVELS: Abil[] = [
   { rew: 1, dash: 1, dbl: 1 },
   { rew: 1, dash: 1, wire: 1 },
   { rew: 1, dash: 1, dbl: 1, wire: 1 },
+  { rew: 1, dash: 1, pause: 1 },
+  { rew: 1, dash: 1, dbl: 1, pause: 1 },
+  { rew: 1, dash: 1, wire: 1, pause: 1 },
+  { rew: 1, dash: 1, dbl: 1, wire: 1, pause: 1 },
 ];
-const LABEL = ['기본', '되감기', '빨리감기', '더블 덱', '와이어', '더블 덱+와이어'];
+const LABEL = [
+  '기본',
+  '되감기',
+  '빨리감기',
+  '더블 덱',
+  '와이어',
+  '더블 덱+와이어',
+  '일시정지',
+  '더블 덱+일시정지',
+  '와이어+일시정지',
+  '더블 덱+와이어+일시정지',
+];
 const within = (a: Abil, has: (k: string) => boolean) => Object.keys(a).every(has);
 /** 닿는 데 필요한 능력 단계들. 여럿이면 그중 하나만 있으면 된다 */
 type RoomResult = {
@@ -91,11 +106,12 @@ function solveRoom(r: Room): RoomResult {
     reach: RoomResult['reach'] = {};
   const solver = new RoomSolver(W, r, targets, LEVELS);
   const gated = r.ents.some(e => e.type === 'switch'),
-    hooked = r.ents.some(e => e.type === 'hook');
+    hooked = r.ents.some(e => e.type === 'hook'),
+    voiced = r.ents.some(e => e.type === 'horn');
   for (const src in from) reach[src] = {};
   // 능력 단계마다 모든 자리를 본다. 약한 단계에서 푼 것을 강한 단계가 이어받는다
   LEVELS.forEach((abil, lv) => {
-    if ((lv === 0 && !gated) || (abil.wire && !hooked)) return;
+    if ((lv === 0 && !gated) || (abil.wire && !hooked) || (abil.pause && !voiced)) return;
     for (const [src, at] of Object.entries(from)) {
       const got = reach[src],
         known = (id: string) => (got[id] ?? []).some(q => within(LEVELS[q], k => k in abil)),

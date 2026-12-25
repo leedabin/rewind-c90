@@ -2,6 +2,7 @@
  * 게임 규칙 전체. 화면이나 소리를 전혀 모르며, 일어난 일은 events로 내보낸다.
  * 적과 보스의 행동은 zones/<구역>에 있고, 여기서는 불러서 돌리기만 한다.
  */
+import { ABILITIES } from '../abilities/index.ts';
 import { songOf } from '../songs/index.ts';
 import type { Drop, SongDef } from '../songs/song.ts';
 import { ENEMIES } from '../zones/index.ts';
@@ -9,6 +10,7 @@ import { type Boss, hitBoss, resetBoss } from '../zones/core/boss.ts';
 import { type UpgradeId, upgradeOf } from '../items/upgrades.ts';
 import { buildWorld } from '../world/build.ts';
 import { POWER } from '../world/map.ts';
+import { isCrest } from '../things/horn.ts';
 import { thingOf } from '../things/index.ts';
 import { all, one } from '../engine/find.ts';
 import type { Blow } from '../things/thing.ts';
@@ -18,6 +20,7 @@ import { blastMini, hitMini, type Mini } from '../zones/minis/rules.ts';
 import { newSave } from './save.ts';
 import type { GameEvent, Send } from '../engine/events.ts';
 import type {
+  AbilityId,
   Box,
   EnemyName,
   Ent,
@@ -68,11 +71,17 @@ export class Sim {
   hint: string | null = null;
   jumpHeld: boolean | number | undefined = false;
 
+  /** 일시정지가 풀릴 때까지 남은 초. 0보다 크면 데키만 움직인다 */
+  still = 0;
+
   rewBack = 0;
   rewMax = 0;
   private rewT = 0;
   private rewAcc = 0;
   private rewReady = true;
+  /** 되감기 버튼을 누르고 있던 시간 */
+  private keyT = 0;
+  private perch: Ent | null = null;
   private lastFlow = '';
   private hintK: string | null = null;
   private hintT = 0;
@@ -121,9 +130,9 @@ export class Sim {
     for (const r of this.W.list) for (const e of r.ents) if (e.type === type && this.got(e.id)) n++;
     return n;
   }
-  /** 문이 열렸는지. 와이어 셔터는 능력이 있어도 직접 감아올려야 열린다 */
+  /** 문이 열렸는지. 어떤 문은 능력이 있어도 앞에서 직접 써야 열린다 */
   gateOpen(e: { need: Need; pair: string }) {
-    return e.need === 'wire' ? this.got('open:' + e.pair) : this.passes(e.need);
+    return ABILITIES[e.need as AbilityId]?.latch ? this.got('open:' + e.pair) : this.passes(e.need);
   }
   passes(need: Need) {
     if (need === 'null') return this.save.done;
@@ -357,6 +366,7 @@ export class Sim {
     }
   }
   respawn(first = false) {
+    this.still = 0;
     const home = this.save.deck && this.W.rooms[this.save.deck],
       d = home && one(home, 'deck');
     const [x, y] = d ? [d.x + 1, d.y] : this.start;
@@ -435,7 +445,10 @@ export class Sim {
   }
   /** 지금 디딜 수 있는 발판 */
   plats(r: Room) {
-    return r.ents.filter(e => thingOf(e.type)?.plat?.(e));
+    const own = r.ents.filter(e => thingOf(e.type)?.plat?.(e));
+    if (this.still <= 0) return own;
+    // 멈춘 소리는 그 자리에 굳는다
+    return [...own, ...r.ents.flatMap(e => thingOf(e.type)?.crests?.(this, e) ?? []), ...this.shots.flatMap(s => s.crest ?? [])];
   }
   /** 감을 수 있는 캡스턴. 씹힌 테이프가 매달려 있으면 먼저 떼어 내야 한다 */
   hooksIn(r: Room) {
@@ -462,9 +475,12 @@ export class Sim {
     if (p.state === 'rew') return this.stepRew(dt, inp);
 
     // 느린 밤: 데키만 빼고 세상이 느려진다
-    const wdt = dt * (this.burst('slow') ?? 1);
+    const back = this.rewKey(inp, dt);
+    if (this.still > 0 && this.still <= dt) this.roll();
+    this.still = Math.max(0, this.still - dt);
+    const wdt = this.still > 0 ? 0 : dt * (this.burst('slow') ?? 1);
     this.t += wdt;
-    if (inp.rew && this.canRew() && this.hist.length > 12) return this.startRew();
+    if (back) return this.startRew();
     if (inp.dropP) this.startDrop();
     if (inp.l || inp.r) this.save.used.move = 1;
     const near = this.room;
@@ -484,7 +500,7 @@ export class Sim {
       this.hooks,
     );
     p.inv -= dt;
-    if (p.tape < K.regenTo && this.abil.rew) p.tape = Math.min(K.regenTo, p.tape + K.regen * dt);
+    if (p.tape < K.regenTo && this.abil.rew && this.still <= 0) p.tape = Math.min(K.regenTo, p.tape + K.regen * dt);
 
     const r = this.W.roomAt(p.x, p.y + 0.5);
     if (r && r !== this.room) this.enterRoom(r);
@@ -523,7 +539,11 @@ export class Sim {
     stomp: (s, i) => thingOf(s.type)?.stomp?.(this, s, i) ?? 0,
     head: s => this.strike(s, 'head'),
     ram: s => this.strike(s, 'ram'),
-    land: s => thingOf(s.type)?.land?.(this, s),
+    land: s => {
+      if (isCrest(s) && s !== this.perch) this.ev('perch', { x: s.x + s.w / 2, y: s.y + s.h });
+      this.perch = s;
+      thingOf(s.type)?.land?.(this, s);
+    },
   };
   private stepDown(inp: Input, dt: number) {
     const p = this.p;
@@ -615,8 +635,34 @@ export class Sim {
   private get rewDiscount() {
     return (this.give('rewind') ?? 1) * (1 - 0.18 * (this.save.up.oil ?? 0));
   }
+  /** 누르고 있으면 되감고 짧게 누르면 멈춘다. 일시정지를 얻기 전에는 누르는 즉시 되감는다 */
+  private rewKey(inp: Input, dt: number) {
+    const ready = this.canRew() && this.hist.length > 12;
+    if (!this.abil.pause) return !!inp.rew && ready;
+    if (inp.rew) return (this.keyT += dt) >= K.tap && ready;
+    if (this.keyT > 0 && this.keyT < K.tap) this.tapPause();
+    this.keyT = 0;
+    return false;
+  }
+  private tapPause() {
+    const p = this.p;
+    if (this.still > 0) return this.roll();
+    if (p.tape < K.pauseCost) return;
+    p.tape -= K.pauseCost;
+    this.still = this.fighting ? K.pauseFight : K.pause;
+    this.perch = null;
+    this.save.used.pause = 1;
+    this.ev('halt', { x: p.x, y: p.y + 0.6 });
+  }
+  /** 다시 돌아간다 */
+  private roll() {
+    if (this.still <= 0) return;
+    this.still = 0;
+    this.ev('roll');
+  }
   private startRew() {
     const p = this.p;
+    this.roll();
     this.rewReady = false;
     p.state = 'rew';
     p.tape -= K.rewBase * this.rewDiscount;
@@ -677,7 +723,7 @@ export class Sim {
   }
   hurt(fromX: number, n = 1, by?: string) {
     const p = this.p;
-    if (p.inv > 0 || p.state !== 'play' || p.dashT > 0 || p.inNoise || this.untouchable || this.guard()) return false;
+    if (this.still > 0 || p.inv > 0 || p.state !== 'play' || p.dashT > 0 || p.inNoise || this.untouchable || this.guard()) return false;
     this.flow = Math.max(0, this.flow - FLOW.hit);
     if (by && this.save.skill[by]) this.save.skill[by] = Math.max(0, this.save.skill[by] - 3);
     p.hp -= n;
@@ -694,7 +740,7 @@ export class Sim {
   hazard(why: 'spike' | 'laser' | 'press') {
     const p = this.p;
     if (p.state !== 'play') return;
-    if (why !== 'spike' && (p.inv > 0 || p.dashT > 0 || p.inNoise || this.untouchable)) return;
+    if (why !== 'spike' && (this.still > 0 || p.inv > 0 || p.dashT > 0 || p.inNoise || this.untouchable)) return;
     if (this.guard()) {
       if (why !== 'spike') return;
     } else {
@@ -703,11 +749,13 @@ export class Sim {
       this.ev('hurt', { hz: 1 });
       if (p.hp <= 0) return this.die();
     }
+    this.roll();
     p.hook = null;
     p.state = 'hazard';
     p.st = this.canRew() ? 0.5 : 0.3;
   }
   private die() {
+    this.roll();
     this.p.hook = null;
     this.p.state = 'dying';
     this.p.st = this.canRew() ? 1.25 : 0.5;
@@ -810,6 +858,7 @@ export class Sim {
       s.x += s.vx * dt;
       s.y += s.vy * dt;
       s.life -= dt;
+      if (s.crest) Object.assign(s.crest, { x: s.x - s.crest.w / 2, y: s.y - s.crest.h / 2 });
       if (this.W.at(s.x, s.y) === T.SOLID) s.life = 0;
       if (spin && !s.ref && dist(s.x, s.y, p.x, p.y + 0.6) < 1.6) {
         const [tx, ty] = this.inBossFight ? [b.x, b.y] : m ? [m.x, m.y + 1] : [s.ox, s.oy],
@@ -817,7 +866,7 @@ export class Sim {
         Object.assign(s, { vx: ((tx - s.x) / d) * 17, vy: ((ty - s.y) / d) * 17, ref: 1, life: 2 });
         this.addFlow(FLOW.deflect, 'deflect');
         this.ev('deflect', { x: s.x, y: s.y });
-      } else if (!s.ref && !ghost && hit({ x: s.x - 0.25, y: s.y - 0.25, w: 0.5, h: 0.5 }, body)) {
+      } else if (!s.ref && !ghost && hit(s.crest ?? { x: s.x - 0.25, y: s.y - 0.25, w: 0.5, h: 0.5 }, body)) {
         if (this.burst('mute') || this.hurt(s.x)) s.life = 0;
       }
       if (s.ref && s.life > 0 && blastMini(this, s.x, s.y, 0.7, 1)) s.life = 0;
